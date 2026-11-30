@@ -2012,6 +2012,9 @@ mit echtem Kalender (freie Zeiten aus dem Kalender des Gastgebers, Function `dem
 neue Firmenzeile. Notizen und Aufgaben sind von der Startseite entfernt.
 Die Function `demo-termin` schickt jetzt eine Bestätigung mit Kalenderdatei an die Firma und eine Benachrichtigung an
 den Gastgeber; der Termin im Kalender des Gastgebers hat keine Teilnehmer mehr (sonst doppelte Einladung).
+Nachgereicht im selben Auftrag (Commit „Startseite übersetzt, frischer Aufnahme-Link“): die neuen Sätze der Startseite
+auf Englisch, Schwedisch und Norwegisch; jeder Besucher eines Aufnahme-Links beginnt eine frische Anfrage (der Entwurf
+gilt nur noch im selben Tab, Weitermachen über „Später fortsetzen“).
 
 > 1. Aktuellen Stand von `main` übernehmen.
 > 2. Keine Migration ausführen.
