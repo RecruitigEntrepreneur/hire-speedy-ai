@@ -113,6 +113,14 @@ export const LIMITS = {
   terminEinladen: (recruiterId: string): LimitRule[] => [
     { zweck: 'termin-einladen', scope: 'mail', key: recruiterId, limit: 30, windowSeconds: 86400 },
   ],
+  /** Demo-Termine der Website (30.11.2026): ansehen großzügig, Buchen höchstens 3 je E-Mail und Tag. */
+  demoSeite: (ip: string | null): LimitRule[] => [
+    { zweck: 'demo-seite', scope: 'ip', key: ip, limit: 120 },
+  ],
+  demoBuchen: (ip: string | null, email: string): LimitRule[] => [
+    { zweck: 'demo-buchen', scope: 'ip', key: ip, limit: 10 },
+    { zweck: 'demo-buchen', scope: 'email', key: email.toLowerCase(), limit: 3, windowSeconds: 86400 },
+  ],
   terminVerwalten: (ip: string | null): LimitRule[] => [
     { zweck: 'termin-verwalten', scope: 'ip', key: ip, limit: 60 },
   ],

@@ -421,6 +421,9 @@ verify_jwt = false
 [functions.termin-seite]
 verify_jwt = false
 
+[functions.demo-termin]
+verify_jwt = false
+
 # LinkedIn-Rücksprung nach der Anmeldung: LinkedIn ruft ohne Matchunt-Token auf;
 # geprüft wird über den einmaligen state.
 [functions.linkedin-callback]

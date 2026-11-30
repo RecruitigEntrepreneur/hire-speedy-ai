@@ -1982,6 +1982,28 @@ eigenen Ebene). Der blaue Abschluss-Aufruf „Ihre Stelle, unsere Headhunter.“
 
 ---
 
+## 69 — Demo-Termine: Buchung im Kalender des Gründers, Admin › Demo-Termine; Cookie-Einstellungen im Fuß (30.11.2026)
+
+Commit siehe `git log` („Demo-Termine und Cookie-Einstellungen“). Nach Nr. 68.
+Neu im Admin: **Demo-Termine** (Kalender verbinden, nächste Demos, buchbare Zeiten). Firmen buchen später auf der
+Website eine Demo; die Function `demo-termin` zeigt nur Zeiten, die im verbundenen Kalender des Gastgebers frei
+sind, und legt den Termin mit Teams-Link in seinem Kalender an (die Firma steht als Teilnehmerin darin und bekommt
+die Einladung). Die Sektion auf der Website kommt erst mit der nächsten Übernahme der Startseite aus dem Labor.
+Außerdem: „Cookie-Einstellungen“ im Fuß der Website öffnet die Einstellungen wieder, auch nach einer Zustimmung.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Migration `supabase/migrations/20261130200000_demo_termine.sql` ausführen. Zwei neue Tabellen
+>    `demo_settings` (eine Zeile, legt der Admin beim ersten Speichern an) und `demo_bookings`, RLS nur für Admins
+>    (`has_role(auth.uid(), 'admin')`), Rechte für service_role und authenticated ausdrücklich vergeben.
+>    Keine Fremdschlüssel auf auth.users, keine Daten-Einfügungen.
+> 3. Edge Function `demo-termin` deployen, mit verify_jwt = false (steht in `supabase/config.toml`; die Website
+>    ruft sie ohne Anmeldung auf). Sie nutzt die vorhandenen Microsoft-Secrets, keine neuen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Migration gelaufen (Journal-Eintrag), Function deployt, Publish durch.
+
+---
+
 ## Wichtig: wie Migrationen bei diesem Projekt überhaupt laufen
 
 Lovable führt Migrationen **nicht per Dateiscan** aus, sondern nur die, die explizit über

@@ -11,6 +11,7 @@ import {
   Users,
   FileText,
   Calendar,
+  CalendarClock,
   DollarSign,
   Settings,
   ChevronRight,
@@ -184,6 +185,8 @@ export function DashboardLayout({ children, fluid = false, activeHref }: Dashboa
     { label: 'Feedback', href: '/admin/feedback', icon: <MessageSquareWarning className="h-4 w-4" />, badge: newFeedback },
     { label: 'Kandidaten', href: '/admin/candidates', icon: <FileText className="h-4 w-4" /> },
     { label: 'Interviews', href: '/admin/interviews', icon: <Calendar className="h-4 w-4" /> },
+    // Demo-Termine der Website (30.11.2026): Kalender, Buchungen, Zeiten
+    { label: 'Demo-Termine', href: '/admin/demo-termine', icon: <CalendarClock className="h-4 w-4" /> },
     { label: 'Besetzungen', href: '/admin/besetzungen', icon: <UserCheck className="h-4 w-4" /> },
     { label: 'Unterschriften', href: '/admin/vertraege', icon: <FileText className="h-4 w-4" /> },
     // Pakete & Konditionen (A10, Umbau 11.11.2026): Fassungen, Stichtag, Zustimmungen

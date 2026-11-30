@@ -61,7 +61,7 @@ const APP_SEITEN = {
   start: '/', ablauf: '/#ablauf', honorar: '/#honorar', headhunter: '/headhunter', karriere: '/karriere',
   anmelden: '/auth', anmeldenUnternehmen: '/anmelden', anmeldenHeadhunter: '/recruiter/login',
 };
-const WEGLASSEN = new Set(['website/einwilligung.ts', 'website/EinwilligungsDialoge.tsx', 'website/NachEinwilligung.tsx']);
+const WEGLASSEN = new Set(['website/einwilligung.ts', 'website/EinwilligungsDialoge.tsx', 'website/NachEinwilligung.tsx', 'website/demoApi.ts']);
 
 if (!fs.existsSync(QUELLE)) { console.error(`Labor nicht gefunden: ${LABOR}`); process.exit(1); }
 
@@ -155,8 +155,53 @@ export const SEITEN = ${JSON.stringify(APP_SEITEN, null, 2)};
 /** Kontakt im Fuß – dieselben Angaben wie im Impressum. */
 ${kontakt}`);
 schreibe('website/einwilligung.ts', `// „Cookie-Einstellungen“ im Fuß öffnet den Cookie-Hinweis der App (die Website hat keinen eigenen).
-import { setCookieBannerOpen } from '@/lib/cookieBanner';
-export const zentraleOeffnen = () => setCookieBannerOpen(true);
+import { oeffneCookieEinstellungen } from '@/lib/cookieBanner';
+export const zentraleOeffnen = () => oeffneCookieEinstellungen();
+`);
+
+// Demo buchen (30.11.2026): Im Labor Beispielzeiten, in der App die Function demo-termin.
+schreibe('website/demoApi.ts', `// Demo buchen (Sektion DT4) – Fassung der App (vom Übernahme-Skript geschrieben, im Labor: Beispielzeiten).
+// Fragt die Function demo-termin: freie Zeiten aus dem Kalender des Gastgebers (Admin › Demo-Termine), Buchen legt den
+// Termin mit Teams-Link in seinem Kalender an, die Firma bekommt die Einladung.
+import { supabase } from '@/integrations/supabase/client';
+
+/** Ein Tag mit freien Startzeiten (ISO). tag = Datum in Berlin, YYYY-MM-DD. */
+export interface DemoTag { tag: string; zeiten: string[] }
+export interface DemoZeiten { verbunden: boolean; dauer: number; tage: DemoTag[] }
+export interface DemoBuchung { start: string; name: string; firma: string; email: string; telefon?: string; stelle?: string; website?: string; lang?: string }
+export type DemoErgebnis = { ok: true } | { ok: false; meldung: string; feld?: string; tage?: DemoTag[] };
+
+export const DEMO_ECHT = true;
+const SPAETER = 'Das hat gerade nicht geklappt. Versuchen Sie es gleich noch einmal.';
+
+type Antwortfehler = Error & { feld?: string; tage?: DemoTag[] };
+
+async function rufe<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('demo-termin', { body });
+  if (error) {
+    const ctx = (error as { context?: unknown }).context;
+    const d = ctx instanceof Response ? await ctx.clone().json().catch(() => null) : null;
+    const f: Antwortfehler = new Error(typeof d?.message === 'string' ? d.message : SPAETER);
+    if (typeof d?.feld === 'string') f.feld = d.feld;
+    if (Array.isArray(d?.tage)) f.tage = d.tage;
+    throw f;
+  }
+  return data as T;
+}
+
+export async function demoZeiten(): Promise<DemoZeiten | null> {
+  return await rufe<DemoZeiten>({ action: 'zeiten' });
+}
+
+export async function demoBuchen(b: DemoBuchung): Promise<DemoErgebnis> {
+  try {
+    await rufe({ action: 'buchen', ...b });
+    return { ok: true };
+  } catch (e) {
+    const f = e as Antwortfehler;
+    return { ok: false, meldung: f.message || SPAETER, feld: f.feld, tage: f.tage };
+  }
+}
 `);
 
 // ---- 4. Schriften: Dateien aus dem Labor-Build, nur Latein + Latein erweitert -------------

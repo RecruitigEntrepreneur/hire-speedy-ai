@@ -303,6 +303,7 @@ function ZoomKachel({ cal, status, returnPath }: { cal: Calendar; status: Calend
 /** Hinten (Einstellungen › Kalender, Terminseite): Outlook und Google als App-Kacheln, darunter Zoom. */
 function KalenderKacheln({ cal, status, returnPath, zwischen }: { cal: Calendar; status: CalendarStatus; returnPath: string; zwischen?: ReactNode }) {
   const { t } = useKalT();
+  const demo = useContext(KalenderZweck) === 'demo';
   return (
     <div className="space-y-4">
       <div className="space-y-2">
@@ -311,13 +312,13 @@ function KalenderKacheln({ cal, status, returnPath, zwischen }: { cal: Calendar;
       </div>
       {/* „Wir lesen / Wir schreiben“ gehört zum Kalender, deshalb vor dem Gesprächswerkzeug */}
       {zwischen}
-      <div className="space-y-2">
+      {!demo && <div className="space-y-2">
         <div>
           <p className="text-sm font-medium">{t('calendar.toolTitle')}</p>
           <p className="text-xs text-muted-foreground">{t('calendar.toolLead')}</p>
         </div>
         <ZoomKachel cal={cal} status={status} returnPath={returnPath} />
-      </div>
+      </div>}
     </div>
   );
 }
@@ -377,6 +378,7 @@ function ResendButton({ cal, status, size = 'sm' }: { cal: Calendar; status: Cal
 // ---------------------------------------------------------------------------
 
 function SettingsBody({ cal, itFlow, closeIt, ohneTitel = false, ruecksprung }: { cal: Calendar; itFlow: boolean; closeIt: () => void; ohneTitel?: boolean; ruecksprung?: string }) {
+  const demo = useContext(KalenderZweck) === 'demo';
   const { t } = useKalT();
   const returnPath = ruecksprung ?? `${window.location.pathname}#kalender`;
   const { status } = cal;
@@ -397,7 +399,9 @@ function SettingsBody({ cal, itFlow, closeIt, ohneTitel = false, ruecksprung }: 
   if (itFlow && status.state !== 'connected') return <ItPanel cal={cal} onClose={closeIt} />;
 
   // App-Kacheln (16.11.2026, Marko: „Hinten nehmen wir die App-Kacheln“), in jedem Stand dieselbe Form.
-  const lead = status.state === 'connected' ? t('calendar.connectedLead')
+  const lead = demo && status.state === 'connected' ? 'Firmen sehen nur Zeiten, in denen Sie frei sind. Gebuchte Demos trägt Matchunt mit Teams-Link in Ihren Kalender ein.'
+    : demo && status.state === 'not_connected' ? 'Verbinden Sie den Kalender, in dem die Demos landen sollen. Firmen sehen dann nur Zeiten, in denen Sie frei sind.'
+    : status.state === 'connected' ? t('calendar.connectedLead')
     : status.state === 'expired' ? t('calendar.expiredLead')
     : status.state === 'it_pending' ? t('calendar.waitingItLead')
     : t('calendar.connectLead');
@@ -411,11 +415,11 @@ function SettingsBody({ cal, itFlow, closeIt, ohneTitel = false, ruecksprung }: 
         <div className="grid gap-3 text-sm sm:grid-cols-2">
           <div className="flex gap-2.5 rounded-lg bg-muted/50 px-3 py-2.5">
             <Eye className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-            <p><strong className="font-medium">{t('calendar.weRead')}</strong> {t('calendar.weReadText')}</p>
+            <p><strong className="font-medium">{t('calendar.weRead')}</strong> {demo ? 'nur frei oder belegt. Keine Titel oder Inhalte.' : t('calendar.weReadText')}</p>
           </div>
           <div className="flex gap-2.5 rounded-lg bg-muted/50 px-3 py-2.5">
             <PenLine className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-            <p><strong className="font-medium">{t('calendar.weWrite')}</strong> {t('calendar.weWriteText')}</p>
+            <p><strong className="font-medium">{t('calendar.weWrite')}</strong> {demo ? 'nur die gebuchten Demos.' : t('calendar.weWriteText')}</p>
           </div>
         </div>
       )} />
@@ -538,6 +542,9 @@ function ChecklistLine({ cal, itFlow, closeIt, className }: { cal: Calendar; itF
 }
 
 /** Ohne Microsoft-App bei Matchunt (z. B. lokal): beide Kacheln zu sehen, beide „Bald“. */
+/** Admin › Demo-Termine (30.11.2026): eigene Texte, ohne Gesprächswerkzeug (Teams hängt am Outlook-Termin). */
+const KalenderZweck = createContext<'standard' | 'demo'>('standard');
+
 export function KalenderKachelnBald({ fuer = 'kunde' }: { fuer?: 'kunde' | 'headhunter' }) {
   return (
     <KalenderNs.Provider value={fuer === 'headhunter' ? 'recruiterKalender' : 'clientInterviews'}>
@@ -565,8 +572,10 @@ function KachelnBald() {
  * Dashboard, checklist = eine Zeile Stand mit nächstem Schritt.
  * Verarbeitet auch den Rücksprung aus Microsoft (?kalender=…).
  */
-export function CalendarConnectCard({ variant = 'settings', className, fuer = 'kunde', eingebettet = false, ruecksprung }: {
+export function CalendarConnectCard({ variant = 'settings', className, fuer = 'kunde', eingebettet = false, ruecksprung, zweck = 'standard' }: {
   variant?: Variant; className?: string; fuer?: 'kunde' | 'headhunter';
+  /** 'demo': Admin › Demo-Termine – eigene Texte, ohne Gesprächswerkzeug. */
+  zweck?: 'standard' | 'demo';
   /** In einem eigenen Schritt (Terminseite): ohne Rahmen und ohne eigene Überschrift. */
   eingebettet?: boolean;
   /** Wohin Microsoft zurückspringt (Standard: diese Seite). */
@@ -584,5 +593,5 @@ export function CalendarConnectCard({ variant = 'settings', className, fuer = 'k
         <SettingsBody cal={cal} itFlow={itFlow} closeIt={closeIt} ruecksprung={ruecksprung} />
       </div>
     );
-  return <KalenderNs.Provider value={fuer === 'headhunter' ? 'recruiterKalender' : 'clientInterviews'}>{inhalt}</KalenderNs.Provider>;
+  return <KalenderZweck.Provider value={zweck}><KalenderNs.Provider value={fuer === 'headhunter' ? 'recruiterKalender' : 'clientInterviews'}>{inhalt}</KalenderNs.Provider></KalenderZweck.Provider>;
 }

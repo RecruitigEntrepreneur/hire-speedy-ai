@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { setCookieBannerOpen } from "@/lib/cookieBanner";
+import { aufCookieEinstellungen, setCookieBannerOpen } from "@/lib/cookieBanner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -14,7 +14,19 @@ export function CookieConsentBanner() {
   const { t } = useTranslation("privacy");
   const [showSettings, setShowSettings] = useState(false);
   const [isVisible, setIsVisible] = useState(!hasConsented);
-  const shown = isVisible && !hasConsented;
+  // Aus dem Fuß wieder geöffnet („Cookie-Einstellungen“): zeigen, auch wenn schon zugestimmt wurde.
+  const [wiederGeoeffnet, setWiederGeoeffnet] = useState(false);
+  const shown = isVisible && (!hasConsented || wiederGeoeffnet);
+  useEffect(() => aufCookieEinstellungen(() => {
+    setWiederGeoeffnet(true);
+    setShowSettings(true);
+    setIsVisible(true);
+  }), []);
+  const schliessen = () => {
+    setIsVisible(false);
+    setWiederGeoeffnet(false);
+    setShowSettings(false);
+  };
   // Der Rundgang wartet, solange der Hinweis offen ist (lib/cookieBanner.ts).
   useEffect(() => {
     setCookieBannerOpen(shown);
@@ -25,16 +37,16 @@ export function CookieConsentBanner() {
 
   const handleAcceptAll = () => {
     acceptAll();
-    setIsVisible(false);
+    schliessen();
   };
 
   const handleRejectAll = () => {
     rejectAll();
-    setIsVisible(false);
+    schliessen();
   };
 
   const handleSaveSettings = () => {
-    setIsVisible(false);
+    schliessen();
   };
 
   return (
@@ -51,7 +63,7 @@ export function CookieConsentBanner() {
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8"
-                onClick={() => setIsVisible(false)}
+                onClick={schliessen}
               >
                 <X className="h-4 w-4" />
               </Button>
