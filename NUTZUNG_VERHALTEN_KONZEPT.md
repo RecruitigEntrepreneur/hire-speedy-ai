@@ -1,0 +1,407 @@
+# Nutzung & Verhalten – Konzept
+
+Arbeitsentwurf vom 30.11.2026. Nichts davon ist gebaut. Rechtliche Einschätzungen sind keine Rechtsberatung, der Anwalt prüft sie (Abschnitt 12). Quellen stehen in Abschnitt 13.
+
+---
+
+## 0. Kurzfassung
+
+1. **Ziel:** Wir wollen wissen, wo Kunden, Headhunter und Website-Besucher hängen bleiben, was sie nutzen und was sie zum nächsten Schritt bringt. Jede Kennzahl hat einen Zweck, nach dem wir etwas ändern.
+2. **Wichtige Korrektur zum ersten Vorschlag:** Die Datenschutzkonferenz (DSK) und der Europäische Datenschutzausschuss (EDPB) sehen es so: Schickt unser Skript Daten aus dem Browser an uns, ist das ein Zugriff auf das Gerät. Dann gilt § 25 TDDDG, auch ohne Cookie und ohne Speicher im Browser. „Aktive Zeit, Klicks und Scrolltiefe ohne Einwilligung“ ist also nicht sicher.
+3. **Neue Aufteilung:**
+   - **Ohne Einwilligung messen wir auf dem Server.** Das ist alles, was die Plattform ohnehin mitbekommt: Schritte der Aufnahme und des Onboardings, Meilensteine, Reaktionszeiten, „Ich suche“, Einreichungen, Abbrüche. Das sind die wertvollsten Zahlen, und sie sind rechtlich am sichersten.
+   - **Mit Einwilligung messen wir im Browser:** aktive Zeit, gelesene Sektionen, Klicks, Gerät und Ladezeit mit eigenem Zähler. Dazu PostHog EU für Aufzeichnungen, Heatmaps und A/B-Tests.
+   - **Auf der Plattform fragen wir Kunden und Headhunter einmal in der App.** Auf der Website fragen wir über das Kärtchen aus der Cookie-Entscheidung.
+4. **Werkzeuge:** Die eigene Messung bauen wir in Supabase. Google Search Console kommt sofort dazu, sie ist kostenlos und braucht kein Skript. PostHog Cloud EU (Frankfurt) folgt für Aufzeichnungen und Heatmaps, im Gratis-Rahmen voraussichtlich 0 €. Funktions-Schalter bauen wir selbst. Plausible, Pirsch, Matomo, Hotjar, Clarity und Sentry nehmen wir vorerst nicht.
+5. **Was wir nie tun:**
+   - Inhalte von Kandidaten aufzeichnen
+   - Personen auf der Website erkennen
+   - Nutzungsdaten für Liga, Partnerstatus oder Honorar nehmen
+   - Kunden zeigen, wie lange ihre Kollegen auf der Plattform waren
+6. **Getrennte Tabellen:** Neue Daten kommen in eigene Tabellen, nicht in `platform_events`. Dort verändern bestimmte Ereignisse sonst Bewertungen, Deal Health und Fristen.
+
+---
+
+## 1. Wozu: die Fragen, die wir beantworten wollen
+
+| Gruppe | Die wichtigste Frage | Was wir dann tun |
+|---|---|---|
+| Website-Besucher | Welche Quelle bringt Firmen, die wirklich ausschreiben? Wo verlieren wir sie auf der Seite? | Zeit und Geld in die Quellen stecken, die Einstellungen bringen; schwache Sektionen umbauen |
+| Kunde in der Aufnahme | An welchem Schritt bricht man ab, und warum? | Fragen kürzen, umstellen, erklären; abgebrochene Firmen gezielt anschreiben |
+| Kunde auf der Plattform | Reagiert der Kunde schnell genug auf Bewerbungen? Wird er aktiv oder schläft er ein? | Rechtzeitig erinnern; Headhunter nicht ins Leere arbeiten lassen |
+| Headhunter im Onboarding | Wo springen Headhunter ab, bevor sie freigeschaltet sind? Wie lange warten sie auf uns? | Onboarding kürzen; Freigaben beschleunigen |
+| Headhunter auf der Plattform | Welche Stellen ziehen, welche nicht? Wer wird aktiv, wer schläft ein? | Briefing und Honorar schwacher Stellen mit dem Kunden prüfen; ruhende Partner zurückholen; Werkzeuge verbessern |
+| Alle | Wo gibt es Fehler und Frust? | Fehler beheben, bevor sich jemand beschwert |
+
+**Die eine Zahl, die am meisten zählt:** die **Reaktionszeit der Kunden** auf Einreichungen. Der Marktplatz lebt davon, dass Headhunter erleben: Meine Arbeit wird angesehen. Diese Zahl können wir schon heute ohne Einwilligung rechnen. `activity_logs` enthält `candidate_profile_viewed`, daraus entsteht „Kunde prüft“ beim Headhunter.
+
+---
+
+## 2. Was es heute gibt
+
+### 2.1 Bestand
+
+| Was | Wo | Angezeigt? |
+|---|---|---|
+| Geschäftszahlen (Einreichungen, Interviews, Angebote, Einstellungen, Quoten) | `funnel_metrics` → „Platform Analytics“ | ja, englisch |
+| Geschäftsvorgänge (eingereicht, abgesagt, angeboten …) | `activity_logs` → „Activity“, „Control Center“ | ja |
+| Kunde hat Kandidatenprofil geöffnet | `activity_logs.candidate_profile_viewed` → „Kunde prüft“ beim Headhunter | nur beim Headhunter |
+| Seitenaufrufe auf 4 Seiten, nur Zeitpunkt | `platform_events` über `track-event` | nein |
+| Jeder Schritt der Kunden-Aufnahme (31 Ereignisarten) | `intake_link_events` | nur als Zähler in „Aufnahme-Links“ |
+| E-Mails (gesendet, zugestellt, Fehler, Klicks) | `email_events`, Resend-Webhooks | nein |
+| Feedback-Lasche mit Fehlern, Klickspur, Bildschirmfoto | `product_feedback` | ja |
+| Herkunft „Wie sind Sie auf uns gekommen?“ + `?quelle=` + Admin „Website & Besucher“ | Worktree `herkunft`, **uncommittet** | nicht live |
+| Zuletzt eingeloggt | `auth.users.last_sign_in_at` | im Team-Bereich |
+
+Gar nicht vorhanden: Website-Zahlen, aktive Zeit, Scrolltiefe, Klicks, Heatmaps, Aufzeichnungen, gespeicherte Fehler, Wiederkehr, Funktions-Schalter, A/B-Tests, Umfragen.
+
+### 2.2 Fallen im Bestand
+
+1. **`platform_events` ist nicht neutral.**
+   - `track-event` rechnet für Ereignisnamen mit `response`, `review`, `accept` oder `reject` eine Antwortzeit aus. Auch `preview` zählt, weil es `review` enthält.
+   - Diese Antwortzeit fließt in drei Werte: den Qualitätswert, die Verhaltensklasse („Ghoster“) und das Risiko.
+   - Ereignisse mit einer Einreichungs-ID lassen Deals in Deal Health „aktiv“ aussehen.
+   - Bestimmte Namen legen echte Fristen an.
+   - → **Neue Messung gehört in eigene Tabellen.**
+2. `track-event` speichert die **IP-Adresse im Klartext**. Die Kennung `tracking_session_id` liegt im sessionStorage.
+3. Die Aufnahme legt `matchunt.intake.anon` im localStorage ab, ohne Hinweis.
+4. **Cookie-Hinweis mit Lücken:**
+   - In der Aufnahme (`IntakeApp`) fehlt er ganz.
+   - „Cookie-Einstellungen“ im Fuß öffnet nichts mehr, wenn man einmal entschieden hat.
+   - Ob Einwilligungen in der Datenbank landen, ist unsicher.
+   - → Die Punkte 2 bis 4 gehören zur Cookie-Entscheidung im Ursprungs-Chat und sind dort die Grundlage für die Einwilligung.
+5. Fehler werden nur im Arbeitsspeicher gesammelt (`consoleBuffer`, `sessionTrail`) und nur mit einem Feedback mitgeschickt. **Diese Bausteine verwenden wir weiter.**
+6. `redactedPath` (`src/lib/feedback/pageContext.ts`) schwärzt Zugangs-Tokens in Adressen. Den Baustein verwenden wir weiter. Ergänzt werden müssen `/t/…`, `/angebot`, `/vertrag` und `/unterschrift`.
+7. Website und App sind getrennte Bündel auf derselben Domain. Ein Wechsel von der Website in die Aufnahme lädt die Seite neu. Eine Kennung nur im Arbeitsspeicher endet also dort. Das passt zur roten Linie.
+
+---
+
+## 3. Die drei Ebenen der Messung
+
+| Ebene | Was | Rechtsgrundlage (Entwurf) | Risiko |
+|---|---|---|---|
+| **S – Server, ohne Einwilligung** | Alles, was unser Dienst ohnehin auf dem Server erfährt: Aufnahme- und Onboarding-Schritte, Einreichungen, Interviews, Meilensteine, „Kunde prüft“, „Ich suche“, Lesen der Anzeige, Mail-Ereignisse | DSGVO Art. 6 Abs. 1 lit. f (berechtigtes Interesse) mit dokumentierter Abwägung; § 25 TDDDG nicht berührt, weil kein zusätzlicher Gerätezugriff | gering |
+| **F – Fehler-Melder, ohne Einwilligung** | Fehlermeldung, Seite, Version, Browser-Familie; keine Kennung, keine Inhalte | § 25 Abs. 2 Nr. 2 TDDDG („unbedingt erforderlich“); DSK Rn. 90: „fehlerfreie Auslieferung“ kann vom Nutzerwunsch umfasst sein | gering bis mittel, Anwalt |
+| **E – Browser, nur mit Einwilligung** | Aktive Zeit, Sektionen gelesen, Klicks, Zurück-Sprünge, Gerät, Ladezeit (eigener Zähler) und PostHog: Aufzeichnungen, Heatmaps, Wutklicks, A/B | § 25 Abs. 1 TDDDG + Art. 6 Abs. 1 lit. a DSGVO | gering, wenn die Einwilligung sauber ist |
+| *M – Minimalzähler, optional* | Website-Seitenaufruf mit Pfad, Herkunftsseite und Sprache; nichts anderes, keine Kennung | Nähe zum DSK-Beispiel „einfaches Zählpixel des eigenen Dienstes“ (Rn. 88); DSK und EDPB legen sich nicht fest | **Graubereich**, nur nach Anwalt |
+
+**Grundbegriffe**
+
+| Begriff | So zählen wir |
+|---|---|
+| Aktive Zeit (E) | Tab ist vorne **und** in den letzten 60 s kam Maus, Taste oder Scrollen. Der Browser sammelt die Zeit und schickt beim Verlassen der Seite **eine** Zahl. |
+| Kalenderzeit (S) | Abstand zwischen zwei Server-Ereignissen, z. B. „Kontakt angegeben“ → „E-Mail bestätigt“ |
+| Abbruch (S) | Schritt begonnen, nicht beendet, 24 Stunden keine Rückkehr |
+| Zuletzt aktiv (S) | letzte Anfrage, die die App sowieso an den Server stellt (z. B. Zugangsprüfung beim Start); nur Datum und Uhrzeit |
+| Meilenstein (S) | Das erste Mal, dass eine Firma oder ein Headhunter etwas Wichtiges geschafft hat. Kommt aus den echten Tabellen. |
+| Quelle | `?quelle=` bzw. `utm_source`; mit Einwilligung bzw. Minimalzähler auch die Herkunftsseite (LinkedIn, Google, KI-Assistent, E-Mail, direkt); in der Aufnahme dazu die eigene Antwort „Wie sind Sie auf uns gekommen?“ |
+| Interne Konten | Admins, Konten mit „Test“ im Namen und eine Liste im Admin. Sie zählen nie mit. |
+
+---
+
+## 4. Kennzahlen je Gruppe
+
+Legende: **V** vorhanden · **S** Server · **F** Fehler-Melder · **E** mit Einwilligung (eigener Zähler) · **P** mit Einwilligung (PostHog) · **G** Google Search Console · **M** Minimalzähler (optional)
+
+### 4.1 Website-Besucher (anonym)
+
+| Kennzahl | Ebene | Wofür |
+|---|---|---|
+| Seitenaufrufe je Seite (Startseite, /headhunter, Karriere, Rechtsseiten), Sprache, Land | M oder E | Welche Märkte und Sprachen lohnen sich |
+| Quelle je Besuch | M oder E | Wohin Zeit und Geld fließen |
+| **Weiter in die Aufnahme bzw. ins Headhunter-Onboarding, je Quelle** | S (Aufnahme-Link + `?quelle=`) | Der Weg in Variante C, ohne Einwilligung |
+| Stellentitel aus dem Suchfeld (kommt als `?stelle=` in der Aufnahme an) | S, **zu entscheiden** | Welche Stellen Firmen suchen; Wörter für SEO und Anzeigen |
+| Suchbegriffe, Einblendungen, Klicks, Position bei Google | G | SEO-Texte |
+| Bis wohin gelesen (welche der 10 Sektionen gesehen) | E | Welche Sektion Leute verliert |
+| Aktive Zeit je Seite und Sektion | E | Was wirklich gelesen wird |
+| Klicks auf benannte Ziele: Suchfeld, „Stelle ausschreiben“, „Für Headhunter“, Anmelden, Sprache, Frage aufgeklappt, Kontakt | E | Was die Seite auslöst |
+| Gerät, Ladezeit | E | Handy und schwere Sektionen |
+| Fehler | F | Kaputte Sektionen finden |
+| Neue oder wiederkehrende Besucher | P | Ob Leute mehrmals kommen müssen |
+| Heatmap, Scrollkarte, Klicks ins Leere, Wutklicks | P | Was man für klickbar hält |
+| Aufzeichnungen (Texte geschwärzt) | P | Verstehen, warum jemand abspringt |
+
+**Rote Linie:** Wir verbinden den Website-Besuch nicht mit der Person, die später die Aufnahme ausfüllt. Mit wandert nur die Quelle in der Adresse. Der Weg „Website → Einstellung“ zählt **je Schritt und Quelle**, nicht je Person. In PostHog rufen wir auf der Website nie `identify` auf.
+
+### 4.2 Kunde in der Aufnahme (`/start`, `/aufnahme/…`)
+
+| Kennzahl | Ebene | Wofür |
+|---|---|---|
+| Trichter: Link geöffnet → begonnen → Kontakt → E-Mail bestätigt → Firma geprüft → Konditionen bestätigt → abgeschickt → angenommen → Vertrag unterschrieben → gegengezeichnet → Stelle live | V | Wo die Aufnahme Firmen verliert |
+| Abbruch je Schritt („zuletzt bei“) | S | Spalte „Abbruch bei“; gezielt nachfassen |
+| Kalenderzeit je Schritt und bis „abgeschickt“ | S | Zu lange Strecken finden |
+| Rückkehr über den E-Mail-Link | S | Ob Erinnerungen wirken |
+| Lesen der Anzeige: Dauer, gelungen oder nicht, Art (Datei, Link, Text) | S | Parser verbessern |
+| Fehler bei der Prüfung auf dem Server (welches Feld, welche Regel; nie der Inhalt) | S | Unklare Felder umformulieren |
+| Rückfrage gestellt → beantwortet | V | Ob Rückfragen bremsen |
+| Sprache, Herkunft | S + herkunft | Sprachen und Quellen bewerten |
+| Aktive Zeit je Schritt, Zurück-Sprünge, Eingabefehler im Browser, Gerät | E | Feinarbeit an einzelnen Fragen |
+| Aufzeichnung (alle Eingaben geschwärzt) | P | Sehen, wo es hakt |
+
+### 4.3 Kunde auf der Plattform (eingeloggt)
+
+**Aktivierung je Firma (S):** Vertrag gegengezeichnet → erstes Login → Rundgang fertig → erste Stelle live → erste Bewerbung angesehen → erste Entscheidung (Interview oder Absage) → erstes Interview → erstes Angebot → erste Einstellung. Dazu die Zeit zwischen den Schritten.
+
+| Kennzahl | Ebene | Wofür |
+|---|---|---|
+| **Reaktionszeit:** Einreichung → erstes Öffnen durch den Kunden → Entscheidung (Median je Firma und Stelle) | S (V-Daten) | Wichtigste Marktplatz-Zahl; Erinnerung, bevor der Headhunter aufgibt |
+| Ungesehene Bewerbungen älter als 3 Tage | S | Hinweis an den Admin bzw. Erinnerungsmail |
+| Zuletzt aktiv, aktive Tage je Woche **je Firma** | S | Wer einschläft |
+| Anzahl aktiver Personen je Firma (nur die Zahl) | S | Ob das Team mitmacht |
+| Abläufe beendet: Interview geplant, Angebot erstellt, Absage geschickt, Stelle pausiert | V/S | Kernabläufe zählen |
+| Kalender verbunden, Benachrichtigungen an oder aus | S | Ob Verbindungen genutzt werden |
+| Klicks in Mails | V | Welche Mails wirken |
+| Fehler, Feedback-Tickets je Seite | F + V | Was zuerst repariert wird |
+| Aktive Zeit je Bereich (Bewerber, Stellen, Interviews, Aufgaben, Besetzungen, Rechnungen, Team, Einstellungen) | E | Was wichtig ist, was keiner nutzt |
+| Abläufe begonnen, aber nicht beendet; Rundgang abgebrochen bei Schritt | E | Reibung finden |
+| Wutklicks, Klicks ins Leere, Aufzeichnungen (Kandidatenbereiche ausgenommen) | P | Ursachen sehen |
+
+**Nie für den Kunden sichtbar:** Ein Kunden-Admin sieht nicht, wie lange seine Kollegen da waren. Das wäre Mitarbeiterüberwachung, und beim Kunden griffe die Mitbestimmung des Betriebsrats (§ 87 Abs. 1 Nr. 6 BetrVG).
+
+### 4.4 Headhunter im Onboarding (`/headhunter` → `/recruiter/onboarding`)
+
+| Kennzahl | Ebene | Wofür |
+|---|---|---|
+| Trichter: Onboarding geöffnet → „Wie arbeitest du?“ → E-Mail bestätigt → Angaben 5/5 → Firma → Unterschrift → Fragen → Vertrag → freigeschaltet | S | Wo wir Partner verlieren |
+| Abbruch je Schritt, Kalenderzeit je Schritt | S | Schritte kürzen |
+| **Wartezeit auf unsere Freigabe** (Vertrag fertig → freigeschaltet) | S | Unsere eigene Geschwindigkeit |
+| Quelle (`?quelle=` auch ins Onboarding mitnehmen, neu) | S | Welche Akquise Partner bringt |
+| /headhunter gesehen, Sektionen, aktive Zeit je Schritt | M/E | Feinarbeit |
+
+### 4.5 Headhunter auf der Plattform (Partner)
+
+**Aktivierung (S):** freigeschaltet → erste Stelle geöffnet → erstes „Ich suche“ → erster Kandidat angelegt → erste Einreichung → erstes Interview → erste Einstellung. Dazu die Zeit bis zur ersten Einreichung.
+
+| Kennzahl | Ebene | Wofür |
+|---|---|---|
+| **Stellen-Anziehung je Stelle:** „Ich suche“ → eingereicht → Interview | S | Stellen ohne Suchende → Briefing, Honorar, Anforderung mit dem Kunden prüfen |
+| … dazu „in der Liste gesehen“ und „geöffnet“ | E | Ob die Stelle gesehen, aber verschmäht wird |
+| Zuletzt aktiv, aktive Tage je Woche, Wiederkehr nach Woche 1, 4 und 12 | S | Ob Partner bleiben |
+| Ruhende Partner: früher aktiv, jetzt 30 Tage nicht da | S | Gezielt zurückholen |
+| Werkzeuge: Aufgaben erledigt, Live-Interview gestartet/beendet, Lebenslauf-Upload gelungen/fehlgeschlagen, Terminseite gebucht, Akademie-Fortschritt | S | Was gebraucht wird |
+| Einreichen abgebrochen bei (Lebenslauf-Pflicht, Interview-Pflicht, Kundenschutz) | E | Pflichten erklären oder vereinfachen |
+| Aktive Zeit je Bereich, **für alle Headhunter zusammen** | E | Produktentscheidungen |
+| Fehler, Wutklicks | F/P | Reparieren |
+
+**Leitplanke für Partner:**
+- Zeit je Person zeigen wir nur in der Zeitleiste, damit wir helfen können (z. B. „hängt seit 3 Tagen beim Vertrag“).
+- Es gibt keine Rangliste nach Stunden und keine Arbeitszeit-Auswertung.
+- Nutzungsdaten haben keine Folgen für Liga, Partnerstatus oder Honorar. Kontrolle der Arbeitszeit wäre ein Merkmal von Scheinselbständigkeit. Auch die EU-Plattformarbeitsrichtlinie 2024/2831 (Umsetzung bis 02.12.2026) regelt automatische Steuerung, auch für Selbständige. Ob Matchunt darunter fällt, ist offen.
+- Im Partnerbereich sagen wir offen, was wir messen.
+
+### 4.6 Technik und Qualität
+
+| Kennzahl | Ebene | Wofür |
+|---|---|---|
+| Fehler je Seite und Version, gruppiert (gleicher Fehler = eine Zeile mit Anzahl) | F | Beheben, bevor jemand Feedback schreibt |
+| Langsame oder fehlgeschlagene Functions (Name, Dauer, Status, ohne Inhalt) | S | Schwachstellen finden |
+| Ladezeit der Seiten | E | Gewicht der Seiten |
+| Unzustellbare Mails | V | Adressen und Absender prüfen |
+
+---
+
+## 5. Selbst bauen oder einbinden
+
+### 5.1 Entscheidung je Werkzeug
+
+| Werkzeug | Wofür | Wo | Einwilligung | Daten liegen | Kosten | Empfehlung |
+|---|---|---|---|---|---|---|
+| **Eigene Messung in Supabase** | Server-Ereignisse, Meilensteine, Reaktionszeit, Abbrüche, Fehler-Melder, Browser-Zähler nach Einwilligung, alle Admin-Ansichten | überall | S/F: nein · E: ja | unsere Datenbank | nur Speicher | **ja, Kern** |
+| **Google Search Console** | Suchbegriffe, Einblendungen, Klicks, Position (16 Monate) | DNS-Eintrag, kein Skript | nein | Google | 0 € | **ja, sofort** |
+| **PostHog Cloud EU** | Aufzeichnungen, Heatmaps, Scrollkarten, Wutklicks, Klicks ins Leere, A/B-Tests auf der Website, später Umfragen | Website, Aufnahme, Plattform (mit Ausnahmen) | ja | Frankfurt | 0 € im Gratis-Rahmen (1 Mio. Ereignisse, 5.000 Aufzeichnungen); Ausgabengrenze setzen | **ja, Etappe 3** |
+| **Funktions-Schalter (selbst)** | Neue Funktionen für einen Teil der Firmen oder Headhunter einschalten, sofort zurücknehmen | Plattform | nein (Teil des Dienstes) | unsere Datenbank | 0 € | **ja, selbst bauen**: Mit PostHog-Schaltern hinge eine Einführung an der Einwilligung |
+| Sentry EU | Fehler mit lesbaren Stack Traces | später | Abwägung wie F | Frankfurt (Teile laut Dokument 2024 in den USA) | 0 € (5.000 Fehler) | **später**, nur wenn der eigene Fehler-Melder nicht reicht |
+| Plausible / Pirsch | Website-Zahlen ohne Cookie | – | dieselbe Rechtsfrage wie M | DE | ab 6–9 $/Monat | **nein**: ein Anbieter mehr, kein Rechtsgewinn |
+| Matomo | Website-Zahlen | – | Matomo rät in DE selbst zur Einwilligung | Frankfurt | ab ~26 $/Monat | nein |
+| Fathom / Umami | Website-Zahlen | – | – | USA bzw. Region unklar | – | nein |
+| Hotjar / Mouseflow / OpenReplay | Aufzeichnungen, Heatmaps | – | ja | Irland / teils USA / selbst betreiben | 25–199 $/Monat | nein: kein Vorteil gegenüber PostHog |
+| Microsoft Clarity | Aufzeichnungen | – | – | USA | – | nein (schon abgelehnt) |
+| Amplitude / Mixpanel | Produkt-Analyse | – | – | – | – | nein: zu groß |
+
+Kein Teil dieses Konzepts, sondern eigene Entscheidungen:
+- Werbung: LinkedIn Insight, Google Ads
+- Firmen-Erkennung: Dealfront, nur nach Anwalt
+
+### 5.2 Warum selbst bauen für den Kern
+
+- **Verbindung mit Geschäftsdaten:** Firma, Stelle, Vertrag, Einreichung und Einstellung liegen schon bei uns. PostHog müsste sie erst importiert bekommen, und Personendaten wollen wir dort nicht haben.
+- **Keine Einwilligung für die wichtigsten Zahlen:** Sie entstehen auf dem Server.
+- **Kein Lock-in, keine zweite Wahrheit:** Der Admin zeigt die Zahlen aus einer Quelle.
+- **Klein genug:** Für die Server-Ereignisse braucht es eine Tabelle, eine Function, einen Cron und die Admin-Seiten. Die Fehler-Bausteine gibt es schon.
+
+### 5.3 Warum einbinden für Aufzeichnungen und Heatmaps
+
+- Einen Aufzeichnungs-Player, Heatmaps und eine A/B-Statistik selbst zu bauen, kostet Wochen. PostHog hat das, in Frankfurt, im Gratis-Rahmen.
+- **Einstellungen, die wir fest setzen:**
+  - Alle Eingaben und **aller Text** werden geschwärzt (`maskAllInputs`, `maskTextSelector: '*'`).
+  - Kandidaten-, Vertrags-, Rechnungs- und Bankbereiche bekommen `ph-no-capture`.
+  - Auf den Routen aus 9.4 wird die Aufzeichnung ganz angehalten.
+  - Netzwerk-Aufzeichnung bleibt aus. Achtung: Die Voreinstellung `defaults: '2026-06-25'` schaltet sie ein, also ausdrücklich ausschalten.
+  - IP-Erfassung bleibt aus.
+  - PostHog-KI-Funktionen sind aus, weil ungeklärt ist, wohin die Daten gehen.
+  - Auf der Website gibt es kein `identify`. Auf der Plattform nur unsere interne ID, nie Name oder E-Mail.
+
+---
+
+## 6. Datenmodell (Vorschlag)
+
+| Tabelle | Inhalt | Aufbewahrung |
+|---|---|---|
+| `usage_events` | Zeitpunkt, Ebene (S/F/E), Bereich (`website`, `aufnahme`, `kunde`, `hh_onboarding`, `headhunter`), Ereignis aus fester Liste, Seitenschlüssel (z. B. `kunde.bewerber`), geschwärzte Adresse, Benutzer-ID (nur eingeloggt), Rolle, Firma, Stelle (nur bei S), Eigenschaften (nur erlaubte Felder je Ereignis, keine Freitexte), Land, Sprache, Quelle, Version | 6 Monate |
+| `usage_daily` | Tageswerte je Bereich, Seite und Rolle: Aufrufe, Personen, aktive Zeit, Abbrüche | 25 Monate |
+| `usage_milestones` | je Firma und Headhunter: erreichter Meilenstein, Datum (aus echten Tabellen berechnet) | solange das Konto besteht |
+| `client_errors` | Meldung (gekürzt, E-Mails und Zahlenfolgen entfernt), Fingerabdruck, Seite, Version, Browser-Familie, Anzahl, zuerst/zuletzt | 90 Tage |
+| `usage_settings` | interne Konten, Funktions-Schalter (Name, Anteil, Zielgruppe), Löschfristen | dauerhaft |
+| Einwilligung in der App | je Benutzer: Statistik ja/nein, Aufzeichnung ja/nein, Fassung, Zeitpunkt | solange das Konto besteht |
+
+- **Schreiben:**
+  - S-Ereignisse kommen aus den bestehenden Functions bzw. Datenbank-Triggern.
+  - F und E gehen über eine neue Function `usage-ingest`. Sie prüft die Ereignisliste und verwirft unbekannte Felder. Aus IP und Browserkennung leitet sie nur das Land und die Browser-Familie ab und speichert beides nicht. Sie begrenzt die Rate, filtert Bots und nimmt E-Ereignisse nur mit gültiger Einwilligung an.
+- **Lesen:** nur Admins (RLS).
+- **Cron:** rechnet Tageswerte und Meilensteine und löscht nach der Frist.
+- **Nicht ändern:** `platform_events` bleibt, wie es ist. Die Aufräumarbeit (IP, sessionStorage) ist ein eigener Schritt.
+- **Datenbank:** über einen Lovable-Auftrag, die nächste freie Nummer vorher in `LOVABLE_DB_PROMPTS.md` prüfen.
+
+---
+
+## 7. Admin-Ansicht
+
+Variante C (Empfehlung): ein Bereich **„Besucher & Nutzung“**. Er ersetzt „Website & Besucher“ aus dem Worktree herkunft.
+
+| Reiter | Inhalt | Ebene |
+|---|---|---|
+| **Weg** | Website → Aufnahme → abgeschickt → Vertrag → erste Bewerbung angesehen → Einstellung, je Quelle; Umschalter Kunden / Headhunter; größter Verlust mit „Ansehen“ | S (+M/E für „Website besucht“) |
+| **Website** | Besuche, Quellen, Sprachen, Länder, gelesene Sektionen, Klickziele, Suchbegriffe (Google), Ladezeit, Fehler | M/E, G, F |
+| **Plattform** | Kunden und Headhunter getrennt: Aktivierung, zuletzt aktiv, Reaktionszeit, Stellen-Anziehung, ruhende Partner, Abbrüche, Bereiche nach Zeit, Fehler | S, E, F |
+| **Personen** | Suche nach Firma oder Headhunter → Zeitleiste: Meilensteine, Besuche, Abbrüche, aktive Zeit je Bereich (wenn eingewilligt), „Aufzeichnung ansehen“ | S, E, P |
+| **Aufzeichnungen** | Liste aus PostHog, Filter nach Seite, Abbruch, Wutklick; Abspielen öffnet PostHog | P |
+| **Steuern** | Funktions-Schalter, A/B-Tests, Aufzeichnungsregeln, interne Konten, Löschfristen | – |
+| **Einwilligungen** | Anteil Zustimmungen je Zweck, Sprache, Rolle; Fassung des Texts | – |
+
+Zusätzlich gibt es einen Link „Zeitleiste“ in der Kunden- und der Headhunter-Detailseite. Bei Variante A oder B stehen dieselben Inhalte an anderer Stelle.
+
+---
+
+## 8. Steuern
+
+| Werkzeug | Beispiel | Wie |
+|---|---|---|
+| Funktions-Schalter | Neuen Kunden-Rundgang erst für 20 % der Firmen, sofort zurücknehmbar | selbst gebaut; feste Zuteilung je Firma |
+| A/B-Test Website | Zwei Überschriften im Einstieg, Ziel: Klick auf „Stelle ausschreiben“ | PostHog, nur für Besucher mit Einwilligung |
+| A/B-Test Plattform | Reihenfolge der Aufnahme-Schritte, Ziel: abgeschickt | Funktions-Schalter + Auswertung der S-Abbrüche |
+| Umfragen | Nach der ersten Einstellung: „Würden Sie uns empfehlen?“; Headhunter nach der ersten Einreichung: „Was hat gefehlt?“ | zuerst Feedback-Lasche bzw. eine kleine eigene Frage; PostHog-Umfragen erst bei Bedarf |
+| Aufzeichnungsregeln | Welche Seiten, wie viel Prozent, ab welcher Dauer | PostHog, im Admin angezeigt |
+| Ausschlüsse | interne Konten, Testfirmen | eigene Liste |
+
+---
+
+## 9. Datenschutz und Einwilligung
+
+### 9.1 Rechtsgrundlagen (Entwurf)
+
+- **S (Server):** Art. 6 Abs. 1 lit. f DSGVO, mit dokumentierter Abwägung (Betrieb, Verbesserung, Missbrauchsschutz). § 25 TDDDG nicht berührt, weil kein zusätzlicher Gerätezugriff. Art. 6 Abs. 1 lit. b (Vertrag) passt laut EDPB 2/2019 meist nicht für Produktverbesserung.
+- **F (Fehler-Melder):** § 25 Abs. 2 Nr. 2 TDDDG, gestützt auf DSK Rn. 90 („fehlerfreie Auslieferung“). Anwalt bestätigen.
+- **E und P (Browser, PostHog):** Einwilligung nach § 25 Abs. 1 TDDDG und Art. 6 Abs. 1 lit. a DSGVO. Auf der Website über das Kärtchen, in der App über eine eigene Frage. Die Nutzung der Plattform hängt **nie** an der Einwilligung.
+- **M (Minimalzähler):** Graubereich, nur nach Anwalt. DSK Rn. 87–88 nennt das Zählen über Server-Logs oder ein einfaches Zählpixel als Reichweitenmessung, legt sich aber nicht fest. Laut EDPB 2/2023 können schon IP und Browserkennung § 25 auslösen.
+
+### 9.2 Einwilligung in der App (neu)
+
+- Wird beim ersten Login nach diesem Bau gefragt, getrennt für Kunden und Headhunter, jederzeit in den Einstellungen änderbar.
+- **Zwei Stufen:**
+  - **Statistik:** aktive Zeit, Klicks, Gerät, Ladezeit
+  - **Seite verbessern:** Aufzeichnungen mit geschwärzten Texten, Heatmaps
+- „Ablehnen“ und „Zustimmen“ sind gleich gestaltet. Der Text sagt offen, was gemessen wird und was nie (Kandidateninhalte, Bewertung von Personen).
+- Bei B2B-Nutzern und Partnern rechnen wir mit hoher Zustimmung, wenn der Zweck ehrlich erklärt ist. Das ist eine Annahme, keine Messung.
+
+### 9.3 Website-Einwilligung
+
+Das Kärtchen mit Wahl (Variante 3 aus der Cookie-Prüfung) kommt mit Etappe 2. Vorher gelten die Punkte aus der Cookie-Entscheidung im Ursprungs-Chat: Schriften selbst hosten, „Cookie-Einstellungen“ im Fuß reparieren, Hinweis auch in der Aufnahme.
+
+### 9.4 Nie aufzeichnen (fest, nicht abschaltbar)
+
+- **Kunde:** `/dashboard/candidates` und Detail, `/dashboard/jobs/:id/:tab`, `/dashboard/interviews`, `/dashboard/besetzungen`, `/dashboard/rechnungen`, `/dashboard/vertrag-unterschreiben`, `/dashboard/messages`, `/dashboard/settings`, `/dashboard/team`. Auf `/dashboard` werden die Kandidatenkarten ausgeblendet.
+- **Headhunter:** `/recruiter/candidates` und Detail, `/recruiter/submissions` und Detail, `/recruiter/talent-pool`, `/recruiter/interviews`, `/recruiter/jobs/:id` (Briefing, Gehalt), `/recruiter/earnings`, `/recruiter/profile` (IBAN), `/recruiter/messages`. Auf `/recruiter` werden die Kandidatenkarten ausgeblendet.
+- **Token-Seiten von Kandidaten:** `/t/…`, `/unterschrift`, `/angebot`, `/vertrag`, `/offer/view`, `/reference`, `/interview/*`, `/invite`
+- **Admin:** der ganze Bereich `/admin/*`
+- **Aufnahme:** Eingaben immer geschwärzt
+
+### 9.5 Weitere Pflichten
+
+- **Datenschutzerklärung:** Abschnitt „Nutzungsmessung“ (S, F, E, P, Fristen, Widerspruch).
+- **Partnerbereich:** kurze Seite „Was wir messen“.
+- **Kunden:** Hinweis in den Nutzungsbedingungen.
+- **PostHog:** AV-Vertrag per Formular (PandaDoc) und Prüfung der Subprozessoren.
+- **Verarbeitungsverzeichnis:** zwei Einträge ergänzen, Nutzungsmessung und Aufzeichnung.
+- **DSFA-Kurzprüfung:** für Aufzeichnungen eingeloggter Nutzer, weil das eine systematische Beobachtung sein kann.
+- **Widerspruch gegen S-Messung:** Schalter in den Einstellungen. Nur die Nutzungsmessung entfällt, Geschäftsvorgänge laufen weiter.
+
+### 9.6 Ausblick Digital Omnibus
+
+Der Rat will laut Position vom 21.10.2026 „anonyme, zusammengefasste Reichweitenmessung“ ohne Einwilligung erlauben. Das Parlament hat noch nicht abgestimmt, der Trilog hat nicht begonnen. Gelten dürfte das realistisch nicht vor 2028. Wir bauen nicht darauf.
+
+---
+
+## 10. Bauplan in Etappen
+
+Jede Etappe: erst Wireframes aller Screens, dann Bau in kleinen Schritten, lokal prüfen. Migrationen und Push nur mit OK.
+
+| Etappe | Inhalt | Einwilligung nötig | Abhängigkeiten |
+|---|---|---|---|
+| **0 Vorbereitung** | Variante wählen; herkunft zusammenführen; Search Console per DNS; Fragen an den Anwalt schicken | – | Marko |
+| **1 Server-Kennzahlen** | `usage_events` (S), Meilensteine, Reaktionszeit, Abbrüche in Aufnahme und Onboarding, Stellen-Anziehung (S-Teil), ruhende Partner, interne Konten; Admin-Reiter Weg (ohne „Website besucht“), Plattform, Personen | nein | Lovable-Auftrag |
+| **2 Fehler-Melder** | `client_errors` aus den Feedback-Bausteinen; Admin-Liste | nein (Anwalt bestätigt F) | Etappe 1 |
+| **3 Einwilligung + eigener Browser-Zähler** | Website-Kärtchen (Cookie-Entscheidung Variante 3), Einwilligung in der App, aktive Zeit, Sektionen, Klicks, Gerät, Ladezeit; Reiter Website, Einwilligungen | ja | Cookie-Entscheidung, Anwalt |
+| **4 PostHog EU** | Erst Website und Aufnahme, dann Plattform mit den Ausnahmen aus 9.4; Reiter Aufzeichnungen | ja | AV-Vertrag, DSFA-Kurzprüfung |
+| **5 Steuern** | Funktions-Schalter selbst, A/B auf der Website über PostHog, Umfragen | Schalter nein, A/B ja | Etappe 4 |
+| *optional M* | Minimalzähler Website | nach Anwalt | Anwalt |
+
+**Aufräumen im Bestand (eigener kleiner Schritt):**
+- `track-event` soll keine IP mehr speichern.
+- `tracking_session_id` aus dem sessionStorage entfernen.
+- Prüfen, ob `matchunt.intake.anon` nötig ist.
+- `redactedPath` um die fehlenden Token-Seiten ergänzen.
+
+---
+
+## 11. Offene Entscheidungen für Marko
+
+1. Variante A, B oder C (Empfehlung C)
+2. Reihenfolge: zuerst die Server-Kennzahlen ohne Einwilligung (Empfehlung)
+3. Minimalzähler auf der Website ohne Einwilligung: erst nach Anwalt (Empfehlung) / gar nicht
+4. Einwilligung in der App für Kunden und Headhunter: ja, zwei Stufen (Empfehlung) / nur Website
+5. Stellentitel aus dem Suchfeld speichern: ja, gekürzt (Empfehlung, Anwalt) / nein
+6. Fehler: eigener Fehler-Melder (Empfehlung) / Sentry EU
+7. Aufbewahrung: Rohdaten 6 Monate, Tageswerte 25 Monate, Fehler 90 Tage, Aufzeichnungen 30 Tage (Empfehlung)
+8. herkunft (uncommittet) zuerst fertig machen und zusammenführen, Grundlage für C
+
+---
+
+## 12. Fragen an den Anwalt
+
+1. Fehler-Melder ohne Einwilligung: Trägt § 25 Abs. 2 Nr. 2 TDDDG (DSK Rn. 90) bei Meldung, Seite, Version und Browser-Familie, ohne Kennung?
+2. Minimalzähler ohne Einwilligung: Seitenaufruf mit Pfad, Herkunftsseite und Sprache, keine Kennung, kein Auslesen von Geräteeigenschaften (DSK Rn. 88, EDPB 2/2023 Rn. 33, 42–55)?
+3. Server-Ereignisse eingeloggter Nutzer auf Art. 6 Abs. 1 lit. f: Reicht unsere Abwägung? Was gehört in die Nutzungsbedingungen?
+4. „Zuletzt aktiv“ aus einer Anfrage, die die App ohnehin beim Start stellt: kein zusätzlicher Gerätezugriff?
+5. `matchunt.intake.anon` im localStorage der Aufnahme: unbedingt erforderlich oder einwilligungspflichtig?
+6. Einwilligung in der App: Gestaltung, Kopplungsverbot, Nachweis
+7. Aufzeichnungen eingeloggter Nutzer (Texte geschwärzt, Kandidatenbereiche ausgenommen): DSFA nötig?
+8. Headhunter: Fällt Matchunt unter die Plattformarbeitsrichtlinie 2024/2831? Welche Grenzen gelten dann für Nutzungsdaten?
+9. Stellentitel aus dem Suchfeld speichern: unbedenklich?
+10. PostHog: AV-Vertrag, Subprozessoren, KI-Funktionen
+
+---
+
+## 13. Quellen
+
+- DSK, Orientierungshilfe Digitale Dienste 1.2 (11/2024): https://datenschutzkonferenz-online.de/media/oh/OH_Digitale_Dienste.pdf (Rn. 21, 23, 24, 26, 71, 87–90, 109)
+- EDPB Leitlinien 2/2023, Version 2 (10/2024): https://www.edpb.europa.eu/system/files/2024-10/edpb_guidelines_202302_technical_scope_art_53_eprivacydirective_v2_en_0.pdf
+- EDPB Leitlinien 2/2019 (Art. 6 Abs. 1 lit. b): https://www.edpb.europa.eu/our-work-tools/our-documents/guidelines/guidelines-22019-processing-personal-data-under-article-61b_en
+- VG Hannover, 19.03.2025, 10 A 5385/22 (Tag Manager braucht Einwilligung)
+- Digital Omnibus, COM(2025) 837; Rat 21.10.2026: https://www.consilium.europa.eu/en/press/press-releases/2026/10/21/digital-rulebook-council-agrees-position-to-simplify-data-protection-privacy-and-cyber-reporting-rules/ ; Parlament: https://oeil.europarl.europa.eu/oeil/en/procedure-file?reference=2025/0360(COD)
+- Plattformarbeitsrichtlinie 2024/2831: https://eur-lex.europa.eu/eli/dir/2024/2831/oj
+- § 87 BetrVG: https://www.gesetze-im-internet.de/betrvg/__87.html
+- PostHog: Preise https://posthog.com/pricing · DSGVO https://posthog.com/docs/privacy/gdpr-compliance · AV-Vertrag https://posthog.com/dpa · Aufzeichnung https://posthog.com/docs/session-replay/privacy · Heatmaps https://posthog.com/docs/toolbar/heatmaps · Cookieless https://github.com/PostHog/posthog.com/blob/master/contents/tutorials/cookieless-tracking.md · JS-Einstellungen https://posthog.com/docs/libraries/js/config
+- Sentry Datenstandort: https://docs.sentry.io/organization/data-storage-location/ · Preise https://sentry.io/pricing/
+- Matomo und TDDDG: https://matomo.org/faq/new-to-piwik/configure-matomo-analytics-for-tdddg-ttdsg-compliance/
+- Plausible https://plausible.io/data-policy · Pirsch https://pirsch.io/ · Mouseflow Subprozessoren https://mouseflow.com/legal/subprocessors/
+- Google Search Console: https://support.google.com/webmasters/answer/7576553
