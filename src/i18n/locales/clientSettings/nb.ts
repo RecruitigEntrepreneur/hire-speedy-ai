@@ -296,6 +296,7 @@ const nb: Messages<typeof de> = {
     notSigned: 'Ikke signert ennå',
     openPdf: 'Åpne PDF',
     none: 'Ingen rammeavtale ennå. Den opprettes med din første stillingsregistrering.',
+    withPosition: 'Rammeavtalen kommer med din første stilling. Den vises her når Matchunt har kontrasignert.',
     invoices: 'Fakturaer',
     toInvoices: 'Til fakturaene',
     loading: 'laster …',

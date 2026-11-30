@@ -26,6 +26,13 @@ describe('Ihr Start bei Matchunt', () => {
     expect(clientStartDone(steps)).toBe(2);
   });
 
+  it('Stelle in Prüfung, Vertrag (noch) nicht sichtbar: wartet, nicht „entsteht mit der ersten Stelle“', () => {
+    const steps = clientStartSteps({ framework: null, jobs: [{ title: 'A', status: 'pending_approval' }], missingCompany: [], calendar: null, tourDone: true });
+    const contract = steps.find((s) => s.id === 'contract')!;
+    expect(contract.state).toBe('waiting');
+    expect(contract.action).toBeUndefined();
+  });
+
   it('alles erledigt, sobald eine Stelle live ist', () => {
     const steps = clientStartSteps({ ...lucaHeute, jobs: [{ title: 'A', status: 'pending_approval' }, { title: 'B', status: 'published' }], missingCompany: [], calendar: 'connected', tourDone: true });
     expect(clientStartDone(steps)).toBe(5);

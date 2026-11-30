@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { Check, CheckCircle2, Circle, Clock } from 'lucide-react';
+import { CheckCircle2, Circle, Clock } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
@@ -14,19 +14,13 @@ import { useClientWaiting } from '@/hooks/useClientWaiting';
 import { PASSWORD_SET_KEY } from '@/lib/recruiterLogin';
 import {
   CLIENT_START_HIDDEN_KEY, clientStartDone, clientStartSteps, currentFramework,
-  type ClientStep, type ClientStepId, type StartFramework, type StartJob,
+  type ClientStepId, type StartFramework, type StartJob,
 } from '@/lib/clientStart';
 
 const browserStorage = () => { try { return window.localStorage; } catch { return null; } };
 
 /** Was für die Rechnung an Firmendaten fehlt -- dieselbe Regel wie firmendatenVollstaendig. */
 const PFLICHT: (keyof Awaited<ReturnType<typeof ladeFirmendaten>>['firma'])[] = ['legal_name', 'street', 'postal_code', 'city'];
-
-const ICON: Record<ClientStep['state'], JSX.Element> = {
-  done: <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success/15 text-success"><Check className="h-3 w-3" /></span>,
-  waiting: <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"><Clock className="h-3 w-3" /></span>,
-  open: <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground"><Circle className="h-2.5 w-2.5" /></span>,
-};
 
 /**
  * „Ihr Start bei Matchunt“ (lib/clientStart.ts): Vertrag, erste Position,
@@ -95,31 +89,52 @@ export function ClientStartChecklist({ onTour }: { onTour: () => void }) {
     );
   }
 
+  // Kompakt wie beim Headhunter (30.11.2026): Fortschritt in einer Zeile, darunter nur die
+  // offenen Schritte, jeder mit Stand und anklickbar. Der Kalender steht nicht doppelt:
+  // solange die eigene Kalender-Karte darunter sichtbar ist, fehlt er hier.
+  const sichtbar = contract.waiting ? steps : steps.filter((s) => s.id !== 'calendar');
+  const erledigt = sichtbar.filter((s) => s.state === 'done').length;
+  const offen = sichtbar.filter((s) => s.state !== 'done');
+  const ziel = (s: (typeof steps)[number]) =>
+    s.action ? () => act(s.id)
+    // Ohne „Jetzt unterschreiben“ gibt es nichts zu unterschreiben: zur Vertragsseite, nicht ins Unterschriftsfenster.
+    : s.id === 'contract' ? () => navigate('/dashboard/settings?bereich=vertrag')
+    : s.id === 'position' ? () => navigate('/dashboard/jobs')
+    : undefined;
   return (
     <Card className="border-border/30 shadow-sm">
-      <CardContent className="space-y-3 p-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-base font-semibold">{t('start.title')}</h2>
-          <span className="text-sm text-muted-foreground">{t('start.count', { done, total: steps.length })}</span>
+      <CardContent className="space-y-2.5 p-4 sm:p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 className="text-[15px] font-semibold tracking-tight">{t('start.title')}</h2>
+          <span className="text-sm text-muted-foreground">{t('start.countDone', { done: erledigt, total: sichtbar.length })}</span>
         </div>
-        <Progress value={Math.round((done / steps.length) * 100)} className="h-1.5" aria-label={t('start.countDone', { done, total: steps.length })} />
-        <ul className="divide-y divide-border/40">
-          {steps.map((s) => (
-            <li key={s.id} className="flex items-start gap-3 py-2.5">
-              {ICON[s.state]}
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">{s.label}</p>
-                <p className="text-xs text-muted-foreground">{s.detail}</p>
-              </div>
-              {s.action && (
-                <button type="button" onClick={() => act(s.id)}
-                  className="shrink-0 text-xs text-foreground underline underline-offset-2 hover:text-primary">
-                  {s.action}
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+        <Progress value={Math.round((erledigt / sichtbar.length) * 100)} className="h-1.5 [&>div]:bg-klick" aria-label={t('start.countDone', { done: erledigt, total: sichtbar.length })} />
+        {offen.length > 0 && (
+          <ul className="space-y-1">
+            {offen.map((s) => {
+              const klick = ziel(s);
+              const inhalt = (
+                <>
+                  {s.state === 'waiting'
+                    ? <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    : <Circle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-klick" aria-hidden="true" />}
+                  <span className="min-w-0 flex-1">
+                    <span className="font-medium text-foreground">{s.label}</span>
+                    <span className="text-muted-foreground"> · {s.detail}</span>
+                  </span>
+                  {klick && <span className="shrink-0 text-klick">{s.action ?? t('start.show')} ›</span>}
+                </>
+              );
+              return (
+                <li key={s.id}>
+                  {klick
+                    ? <button type="button" onClick={klick} className="-mx-2 flex w-[calc(100%+1rem)] items-start gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-secondary">{inhalt}</button>
+                    : <div className="flex items-start gap-2 py-1 text-sm">{inhalt}</div>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
         {contract.waiting && (
           <p className="text-xs text-muted-foreground">
             {t('waiting.checklistNote')}
