@@ -456,6 +456,13 @@
       "when": 1795790088638,
       "tag": "0064_aufnahme_mitarbeit",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796060085904,
+      "tag": "0065_rahmenvertrag_fuer_firmenteam",
+      "breakpoints": true
     }
   ]
 }
