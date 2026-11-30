@@ -318,6 +318,9 @@ export function publicDraft(d: DraftRow, contract?: ContractState | null) {
     company_size: d.company_size ?? null,
     company_industry: d.company_industry ?? null,
     billing_email: d.billing_email ?? null,
+    // Herkunft der Anfrage (24.11.2026); die Kampagnen-Quelle bleibt intern.
+    herkunft: d.herkunft ?? null,
+    herkunft_von: d.herkunft_von ?? null,
     states: {
       capture: d.capture_state,
       identity: d.identity_state,

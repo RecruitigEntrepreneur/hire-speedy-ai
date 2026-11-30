@@ -25,6 +25,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { useAuth } from '@/lib/auth';
+import { KundenHerkunft } from '@/components/admin/KundenHerkunft';
 
 interface ClientVerification {
   id: string;
@@ -527,6 +528,7 @@ export default function AdminClients() {
                       <p className="text-sm text-muted-foreground">Registriert</p>
                       <p className="font-medium">{format(new Date(selectedClient.created_at), 'PPP', { locale: de })}</p>
                     </div>
+                    <KundenHerkunft clientUserId={selectedClient.user_id} email={selectedClient.email} />
                   </div>
 
                   {selectedClient.suspended_at && (

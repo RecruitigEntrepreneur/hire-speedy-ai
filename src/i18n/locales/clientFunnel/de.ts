@@ -110,6 +110,22 @@ const de = {
     vatId: 'USt-IdNr.',
     registration: 'Handelsregister',
     anonymityNote: 'Wir geben Ihren Firmennamen nicht an die Headhunter weiter. Sie sehen ein anonymes Profil Ihres Unternehmens; Ihre Identität wird erst zum vereinbarten Zeitpunkt freigegeben.',
+    // Herkunft der Anfrage (24.11.2026), freiwillig
+    source: {
+      title: 'Wie sind Sie auf uns gekommen?',
+      optional: 'freiwillig',
+      options: {
+        linkedin: 'LinkedIn',
+        google: 'Google',
+        empfehlung: 'Empfehlung',
+        nachricht: 'Persönliche Nachricht oder Mail',
+        veranstaltung: 'Messe oder Veranstaltung',
+        ki: 'KI-Assistent',
+        sonstiges: 'Sonstiges',
+      },
+      fromWhom: 'Von wem?',
+      fromWhomPlaceholder: 'Name oder Firma (freiwillig)',
+    },
   },
 
   mitarbeit: {

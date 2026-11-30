@@ -15,6 +15,8 @@ import {
   CaptureBadge, CommercialBadge, IdentityBadge, INTAKE_TONE, nextStepFor,
 } from '@/components/admin/IntakeStateBadges';
 import { useAdminIntakes, useIntakeCounts, type IntakeTab } from '@/hooks/useAdminIntakes';
+import { useHerkunftFuer, useLinksKurz } from '@/hooks/useHerkunft';
+import { herkunftText } from '@/lib/herkunft';
 
 /**
  * Jobaufnahmen aus den Aufnahme-Links.
@@ -34,6 +36,9 @@ export default function AdminIntakes() {
 
   const { data: rows = [], isLoading, error } = useAdminIntakes(tab, search);
   const { data: counts } = useIntakeCounts();
+  // Herkunft (24.11.2026): eigene kleine Abfragen, damit die Liste auch ohne die neuen Spalten lädt
+  const { data: herkunft = {} } = useHerkunftFuer(rows.map((r) => r.id));
+  const { data: links = {} } = useLinksKurz(rows.map((r) => r.link_id ?? ''));
 
   const stats = useMemo(
     () => [
@@ -127,6 +132,7 @@ export default function AdminIntakes() {
                   <TableRow>
                     <TableHead>Unternehmen</TableHead>
                     <TableHead>Position</TableHead>
+                    <TableHead>Gekommen über</TableHead>
                     <TableHead>Stand</TableHead>
                     <TableHead>Nächster Schritt</TableHead>
                     <TableHead className="text-right">Zuletzt</TableHead>
@@ -158,6 +164,14 @@ export default function AdminIntakes() {
                           <div className="text-xs text-muted-foreground">
                             {r.contract_type === 'freelance' ? 'Contracting' : 'Festanstellung'}
                           </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="max-w-[220px] text-sm">
+                            {herkunftText(herkunft[r.id], r.link_id ? links[r.link_id] : null) ?? <span className="text-muted-foreground">—</span>}
+                          </div>
+                          {r.link_id && links[r.link_id] && (
+                            <div className="max-w-[220px] truncate text-xs text-muted-foreground">{links[r.link_id].label}</div>
+                          )}
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-wrap gap-1">

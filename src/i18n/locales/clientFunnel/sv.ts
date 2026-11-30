@@ -111,6 +111,22 @@ const sv: Messages<typeof de> = {
     vatId: 'Momsreg.nr',
     registration: 'Organisationsnummer',
     anonymityNote: 'Vi lämnar inte ut ditt företagsnamn till rekryterarna. De ser en anonym profil av företaget; er identitet röjs först vid den överenskomna tidpunkten.',
+    // Varifrån förfrågan kom (24.11.2026), frivilligt
+    source: {
+      title: 'Hur hittade ni oss?',
+      optional: 'frivilligt',
+      options: {
+        linkedin: 'LinkedIn',
+        google: 'Google',
+        empfehlung: 'Rekommendation',
+        nachricht: 'Personligt meddelande eller mejl',
+        veranstaltung: 'Mässa eller evenemang',
+        ki: 'AI-assistent',
+        sonstiges: 'Annat',
+      },
+      fromWhom: 'Vem rekommenderade oss?',
+      fromWhomPlaceholder: 'Namn eller företag (frivilligt)',
+    },
   },
 
   mitarbeit: {

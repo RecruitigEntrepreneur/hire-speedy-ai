@@ -111,6 +111,22 @@ const nb: Messages<typeof de> = {
     vatId: 'MVA-nr.',
     registration: 'Organisasjonsnummer',
     anonymityNote: 'Vi gir ikke firmanavnet ditt videre til rekruttererne. De ser en anonym profil av selskapet; identiteten deres blir først gjort kjent på det avtalte tidspunktet.',
+    // Hvor forespørselen kom fra (24.11.2026), frivillig
+    source: {
+      title: 'Hvordan fant dere oss?',
+      optional: 'frivillig',
+      options: {
+        linkedin: 'LinkedIn',
+        google: 'Google',
+        empfehlung: 'Anbefaling',
+        nachricht: 'Personlig melding eller e-post',
+        veranstaltung: 'Messe eller arrangement',
+        ki: 'KI-assistent',
+        sonstiges: 'Annet',
+      },
+      fromWhom: 'Hvem anbefalte oss?',
+      fromWhomPlaceholder: 'Navn eller firma (frivillig)',
+    },
   },
 
   mitarbeit: {

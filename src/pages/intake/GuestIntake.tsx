@@ -137,6 +137,16 @@ export default function GuestIntake() {
   // Sprache des Links (Einladung): greift nur, solange die Person nicht selbst gewählt hat.
   const linkLanguage = state.link?.language;
   useEffect(() => { void applyLinkLanguage(linkLanguage); }, [linkLanguage]);
+
+  // Kampagnen-Quelle von der Website (?quelle=…, 24.11.2026): einmal je Entwurf mitschicken.
+  // Der Server nimmt nur die erste Quelle; im Browser wird nichts gespeichert.
+  const quelleGesendet = useRef<string | null>(null);
+  useEffect(() => {
+    if (!draft || quelleGesendet.current === draft.id) return;
+    quelleGesendet.current = draft.id;
+    const quelle = new URLSearchParams(window.location.search).get('quelle');
+    if (quelle) save({ quelle });
+  }, [draft, save]);
   useEffect(() => {
     if (contracting && step === 'packages') setStep('summary');
   }, [contracting, step]);

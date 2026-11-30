@@ -38,6 +38,13 @@ const TEXT_FIELDS = [
   'billing_email',
 ] as const;
 
+/** Herkunft der Anfrage (24.11.2026): Antwort auf „Wie sind Sie auf uns gekommen?“. */
+const HERKUNFT = ['linkedin', 'google', 'empfehlung', 'nachricht', 'veranstaltung', 'ki', 'sonstiges'] as const;
+
+/** Kampagnen-Quelle aus dem Website-Link: nur Kennungs-Zeichen, kurz. */
+const quelleSauber = (raw: unknown) =>
+  typeof raw === 'string' ? raw.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 80) || null : null;
+
 /** Grobe Obergrenze gegen aufgeblaehte Payloads. 512 KB reichen fuer jedes
  *  reale Briefing um ein Vielfaches. */
 const MAX_PAYLOAD_BYTES = 512 * 1024;
@@ -178,6 +185,21 @@ serve(withIntakeLang(async (req) => {
     }
     if ('contract_type' in patchIn) {
       update.contract_type = patchIn.contract_type === 'freelance' ? 'freelance' : 'full-time';
+    }
+    // Herkunft: nur bekannte Antworten; „Von wem?“ nur bei Empfehlung. Die Quelle aus dem
+    // Website-Link zählt nur beim ersten Mal (erste Quelle gewinnt), damit ein späterer Link sie nicht überschreibt.
+    if ('herkunft' in patchIn) {
+      const h = patchIn.herkunft;
+      update.herkunft = typeof h === 'string' && (HERKUNFT as readonly string[]).includes(h) ? h : null;
+      if (update.herkunft !== 'empfehlung') update.herkunft_von = null;
+    }
+    if ('herkunft_von' in patchIn && (update.herkunft ?? draft.herkunft) === 'empfehlung') {
+      const v = patchIn.herkunft_von;
+      update.herkunft_von = typeof v === 'string' ? v.trim().slice(0, 120) || null : null;
+    }
+    if ('quelle' in patchIn && !draft.quelle) {
+      const q = quelleSauber(patchIn.quelle);
+      if (q) update.quelle = q;
     }
     if ('completeness' in patchIn) {
       const value = Number(patchIn.completeness);

@@ -127,6 +127,9 @@ export interface GuestDraft {
   company_size: string | null;
   company_industry: string | null;
   billing_email: string | null;
+  /** Antwort auf „Wie sind Sie auf uns gekommen?“ (freiwillig; ältere Functions liefern das Feld nicht). */
+  herkunft?: string | null;
+  herkunft_von?: string | null;
   states: {
     capture: 'started' | 'in_progress' | 'complete';
     identity: 'anonymous' | 'contact_provided' | 'email_verified';

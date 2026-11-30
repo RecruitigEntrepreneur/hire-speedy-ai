@@ -110,6 +110,22 @@ const en: Messages<typeof de> = {
     vatId: 'VAT ID',
     registration: 'Company registration number',
     anonymityNote: 'We do not pass your company name on to the recruiters. They see an anonymous profile of your company; your identity is only revealed at the agreed point in time.',
+    // Where the enquiry came from (24.11.2026), optional
+    source: {
+      title: 'How did you hear about us?',
+      optional: 'optional',
+      options: {
+        linkedin: 'LinkedIn',
+        google: 'Google',
+        empfehlung: 'Recommendation',
+        nachricht: 'Personal message or email',
+        veranstaltung: 'Trade fair or event',
+        ki: 'AI assistant',
+        sonstiges: 'Other',
+      },
+      fromWhom: 'Who recommended us?',
+      fromWhomPlaceholder: 'Name or company (optional)',
+    },
   },
 
   mitarbeit: {

@@ -54,6 +54,9 @@ export function kontaktVollstaendig(draft: Record<string, unknown> | object): bo
   return fehlendeFirmenangaben(werte).length === 0;
 }
 
+/** „Wie sind Sie auf uns gekommen?“ – freiwillig, ein Klick (24.11.2026). Gleiche Liste wie in intake-draft. */
+const HERKUNFT = ['linkedin', 'google', 'empfehlung', 'nachricht', 'veranstaltung', 'ki', 'sonstiges'] as const;
+
 export function ContactStep({ draft, freemailBlocked, onChange, onNext, onEnrich, verifiedEmail }: Props) {
   const { t } = useTranslation('clientFunnel');
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -93,6 +96,15 @@ export function ContactStep({ draft, freemailBlocked, onChange, onNext, onEnrich
   const update = (key: string, value: string) => {
     setValues((v) => ({ ...v, [key]: value }));
     onChange({ [key]: value });
+  };
+
+  // Herkunft: ein Klick wählt, ein zweiter Klick nimmt die Wahl zurück.
+  const [herkunft, setHerkunft] = useState(draft.herkunft ?? '');
+  const [herkunftVon, setHerkunftVon] = useState(draft.herkunft_von ?? '');
+  const waehleHerkunft = (wert: string) => {
+    const neu = herkunft === wert ? '' : wert;
+    setHerkunft(neu);
+    onChange({ herkunft: neu || null });
   };
 
   const email = values.contact_email ?? '';
@@ -297,6 +309,46 @@ export function ContactStep({ draft, freemailBlocked, onChange, onNext, onEnrich
             {field('company_vat_id', t('contact.vatId'), { placeholder: t('common.optional') })}
             {field('company_registration_number', t('contact.registration'), { placeholder: t('common.optional') })}
           </div>
+      </section>
+
+      <section className="space-y-3 border-t pt-6">
+          <p className="text-[15px] font-semibold tracking-tight">
+            {t('contact.source.title')}{' '}
+            <span className="text-xs font-normal text-muted-foreground">{t('contact.source.optional')}</span>
+          </p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('contact.source.title')}>
+            {HERKUNFT.map((wert) => {
+              const an = herkunft === wert;
+              return (
+                <button
+                  key={wert}
+                  type="button"
+                  aria-pressed={an}
+                  onClick={() => waehleHerkunft(wert)}
+                  className={
+                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors ' +
+                    (an ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-muted')
+                  }
+                >
+                  {an && <Check className="h-3.5 w-3.5" />}
+                  {t(`contact.source.options.${wert}`)}
+                </button>
+              );
+            })}
+          </div>
+          {herkunft === 'empfehlung' && (
+            <div>
+              <Label htmlFor="herkunft_von" className="text-xs text-muted-foreground">{t('contact.source.fromWhom')}</Label>
+              <Input
+                id="herkunft_von"
+                value={herkunftVon}
+                maxLength={120}
+                placeholder={t('contact.source.fromWhomPlaceholder')}
+                onChange={(e) => { setHerkunftVon(e.target.value); onChange({ herkunft_von: e.target.value }); }}
+                className="mt-1"
+              />
+            </div>
+          )}
       </section>
 
       <p className="text-center text-xs leading-relaxed text-muted-foreground">{t('contact.anonymityNote')}</p>
