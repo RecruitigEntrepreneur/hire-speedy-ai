@@ -26,6 +26,7 @@ import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { useAuth } from '@/lib/auth';
 import { KundenHerkunft } from '@/components/admin/KundenHerkunft';
+import { Link } from 'react-router-dom';
 
 interface ClientVerification {
   id: string;
@@ -138,6 +139,15 @@ export default function AdminClients() {
 
     setClients(clientsWithData);
     setLoading(false);
+
+    // ?konto=<Benutzer> (Link aus „Nutzung & Verhalten“) öffnet die Details dieses Kunden.
+    const konto = new URLSearchParams(window.location.search).get('konto');
+    const treffer = konto ? clientsWithData.find((c) => c.user_id === konto) : undefined;
+    if (treffer) {
+      setSelectedClient(treffer);
+      setNotes(treffer.internal_notes || '');
+      setDetailOpen(true);
+    }
   };
 
   const handleApproveKyc = async (client: Client) => {
@@ -529,6 +539,12 @@ export default function AdminClients() {
                       <p className="font-medium">{format(new Date(selectedClient.created_at), 'PPP', { locale: de })}</p>
                     </div>
                     <KundenHerkunft clientUserId={selectedClient.user_id} email={selectedClient.email} />
+                    <div>
+                      <p className="text-sm text-muted-foreground">Nutzung</p>
+                      <Link to={`/admin/nutzung?reiter=personen&kunde=${selectedClient.user_id}`} className="text-sm font-medium underline underline-offset-2">
+                        Zeitleiste ansehen
+                      </Link>
+                    </div>
                   </div>
 
                   {selectedClient.suspended_at && (

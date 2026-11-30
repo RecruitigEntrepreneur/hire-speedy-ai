@@ -74,6 +74,7 @@ import AdminActivity from "./pages/admin/AdminActivity";
 import AdminFraud from "./pages/admin/AdminFraud";
 import AdminAnalytics from "./pages/admin/AdminAnalytics";
 import AdminWebsite from "./pages/admin/AdminWebsite";
+import AdminNutzung from "./pages/admin/AdminNutzung";
 import AdminDealHealth from "./pages/admin/AdminDealHealth";
 import AdminSettings from "./pages/admin/AdminSettings";
 import AdminUsers from "./pages/admin/AdminUsers";
@@ -531,6 +532,12 @@ function AppRoutes() {
       <Route path="/admin/analytics" element={
         <ProtectedRoute allowedRoles={['admin']}>
           <AdminAnalytics />
+        </ProtectedRoute>
+      } />
+      {/* Nutzung & Verhalten: Kennzahlen aus Server-Daten (Etappe 1, 30.11.2026) */}
+      <Route path="/admin/nutzung" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminNutzung />
         </ProtectedRoute>
       } />
       {/* Website & Besucher: Herkunft der Anfragen (24.11.2026) */}

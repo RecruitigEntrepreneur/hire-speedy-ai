@@ -489,3 +489,43 @@ Stand 30.11.2026, nach Prüfung der Datenquellen im Code. Keine Messung im Brows
 ### 14.4 Quelle im Reiter „Weg“
 
 Ohne die Herkunft-Arbeit kennt der Weg bei Kunden nur den Aufnahme-Link (Website-Knopf, Kampagnen-Link, persönlicher Link). Bei Headhuntern kennt er nur Einladung oder Website. Mit der Herkunft-Arbeit kommen LinkedIn, Google, Empfehlung usw. dazu (`intake_drafts.herkunft`, `quelle`).
+
+---
+
+## 15. Stand Etappe 1 (30.11.2026, lokal gebaut, nicht gepusht)
+
+**Gebaut:**
+- Herkunft-Arbeit aus dem Worktree `herkunft` übernommen (b7182f4). Der Kontakt-Schritt ist an das neue Abschnitts-Aussehen angepasst.
+- Migration `20261130180000_nutzung_etappe1.sql` (siehe 14.3). Lokal angewandt, alle Funktionen als Admin aufgerufen. Ein Nicht-Admin bekommt „Nur für Admins.“
+- Seite `/admin/nutzung`, Menüpunkt „Nutzung & Verhalten“ nach „Analytics“:
+  - Fertig: die Reiter Übersicht, Weg (Kunden / Headhunter), Kunden, Headhunter und Personen.
+  - Als „später“ sichtbar: Seiten, Aufzeichnungen und Steuern.
+  - Schalter „Test-Konten mitzählen“. Zeitraum und Auswahl stehen in der Adresse.
+- Links in beide Richtungen:
+  - Kunden-Details (`/admin/clients?konto=…`) ↔ Zeitleiste
+  - Recruiter-Akte (`/admin/recruiters?konto=…`) ↔ Zeitleiste
+
+**Abweichungen von den Wireframes:**
+- Kunden-Weg in echter Reihenfolge: abgeschickt → Vertrag unterschrieben → von Matchunt bestätigt → Stelle live. Ein abgeschickter, nicht unterschriebener Entwurf steht bei „Vertrag“.
+- Headhunter-Weg beginnt bei „Onboarding begonnen“. Die Karten haben keine eigene Zeit, die erreichte Stelle kommt aus dem Profil.
+- „Stelle geöffnet“ und fehlgeschlagene Uploads fehlen, siehe 14.2.
+
+**Geprüft:**
+- check-migrations
+- `tsc -p tsconfig.app.json`, auch mit TypeScript 5.9
+- 16 Vitest-Tests
+- Preview hell und dunkel
+
+Lokal ist die Seitenleiste leer, weil das lokale Admin-Testkonto zwei Rollen hat (client + admin). Die bestehende Rollenabfrage (`maybeSingle`) scheitert daran. Das gilt auf jeder Admin-Seite und betrifft nicht den Neubau.
+
+**Übergabe an Lovable (vorbereitet, erst nach OK):**
+- Ein Auftrag, voraussichtlich Nr. 69. Die Nummer vor dem Push in `LOVABLE_DB_PROMPTS.md` neu prüfen.
+- Migrationen in dieser Reihenfolge:
+  1. `20261124120000_herkunft_anfragen.sql`
+  2. `20261130180000_nutzung_etappe1.sql`
+- Functions neu ausrollen, weil `_shared/intake-core.ts` geändert ist: `intake-draft`, `intake-start`, `intake-verify-email`, `intake-submit`.
+- Danach Publish.
+- Nach dem Lauf prüfen:
+  - `drizzle/migrations/meta/_journal.json` gegen die beiden Dateien abgleichen.
+  - Live einmal `/admin/nutzung` öffnen.
+  - Testen, ob `auth.sessions` lesbar ist. Sonst zählt „zuletzt da“ nur Anmeldungen und Handlungen, die Seite funktioniert trotzdem.

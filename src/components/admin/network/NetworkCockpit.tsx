@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Link2, Plus, RefreshCw, Search } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -107,6 +107,16 @@ export default function NetworkCockpit() {
     const owner = partners.find(p => p.caseRow?.id === params.get('akte'));
     if (owner) { setSelected(owner.key); setDrawerTab('overview'); }
   }, [contracts]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ?konto=<Benutzer> (Link aus „Nutzung & Verhalten“) öffnet die Akte dieser Person, einmal.
+  const kontoGeoeffnet = useRef(false);
+  useEffect(() => {
+    if (kontoGeoeffnet.current) return;
+    const konto = new URLSearchParams(location.search).get('konto');
+    if (!konto) return;
+    const person = partners.find(p => p.account?.userId === konto || p.caseRow?.claimed_by === konto);
+    if (person) { kontoGeoeffnet.current = true; setSelected(person.key); setDrawerTab('overview'); }
+  }, [partners]);
 
   // Vorgänge im Onboarding öffnen die Vorgangsseite; aktive Partner und Konten ohne Vorgang die Akte.
   const openPartner = (p: Partner, tab: DrawerTab = 'overview') => {

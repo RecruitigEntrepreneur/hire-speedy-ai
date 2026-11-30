@@ -785,7 +785,10 @@ BEGIN
       INTO v_ereignisse
       FROM (SELECT * FROM e WHERE e.zeit IS NOT NULL ORDER BY e.zeit DESC LIMIT 200) e;
   ELSE
+    -- Aus der Kunden-Akte kommt die Benutzer-ID, aus der Liste die Firmen-ID: beides führt zum Kunden.
+    p_id := public.nutzung_kunde_von(p_id);
     SELECT to_jsonb(k) || jsonb_build_object(
+             'konto_id', coalesce((SELECT o.owner_id FROM public.organizations o WHERE o.id = p_id), p_id),
              'quelle', (SELECT public.nutzung_aufnahme_quelle(d) FROM public.intake_drafts d
                          WHERE d.organization_id = p_id OR d.matched_organization_id = p_id OR d.client_user_id = p_id
                          ORDER BY d.created_at LIMIT 1),
