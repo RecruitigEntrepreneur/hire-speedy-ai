@@ -463,6 +463,13 @@
       "when": 1796060085904,
       "tag": "0065_rahmenvertrag_fuer_firmenteam",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796060333414,
+      "tag": "0066_unterzeichner_wirksamer_rahmenvertraege_ins_firmenteam_nachtrag",
+      "breakpoints": true
     }
   ]
 }
