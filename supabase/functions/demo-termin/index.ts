@@ -24,11 +24,10 @@ import {
 } from '../_shared/interview-availability.ts';
 import { DEMO_STANDARD } from '../_shared/demo-termin.ts';
 import { berlinDateKey } from '../_shared/interview-time.ts';
-import { buildIcs } from '../_shared/interview-ics.ts';
-import { sendInterviewMail } from '../_shared/interview-mailer.ts';
+import { base64Utf8, sendInterviewMail } from '../_shared/interview-mailer.ts';
 import { getPublicAppUrl } from '../_shared/app-url.ts';
 import { normLang } from '../_shared/i18n.ts';
-import { demoGastgeber, demoIcsTexte, demoKunde, demoTerminHtml, type DemoDaten } from '../_shared/demo-mails.ts';
+import { demoGastgeber, demoIcsDatei, demoKunde, demoTerminHtml, type DemoDaten } from '../_shared/demo-mails.ts';
 
 /** Startzeiten im Halbstundentakt, damit die Auswahl auf der Website übersichtlich bleibt. */
 const SCHRITT = 30;
@@ -155,17 +154,12 @@ async function buchen(db: SupabaseClient, body: any, ip: string | null) {
   await db.from('demo_bookings').update({ calendar_provider: k.cal.provider, calendar_event_id: ev.eventId, join_url: ev.joinUrl }).eq('id', row.id);
   daten.joinUrl = ev.joinUrl;
 
-  // Bestätigung an die Firma, mit Kalenderdatei
+  // Bestätigung an die Firma, mit Kalenderdatei als gewöhnlichem Anhang (keine Besprechungsanfrage, siehe demoIcsDatei)
   const an = demoKunde(daten, lang);
-  const ics = demoIcsTexte(daten, lang);
   await sendInterviewMail({
     fromEmail: FROM_EMAIL(), fromName: 'Matchunt', to: email, replyTo: ANTWORT(),
     subject: an.subject, html: an.html, text: an.text,
-    ics: { method: 'REQUEST', content: buildIcs({
-      method: 'REQUEST', uid: `demo-${row.id}@matchunt.ai`, sequence: 0, startIso, durationMinutes: e.dauer, lang,
-      summary: ics.summary, description: ics.description, location: 'Microsoft Teams', url: ev.joinUrl ?? undefined,
-      organizerEmail: FROM_EMAIL(), organizerName: `${gastgeber} · Matchunt`, attendeeEmail: email, attendeeName: name,
-    }) },
+    attachments: [{ filename: 'matchunt-demo.ics', contentBase64: base64Utf8(demoIcsDatei(daten, lang, `demo-${row.id}@matchunt.ai`)), contentType: 'application/ics' }],
   }).then((r) => { if (!r.sent) console.error('demo-termin mail firma', r.error); }, (err) => console.error('demo-termin mail firma', err));
 
   // Benachrichtigung an den Gastgeber: Mail und Glocke

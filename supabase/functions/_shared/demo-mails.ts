@@ -9,6 +9,7 @@
 import { esc } from './intake-mail.ts';
 import { formatBerlinDateLong, formatBerlinTime } from './interview-time.ts';
 import { lang as langOf, m, type Lang } from './mail-i18n.ts';
+import { foldLine, icsEscape } from './interview-ics.ts';
 
 const BLAU = '#0071e3';
 const TINTE = '#1d1d1f';
@@ -146,17 +147,39 @@ export function demoKunde(d: DemoDaten, l: Lang | null | undefined): MailInhalt 
   return { subject, html, text: text.trim() + `\n` };
 }
 
-/** Kalenderdatei für die Firma: Titel und Beschreibung aus ihrer Sicht. */
-export function demoIcsTexte(d: DemoDaten, l: Lang | null | undefined): { summary: string; description: string } {
+/**
+ * Kalenderdatei für die Firma als gewöhnlicher Anhang (METHOD:PUBLISH, ohne Gastgeber und Teilnehmer).
+ * 30.11.2026: Als Besprechungsanfrage (METHOD:REQUEST, Gastgeber termine@matchunt.ai) konnte Outlook die Mail nicht
+ * anzeigen, sobald matchunt.ai im selben Microsoft-Konto liegt; ein Anhang wird nicht als Besprechung verarbeitet.
+ * Ein Klick auf die Datei trägt den Termin in den eigenen Kalender ein.
+ */
+export function demoIcsDatei(d: DemoDaten, l: Lang | null | undefined, uid: string, nowMs = Date.now()): string {
   const L = langOf(l);
-  return {
-    summary: L({ de: m`Matchunt-Demo mit ${d.gastgeber}`, en: m`Matchunt demo with ${d.gastgeber}`, sv: m`Matchunt-demo med ${d.gastgeber}`, nb: m`Matchunt-demo med ${d.gastgeber}` }),
-    description: [
-      L({ de: 'Ihre Demo bei Matchunt per Microsoft Teams.', en: 'Your Matchunt demo on Microsoft Teams.', sv: 'Din Matchunt-demo via Microsoft Teams.', nb: 'Din Matchunt-demo via Microsoft Teams.' }),
-      d.joinUrl ? `Teams: ${d.joinUrl}` : '',
-      L({ de: 'Verschieben oder absagen: Antworten Sie gern auf die Bestätigungsmail.', en: 'To reschedule or cancel, reply to the confirmation email.', sv: 'Flytta eller avboka: svara på bekräftelsemejlet.', nb: 'Flytt eller avlys: svar på bekreftelsen.' }),
-    ].filter(Boolean).join('\n'),
-  };
+  const stempel = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const start = Date.parse(d.startIso);
+  const titel = L({ de: m`Matchunt-Demo mit ${d.gastgeber}`, en: m`Matchunt demo with ${d.gastgeber}`, sv: m`Matchunt-demo med ${d.gastgeber}`, nb: m`Matchunt-demo med ${d.gastgeber}` });
+  const text = [
+    L({ de: 'Ihre Demo bei Matchunt per Microsoft Teams.', en: 'Your Matchunt demo on Microsoft Teams.', sv: 'Din Matchunt-demo via Microsoft Teams.', nb: 'Din Matchunt-demo via Microsoft Teams.' }),
+    d.joinUrl ? `Teams: ${d.joinUrl}` : '',
+    L({ de: 'Verschieben oder absagen: Antworten Sie gern auf die Bestätigungsmail.', en: 'To reschedule or cancel, reply to the confirmation email.', sv: 'Flytta eller avboka: svara på bekräftelsemejlet.', nb: 'Flytt eller avlys: svar på bekreftelsen.' }),
+  ].filter(Boolean).join('\n');
+  const erinnerung = L({ de: 'Matchunt-Demo in 15 Minuten', en: 'Matchunt demo in 15 minutes', sv: 'Matchunt-demo om 15 minuter', nb: 'Matchunt-demo om 15 minutter' });
+  const zeilen = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Matchunt//Demo//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${stempel(nowMs)}`,
+    `DTSTART:${stempel(start)}`,
+    `DTEND:${stempel(start + d.dauer * 60000)}`,
+    `SUMMARY:${icsEscape(titel)}`,
+    `DESCRIPTION:${icsEscape(text)}`,
+    'LOCATION:Microsoft Teams',
+    ...(d.joinUrl ? [`URL:${d.joinUrl}`] : []),
+    'STATUS:CONFIRMED', 'TRANSP:OPAQUE',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscape(erinnerung)}`, 'TRIGGER:-PT15M', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR',
+  ];
+  return zeilen.map(foldLine).join('\r\n') + '\r\n';
 }
 
 // ---------------------------------------------------------------------------

@@ -2027,6 +2027,21 @@ gilt nur noch im selben Tab, Weitermachen über „Später fortsetzen“).
 
 ---
 
+## 71 — Demo-Bestätigung: Kalenderdatei als Anhang statt Besprechungsanfrage (30.11.2026)
+
+Commit siehe `git log` („Demo-Bestätigung: Kalenderdatei als Anhang“). Nach Nr. 70.
+Outlook konnte die Bestätigungsmail der Demo nicht anzeigen, weil sie als Besprechungsanfrage mit dem Gastgeber
+termine@matchunt.ai kam (matchunt.ai liegt jetzt im Microsoft-Konto von Bluewater & Bridge). Die Kalenderdatei hängt
+jetzt als gewöhnliche Datei an; die Erinnerung lautet „Matchunt-Demo in 15 Minuten“ statt „Interview …“.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Edge Function `demo-termin` neu deployen (verify_jwt = false wie bisher).
+> 4. Keine Secrets anlegen oder ändern. Kein Publish nötig (nur die Function ändert sich).
+> 5. Am Code nichts ändern. Am Ende melden: Function deployt.
+
+---
+
 ## Wichtig: wie Migrationen bei diesem Projekt überhaupt laufen
 
 Lovable führt Migrationen **nicht per Dateiscan** aus, sondern nur die, die explizit über
