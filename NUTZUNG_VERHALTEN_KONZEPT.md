@@ -363,9 +363,25 @@ Jede Etappe: erst Wireframes aller Screens, dann Bau in kleinen Schritten, lokal
 
 ---
 
-## 11. Offene Entscheidungen für Marko
+## 11. Entscheidungen
 
-1. Variante A, B oder C (Empfehlung C)
+**Getroffen:**
+- 30.11.: **Variante A + 2**.
+  - „Nutzung & Verhalten“ wird ein eigener Menüpunkt mit den Reitern Übersicht · Weg · Kunden · Headhunter · Seiten · Personen · Aufzeichnungen · Steuern.
+  - Die Übersicht bleibt wie in A und bekommt einen Quellen-Filter.
+  - Der Reiter „Weg“ aus C zeigt Website → Einstellung je Quelle, mit Umschalter Kunden / Headhunter.
+  - In Kunden- und Recruiter-Detail kommt ein Link „Zeitleiste“.
+  - „Website & Besucher“ bleibt eigener Menüpunkt für Kampagnen-Links, Sprachen, Firmen und Einwilligungen. Die Zeile „Website besucht“ im Weg kommt von dort.
+  - Abschnitt 7 (Variante C) ist damit überholt.
+- 30.11.: Heatmaps und Aufzeichnungen nach **Weg 3**.
+  - Reiter „Seiten“: Eine Seite zeigt Zahlen, die Heatmap (Klicks, Bewegung, Klicks ins Leere; Abbrecher oder alle) und die Aufzeichnungen der Abbrecher nebeneinander.
+  - Einstieg aus „Wo abgebrochen wird → Ansehen“.
+  - Der eigene Abspieler läuft im Admin, die Daten holt der Server aus PostHog.
+  - Der Reiter „Aufzeichnungen“ bleibt für die Suche über alle Seiten.
+
+**Offen:**
+
+1. ~~Variante~~ → A + 2 (siehe oben)
 2. Reihenfolge: zuerst die Server-Kennzahlen ohne Einwilligung (Empfehlung)
 3. Minimalzähler auf der Website ohne Einwilligung: erst nach Anwalt (Empfehlung) / gar nicht
 4. Einwilligung in der App für Kunden und Headhunter: ja, zwei Stufen (Empfehlung) / nur Website
