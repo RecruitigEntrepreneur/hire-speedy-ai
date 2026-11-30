@@ -470,6 +470,13 @@
       "when": 1796060333414,
       "tag": "0066_unterzeichner_wirksamer_rahmenvertraege_ins_firmenteam_nachtrag",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796068304621,
+      "tag": "0067_demo_termine",
+      "breakpoints": true
     }
   ]
 }
