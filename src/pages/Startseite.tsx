@@ -6,9 +6,8 @@ import Klammer from '@/startseite/matchunt/s12-1-klammer';
 import SatzWeg from '@/startseite/matchunt/s18-4-satzweg-blau';
 import Bahnen from '@/startseite/neu/kb3-bahnen';
 import Preis from '@/startseite/matchunt/s15-4-preis';
-import Plattform from '@/startseite/neu/pf4-plattform';
-import Notizen from '@/startseite/matchunt/s39-notizen';
-import Aufgaben from '@/startseite/matchunt/s42-aufgaben';
+import Plattform from '@/startseite/neu/pf8-galerie';
+import DemoBuchen from '@/startseite/neu/dt4-demo-buchen';
 import Fragen from '@/startseite/matchunt/s80-fragen';
 import { Rahmen } from '@/startseite/website/Rahmen';
 import { Kopf } from '@/startseite/website/Kopf';
@@ -19,7 +18,8 @@ import '@/startseite/seiten/seiten.css';
 import '@/startseite/schriften.css';
 
 /**
- * Die Website: Startseite C aus dem Website-Labor (27.11.2026, Marko: „ersetzen und live bringen“).
+ * Die Website: Startseite C aus dem Website-Labor (27.11.2026, Marko: „ersetzen und live bringen“; 30.11.2026 neu:
+ * Plattform-Galerie, Demo buchen, blauer Fuß).
  *
  * Die Sektionen liegen unter src/startseite und kommen per `node scripts/startseite-aus-labor.mjs`
  * aus dem Labor (dort wird weiter gefeilt). Diese Datei legt nur Reihenfolge, Rahmen und Sprache fest.
@@ -27,7 +27,7 @@ import '@/startseite/schriften.css';
  */
 const SEKTIONEN = [
   ['neu:k12', Einstieg], ['rm:1@2', Logos], ['lo:1@1', Klammer], ['le:0@4', SatzWeg], ['neu:kb3', Bahnen],
-  ['un:4@4', Preis], ['neu:pf4', Plattform], ['co:4', Notizen], ['jo:2', Aufgaben], ['rl:5', Fragen],
+  ['un:4@4', Preis], ['neu:pf8', Plattform], ['neu:dt4', DemoBuchen], ['rl:5', Fragen],
 ] as const;
 
 /** Titel im Browser-Tab und für Suchmaschinen, je Sprache (Österreich und Schweiz lesen Deutsch). */

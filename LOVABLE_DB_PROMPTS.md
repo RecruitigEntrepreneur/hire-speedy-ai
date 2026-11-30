@@ -2004,6 +2004,26 @@ Außerdem: „Cookie-Einstellungen“ im Fuß der Website öffnet die Einstellun
 
 ---
 
+## 70 — Neue Startseite live (Plattform-Galerie, Demo buchen, blauer Fuß) und Bestätigungsmails der Demo (30.11.2026)
+
+Commit siehe `git log` („Startseite: Galerie, Demo buchen, blauer Fuß; Demo-Mails“). Nach Nr. 69.
+Die Startseite zeigt jetzt den Stand aus dem Website-Labor: Plattform als mitgleitende Galerie, darunter „Demo buchen“
+mit echtem Kalender (freie Zeiten aus dem Kalender des Gastgebers, Function `demo-termin` aus Nr. 69), blauer Fuß,
+neue Firmenzeile. Notizen und Aufgaben sind von der Startseite entfernt.
+Die Function `demo-termin` schickt jetzt eine Bestätigung mit Kalenderdatei an die Firma und eine Benachrichtigung an
+den Gastgeber; der Termin im Kalender des Gastgebers hat keine Teilnehmer mehr (sonst doppelte Einladung).
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Edge Function `demo-termin` neu deployen (verify_jwt = false wie bisher, steht in `supabase/config.toml`).
+>    Sie nutzt die vorhandenen Secrets (Microsoft, Mailversand). Optionales Secret `DEMO_REPLY_TO` nicht anlegen
+>    (Standard: kontakt@matchunt.ai).
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Function deployt, Publish durch.
+
+---
+
 ## Wichtig: wie Migrationen bei diesem Projekt überhaupt laufen
 
 Lovable führt Migrationen **nicht per Dateiscan** aus, sondern nur die, die explizit über

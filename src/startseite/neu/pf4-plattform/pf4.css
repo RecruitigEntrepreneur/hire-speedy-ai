@@ -22,9 +22,13 @@
 /* zweite Szene im ersten Fenster: Erst läuft alles wie in 60.2. Danach blenden Balken und Fußzeile aus und an ihrer
    Stelle schieben sich die Headhunter-Karten übereinander; beim Neustart kommt alles wie vorher zurück. */
 .mu .pf4-mit-stapel { position: relative; }
-.mu .pf4-mit-stapel > .s602-weg, .mu .pf4-mit-stapel > .s602-wegnamen, .mu .pf4-mit-stapel > .s602-fuss { transition: opacity .45s; }
-.mu .pf4-mit-stapel[data-stapel="true"] > .s602-weg, .mu .pf4-mit-stapel[data-stapel="true"] > .s602-wegnamen, .mu .pf4-mit-stapel[data-stapel="true"] > .s602-fuss { opacity: 0; }
-.mu .pf4-stapel { position: absolute; left: 20px; right: 20px; bottom: 16px; height: 84px; pointer-events: none; }
+/* 30.11.2026 (Marko: „wieso verschwindet die Stelle, wenn die Headhunter kommen?“): Die Stelle mit Fortschritt bleibt
+   stehen; die Headhunter-Karten haben ihren eigenen Platz darunter, statt über der Stelle zu liegen. */
+.mu .pf4-stapel { position: relative; height: 84px; margin-top: 14px; pointer-events: none; }
+/* Zahlen und Name wechseln sanft, wenn ein Headhunter dazukommt */
+.mu .pf4-mit-stapel .s602-rennen small, .mu .pf4-neu-name { animation: pf4-wechsel 0.4s ease-out both; }
+@keyframes pf4-wechsel { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mu .pf4-mit-stapel .s602-rennen small, .mu .pf4-neu-name { animation: none; } }
 .mu .pf4-sh { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--mu-bg); border: 1px solid var(--mu-ln); box-shadow: 0 10px 24px -16px rgba(0, 0, 0, .35);
   transform: translateY(calc(var(--pos) * -13px)) scale(calc(1 - var(--pos) * .05)); transform-origin: 50% 0; opacity: calc(1 - var(--pos) * .3); z-index: calc(10 - var(--pos)); transition: transform .6s var(--mu-leicht), opacity .5s; }
 .mu .pf4-sh[data-da="false"] { transform: translateY(26px) scale(.96); opacity: 0; }
@@ -38,3 +42,93 @@
 .mu .pf4-note svg { width: 12px; fill: #f5a623; }
 .mu .pf4-sh-neu { flex: none; padding: 3px 9px; border-radius: var(--mu-rk); background: color-mix(in srgb, var(--mu-ak) 14%, transparent); color: var(--mu-ak); font-size: 12px; font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .mu .pf4-sh { transition: none; } }
+/* Zeile unter der Überschrift (30.11.2026): Farbe aus dem blauen Feld abgeleitet, nicht grau. */
+.mu .pf4-unter { margin: clamp(16px, 1.8vw, 24px) 0 0; max-width: 46ch; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.45; color: color-mix(in srgb, var(--mu-feld-tx) 84%, var(--mu-feld)); text-wrap: pretty; }
+
+/* 30.11.2026 · Vergleichs-Karte (Variante B): links neben den Werkzeugen, über zwei Reihen, drei Spalten. */
+.mu .pf4-vgl { gap: 0; }
+.mu .pf4-vgl-kopf { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; margin-bottom: clamp(14px, 1.6vw, 20px); }
+.mu .pf4-vgl-kopf .s602-kt { margin: 0; }
+.mu .pf4-vgl-schalter { display: inline-flex; flex: none; padding: 3px; border-radius: var(--mu-rk); background: var(--mu-fl2); }
+.mu .pf4-vgl-schalter button { min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--mu-rk); background: transparent; color: var(--mu-ls); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; transition: background 0.2s, color 0.2s; }
+.mu .pf4-vgl-schalter button[aria-pressed="true"] { background: var(--mu-bg); color: var(--mu-tx); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.mu .pf4-vgl-schalter button:focus-visible, .mu .pf4-vgl-mehrknopf:focus-visible { outline: 2px solid var(--mu-ak); outline-offset: 2px; }
+.mu .pf4-vgl-tabelle { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; line-height: 1.4; }
+.mu .pf4-vgl-tabelle thead th, .mu .pf4-vgl-tabelle thead td { padding: 10px 10px 8px; font-size: 12.5px; font-weight: 600; text-align: left; vertical-align: bottom; color: var(--mu-ls); }
+.mu .pf4-vgl-tabelle thead td { width: 25%; padding-left: 0; }
+.mu .pf4-vgl-tabelle .pf4-vgl-jb { width: 22%; }
+.mu .pf4-vgl-tabelle .pf4-vgl-hh { width: 24%; }
+.mu .pf4-vgl-tabelle .pf4-vgl-wir { width: 29%; background: color-mix(in srgb, var(--mu-ak) 8%, transparent); }
+.mu .pf4-vgl-tabelle thead .pf4-vgl-wir { color: var(--mu-ak); border-radius: 10px 10px 0 0; }
+.mu .pf4-vgl-tabelle tbody th { padding: 11px 10px 11px 0; font-weight: 600; text-align: left; vertical-align: top; color: var(--mu-tx); }
+.mu .pf4-vgl-tabelle tbody td { padding: 11px 10px; vertical-align: top; }
+.mu .pf4-vgl-tabelle tbody tr { border-top: 1px solid color-mix(in srgb, var(--mu-ln) 70%, transparent); }
+.mu .pf4-vgl-tabelle td.pf4-vgl-wir { color: var(--mu-ak); font-weight: 600; }
+.mu .pf4-vgl-tabelle td.pf4-vgl-jb, .mu .pf4-vgl-tabelle td.pf4-vgl-hh { color: var(--mu-ls); }
+.mu .pf4-vgl-tabelle tbody:last-of-type tr:last-child td.pf4-vgl-wir { border-radius: 0 0 10px 10px; }
+.mu .pf4-vgl-klein { display: none; }
+.mu .pf4-vgl-tabelle .pf4-vgl-gruppe { border-top: 0; }
+.mu .pf4-vgl-tabelle .pf4-vgl-gruppe th { padding: 22px 0 6px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.01em; color: var(--mu-ls); }
+.mu .pf4-vgl-mehr { animation: pf4-vgl-auf 0.35s var(--mu-leicht, ease-out) both; }
+@keyframes pf4-vgl-auf { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.mu .pf4-vgl-fuss { margin-top: auto; padding-top: 18px; }
+.mu .pf4-vgl-teaser { margin: 0 0 12px; max-width: 52ch; font-size: 14px; line-height: 1.45; color: var(--mu-tx); text-wrap: pretty; }
+.mu .pf4-vgl-quelle { margin: 12px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--mu-ls); }
+.mu .pf4-vgl-mehrknopf { align-self: flex-start; margin-top: 0; min-height: 40px; padding: 0 16px; border: 1px solid var(--mu-ln); border-radius: var(--mu-rk); background: var(--mu-bg); color: var(--mu-ak); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.mu .pf4-vgl-mehrknopf::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 9px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: translateY(-3px) rotate(45deg); transition: transform 0.25s; }
+.mu .pf4-vgl-mehrknopf.auf::after { transform: translateY(1px) rotate(-135deg); }
+@media (min-width: 1001px) {
+  .mu .s603-quer .pf4-vgl { grid-column: 1 / span 4; grid-row: 2; }
+  /* aufgeklappt wächst nur der Vergleich, die Werkzeug-Karte behält ihre Höhe */
+  .mu .s603-quer .s602-raster:has(> .pf4-vgl.offen) > .s602-klein:nth-child(3) { align-self: start; }
+}
+@media (max-width: 1000px) { .mu .pf4-vgl { grid-column: span 6; } }
+/* Handy (30.11.2026, Marko: „den Vergleich wollen wir nebeneinander zeigen“): die drei Spalten bleiben nebeneinander.
+   Jede Zeile: oben der Punkt über die ganze Breite, darunter Jobbörsen | Headhunter und Agenturen | Matchunt. */
+@media (max-width: 640px) {
+  .mu .pf4-vgl-tabelle, .mu .pf4-vgl-tabelle thead, .mu .pf4-vgl-tabelle tbody { display: block; width: auto; }
+  .mu .pf4-vgl .pf4-vgl-tabelle tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 6px; }
+  .mu .pf4-vgl .pf4-vgl-tabelle td, .mu .pf4-vgl .pf4-vgl-tabelle thead th { overflow-wrap: break-word; hyphens: auto; }
+  .mu .pf4-vgl .pf4-vgl-tabelle thead td { display: none; }
+  .mu .pf4-vgl .pf4-vgl-tabelle thead th { width: auto; padding: 6px 6px 6px; font-size: 11px; line-height: 1.25; }
+  .mu .pf4-vgl .pf4-vgl-tabelle tbody tr { padding: 0; }
+  .mu .pf4-vgl .pf4-vgl-tabelle tbody th { grid-column: 1 / -1; width: auto; padding: 10px 0 4px; font-size: 12px; font-weight: 600; color: var(--mu-tx); }
+  .mu .pf4-vgl .pf4-vgl-tabelle tbody td { width: auto; padding: 4px 6px 10px; font-size: 12px; line-height: 1.3; }
+  .mu .pf4-vgl .pf4-vgl-tabelle td.pf4-vgl-wir { font-size: 12.5px; }
+  .mu .pf4-vgl .pf4-vgl-tabelle tbody:last-of-type tr:last-child td.pf4-vgl-wir { border-radius: 0 0 8px 8px; }
+  .mu .pf4-vgl .pf4-vgl-tabelle thead .pf4-vgl-wir { border-radius: 8px 8px 0 0; }
+  .mu .pf4-vgl .pf4-vgl-tabelle .pf4-vgl-gruppe th { padding: 16px 0 2px; color: var(--mu-ls); }
+  .mu .pf4-vgl-kopf { gap: 10px; }
+  .mu .pf4-vgl-schalter button { min-height: 34px; padding: 0 12px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .mu .pf4-vgl-mehr { animation: none; } .mu .pf4-vgl-mehrknopf::after { transition: none; } }
+
+/* 30.11.2026 · Karte „Bis zur Unterschrift ohne Mail-Pingpong.“ (Fassung 1): Überschrift oben wie beim Vergleich,
+   Balken wie in der Such-Karte, füllt sich aber von links. Am Ende ganz ausblenden, dann leer von vorn. */
+.mu .s603-quer .s602-raster > .s602-klein:has(.pf4-f) { flex-direction: column; gap: 0; }
+.mu .s603-quer .s602-raster > .s602-klein:has(.pf4-f) .s602-kt { flex: none; margin: 0 0 16px; }
+.mu .s603-quer .s602-raster > .s602-klein:has(.pf4-f) .s602-bild { flex: none; }
+.mu .pf4-f { transition: opacity 0.35s; }
+.mu .pf4-f.aus { opacity: 0; }
+.mu .pf4-f .s602-jobkopf { min-height: 40px; }
+.mu .pf4-f-weg i, .mu .pf4-f-weg i.an { position: relative; overflow: hidden; background: var(--mu-ln); }
+.mu .pf4-f-weg i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--mu-ak); transform: scaleX(0); transform-origin: left; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.mu .pf4-f-weg i.an::after { transform: scaleX(1); }
+.mu .pf4-f.neu .pf4-f-weg i::after { transition: none; }
+.mu .pf4-f-stand { display: inline-flex; align-items: center; gap: 5px; animation: pf4-f-stand 0.35s both; }
+.mu .pf4-f-stand.fertig { background: var(--mu-ak); color: var(--mu-akt); }
+@keyframes pf4-f-stand { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+/* senkrechte Schritte: nur in der Galerie 60.8 sichtbar (pf8.css schaltet sie ein) */
+.mu .pf4-f-liste { display: none; flex-direction: column; margin: 18px 0 0; padding: 0; list-style: none; }
+.mu .pf4-f-liste li { position: relative; display: flex; gap: 14px; flex: 1; min-height: 58px; color: var(--mu-ls); }
+.mu .pf4-f-liste li::before { content: ""; position: absolute; left: 14px; top: 32px; bottom: 4px; width: 2px; border-radius: 1px; background: var(--mu-ln); transition: background 0.5s; }
+.mu .pf4-f-liste li:last-child::before { display: none; }
+.mu .pf4-f-liste li:last-child { flex: none; min-height: 0; }
+.mu .pf4-f-liste li.an:not(.da)::before { background: var(--mu-ak); }
+.mu .pf4-f-liste i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--mu-ln); background: var(--mu-bg); font-style: normal; font-size: 12.5px; font-weight: 600; color: var(--mu-ls); transition: background 0.4s, border-color 0.4s, color 0.4s; }
+.mu .pf4-f-liste li.an i { background: var(--mu-ak); border-color: var(--mu-ak); color: var(--mu-akt); }
+.mu .pf4-f-liste span { padding-top: 3px; }
+.mu .pf4-f-liste b { display: block; font-size: 15.5px; font-weight: 600; color: var(--mu-tx); }
+.mu .pf4-f-liste small { display: block; margin-top: 2px; font-size: 13.5px; transition: color 0.4s; }
+.mu .pf4-f-liste li.da small { color: var(--mu-ak); font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .mu .pf4-f, .mu .pf4-f-weg i::after, .mu .pf4-f-liste i, .mu .pf4-f-liste li::before { transition: none; } .mu .pf4-f-stand { animation: none; } }

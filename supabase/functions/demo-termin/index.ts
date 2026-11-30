@@ -24,10 +24,18 @@ import {
 } from '../_shared/interview-availability.ts';
 import { DEMO_STANDARD } from '../_shared/demo-termin.ts';
 import { berlinDateKey } from '../_shared/interview-time.ts';
+import { buildIcs } from '../_shared/interview-ics.ts';
+import { sendInterviewMail } from '../_shared/interview-mailer.ts';
+import { getPublicAppUrl } from '../_shared/app-url.ts';
+import { normLang } from '../_shared/i18n.ts';
+import { demoGastgeber, demoIcsTexte, demoKunde, demoTerminHtml, type DemoDaten } from '../_shared/demo-mails.ts';
 
 /** Startzeiten im Halbstundentakt, damit die Auswahl auf der Website übersichtlich bleibt. */
 const SCHRITT = 30;
 const TAG = 86400000;
+const FROM_EMAIL = () => Deno.env.get('INTERVIEW_FROM_EMAIL') ?? 'termine@matchunt.ai';
+/** Antworten auf die Bestätigung (verschieben, absagen, Fragen) landen hier. */
+const ANTWORT = () => Deno.env.get('DEMO_REPLY_TO') ?? 'kontakt@matchunt.ai';
 
 class Fehler extends Error {
   constructor(public grund: FailureReason, message: string, public extra?: Record<string, unknown>) { super(message); }
@@ -92,7 +100,6 @@ async function zeiten(db: SupabaseClient) {
 // ---------------------------------------------------------------------------
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
-const html = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
 async function buchen(db: SupabaseClient, body: any, ip: string | null) {
   // Bot-Falle: Das Feld „website“ ist auf der Seite unsichtbar. Bots bekommen kein Signal.
@@ -102,7 +109,7 @@ async function buchen(db: SupabaseClient, body: any, ip: string | null) {
   const email = text(body.email, 200).toLowerCase();
   const telefon = text(body.telefon, 40) || null;
   const stelle = text(body.stelle, 160) || null;
-  const lang = text(body.lang, 8) || null;
+  const lang = normLang(body.lang) ?? 'de';
   muss(name.length >= 2, 'invalid_request', 'Bitte Ihren Namen eintragen.', { feld: 'name' });
   muss(firma.length >= 1, 'invalid_request', 'Bitte Ihre Firma eintragen.', { feld: 'firma' });
   muss(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email), 'invalid_request', 'Bitte eine gültige E-Mail eintragen.', { feld: 'email' });
@@ -127,14 +134,18 @@ async function buchen(db: SupabaseClient, body: any, ip: string | null) {
   if (error?.code === '23505') await vergeben();
   muss(!error && row, 'internal_error', 'Die Demo konnte nicht gebucht werden.');
 
-  // Termin im Kalender des Gastgebers, die Firma als Teilnehmerin: Sie bekommt die Einladung mit dem Link.
+  // Termin nur im Kalender des Gastgebers (ohne Teilnehmer): Die Firma bekommt unten eine eigene Bestätigung von
+  // Matchunt mit Kalenderdatei, sonst käme zusätzlich die nackte Outlook-Einladung (30.11.2026, Marko: Fassung A).
+  const { data: prof } = await db.from('profiles').select('full_name, email').eq('user_id', e.host).maybeSingle();
+  const gastgeber = String(prof?.full_name ?? '').trim() || 'Matchunt';
+  const adminUrl = `${getPublicAppUrl()}/admin/demo-termine`;
+  const daten: DemoDaten = { name, firma, email, telefon, stelle, startIso, dauer: e.dauer, joinUrl: null, gastgeber };
   let ev: { eventId: string; joinUrl: string | null };
   try {
     ev = await calCreate(k.cal, {
-      subject: `Matchunt-Demo · ${firma}`,
-      bodyHtml: `<p>Demo mit ${html(name)} (${html(firma)})${stelle ? `, Stelle: ${html(stelle)}` : ''}.</p>`
-        + `<p>E-Mail: ${html(email)}${telefon ? ` · Telefon: ${html(telefon)}` : ''}</p><p>Gebucht über matchunt.ai.</p>`,
-      startMs, endMs, attendees: [{ email, name, required: true }], key: `demo-${row.id}`, withMeeting: true,
+      subject: `Matchunt-Demo · ${firma} · ${name}`,
+      bodyHtml: demoTerminHtml(daten, adminUrl),
+      startMs, endMs, attendees: [], key: `demo-${row.id}`, withMeeting: true,
     });
   } catch (err) {
     console.error('demo-termin kalender', k.cal.provider, err instanceof Error ? err.message : err);
@@ -142,6 +153,32 @@ async function buchen(db: SupabaseClient, body: any, ip: string | null) {
     throw new Fehler('upstream_error', 'Der Termin konnte gerade nicht angelegt werden. Versuchen Sie es gleich noch einmal.');
   }
   await db.from('demo_bookings').update({ calendar_provider: k.cal.provider, calendar_event_id: ev.eventId, join_url: ev.joinUrl }).eq('id', row.id);
+  daten.joinUrl = ev.joinUrl;
+
+  // Bestätigung an die Firma, mit Kalenderdatei
+  const an = demoKunde(daten, lang);
+  const ics = demoIcsTexte(daten, lang);
+  await sendInterviewMail({
+    fromEmail: FROM_EMAIL(), fromName: 'Matchunt', to: email, replyTo: ANTWORT(),
+    subject: an.subject, html: an.html, text: an.text,
+    ics: { method: 'REQUEST', content: buildIcs({
+      method: 'REQUEST', uid: `demo-${row.id}@matchunt.ai`, sequence: 0, startIso, durationMinutes: e.dauer, lang,
+      summary: ics.summary, description: ics.description, location: 'Microsoft Teams', url: ev.joinUrl ?? undefined,
+      organizerEmail: FROM_EMAIL(), organizerName: `${gastgeber} · Matchunt`, attendeeEmail: email, attendeeName: name,
+    }) },
+  }).then((r) => { if (!r.sent) console.error('demo-termin mail firma', r.error); }, (err) => console.error('demo-termin mail firma', err));
+
+  // Benachrichtigung an den Gastgeber: Mail und Glocke
+  const hostEmail = k.cal.accountEmail ?? (prof?.email ? String(prof.email) : null);
+  if (hostEmail) {
+    const anIhn = demoGastgeber(daten, adminUrl);
+    await sendInterviewMail({ fromEmail: FROM_EMAIL(), fromName: 'Matchunt', to: hostEmail, replyTo: email, subject: anIhn.subject, html: anIhn.html, text: anIhn.text })
+      .then((r) => { if (!r.sent) console.error('demo-termin mail gastgeber', r.error); }, (err) => console.error('demo-termin mail gastgeber', err));
+  }
+  await db.from('notifications').insert({
+    user_id: e.host, type: 'demo_booked', title: `Neue Demo: ${firma}`,
+    message: `${name}${stelle ? ` · ${stelle}` : ''}`, related_type: 'demo_booking', related_id: row.id,
+  }).then(() => undefined, () => undefined);
 
   return json({ ok: true, termin: { start: startIso, ende: new Date(endMs).toISOString(), join_url: ev.joinUrl, kalender: k.cal.provider } });
 }

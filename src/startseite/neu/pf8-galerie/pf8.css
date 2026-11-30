@@ -1,0 +1,61 @@
+/* Fassung 60.8 „Plattform · Galerie“ (30.11.2026): blaues Feld wie 60.4, die fünf Karten in einer Reihe zum Blättern.
+   Größe M: Karten 560 px, der Vergleich 740 px. Die Reihe reicht bis an den Bildschirmrand, beginnt aber an der
+   Textkante, damit die nächste Karte rechts herausschaut. */
+.mu .pf8 { --pf8-w: clamp(280px, 85vw, 560px); --pf8-wb: clamp(280px, 85vw, 740px); --pf8-h: 600px;
+  --pf8-rand: max(var(--mu-rand), calc((100% - var(--mu-breit)) / 2 + var(--mu-rand)));
+  padding-bottom: clamp(56px, 7vw, 104px); background: var(--mu-feld); color: var(--mu-feld-tx); }
+.mu .pf8 .s602-knoepfe .mu-knopf { background: var(--mu-feld-tx); color: var(--mu-feld); }
+.mu .pf8 .s602-knoepfe .s602-zweit { background: color-mix(in srgb, var(--mu-feld-tx) 16%, transparent); color: var(--mu-feld-tx); }
+.mu .pf8 .s602-note { color: color-mix(in srgb, var(--mu-feld-tx) 75%, transparent); }
+
+.mu .pf8-bahn { margin-top: clamp(36px, 4.5vw, 56px); }
+.mu .pf8-flaeche { position: relative; display: flex; align-items: flex-start; gap: 20px;
+  padding: 8px var(--pf8-rand) 40px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--pf8-rand); scrollbar-width: none; overscroll-behavior-x: contain; scroll-margin-top: 24px; }
+.mu .pf8-flaeche::-webkit-scrollbar { display: none; }
+/* Mit der Maus ziehen wie Wischen: Hand-Zeiger, beim Ziehen kein Einrasten (das kommt beim Loslassen) und kein Markieren */
+@media (hover: hover) and (pointer: fine) { .mu .pf8-flaeche { cursor: grab; } }
+.mu .pf8-flaeche.zieht { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+.mu .pf8-flaeche.zieht .pf8-platz { pointer-events: none; }
+/* Angeheftet (nur Rechner): die Bahn ist so hoch wie die Reihe plus ihr seitlicher Weg; die Reihe klebt mittig im
+   Bildschirm und wird von der Seite aus seitlich geschoben, nicht mehr selbst gescrollt. */
+.mu .pf8-kleber.an { position: sticky; top: var(--pf8-oben, 0px); }
+.mu .pf8-kleber.an .pf8-flaeche { overflow-x: hidden; scroll-snap-type: none; }
+/* Handy angeheftet: Karten auf ihre natürliche Höhe festlegen und als Ganzes verkleinern, bis sie in den Bildschirm
+   passen. Senkrechtes Wischen scrollt die Seite (und schiebt so die Reihe), seitliches Wischen schiebt sie direkt. */
+.mu .pf8-kleber.an.handy .pf8-flaeche { padding-top: 8px; padding-bottom: 12px; touch-action: pan-y; }
+.mu .pf8-kleber.an.handy .pf8-platz { height: var(--pf8-kh); zoom: var(--pf8-zoom); }
+.mu .pf8-kleber.an.handy .pf8-platz:has(.pf4-vgl.offen) { height: auto; } /* dann wächst die Reihe, und das Anheften schaltet sich ab */
+.mu .pf8-kleber.an.handy .pf8-steuer { margin-top: 0; }
+.mu .pf8-flaeche:focus-visible { outline: 2px solid var(--mu-feld-tx); outline-offset: -4px; border-radius: 14px; }
+.mu .pf8-platz { flex: none; width: var(--pf8-w); height: var(--pf8-h); scroll-snap-align: start; }
+.mu .pf8-platz.breit { width: var(--pf8-wb); }
+/* aufgeklappter Vergleich: nur diese Karte wird länger, die anderen bleiben oben stehen */
+.mu .pf8-platz:has(.pf4-vgl.offen) { height: auto; min-height: var(--pf8-h); }
+.mu .pf8-platz > .s602-k { height: 100%; color: var(--mu-tx); border-color: transparent; box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.5); }
+/* „Bis zur Unterschrift“ (30.11., Marko: „zu kurz, alle gleich groß“): in der Galerie stehen die vier Schritte
+   senkrecht mit Detail und füllen die Karte; Balken und Stand-Plakette der Raster-Fassung sind hier aus. */
+.mu .pf8-platz .pf4-f { flex: 1; }
+.mu .pf8-platz .pf4-f .pf4-f-liste { display: flex; flex: 1; }
+.mu .pf8-platz .pf4-f .pf4-f-weg, .mu .pf8-platz .pf4-f .s602-wegnamen, .mu .pf8-platz .pf4-f .pf4-f-stand { display: none; }
+
+.mu .pf8-steuer { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: -12px; }
+.mu .pf8-punkte { display: flex; align-items: center; }
+.mu .pf8-punkte button { position: relative; width: 18px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; transition: width 0.3s; }
+.mu .pf8-punkte button::after { content: ""; position: absolute; left: 5px; top: 12px; width: 8px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--mu-feld-tx) 40%, transparent); transition: width 0.3s, background 0.3s; }
+.mu .pf8-punkte button.da { width: 36px; }
+.mu .pf8-punkte button.da::after { width: 26px; background: var(--mu-feld-tx); }
+.mu .pf8-pfeile { display: flex; gap: 10px; }
+.mu .pf8-pfeile button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--mu-feld-tx) 18%, transparent); color: var(--mu-feld-tx); cursor: pointer; transition: background 0.2s, opacity 0.2s, transform 0.15s; }
+.mu .pf8-pfeile button:hover:not(:disabled) { background: color-mix(in srgb, var(--mu-feld-tx) 30%, transparent); }
+.mu .pf8-pfeile button:active:not(:disabled) { transform: scale(0.94); }
+.mu .pf8-pfeile button:disabled { opacity: 0.35; cursor: default; }
+.mu .pf8-punkte button:focus-visible, .mu .pf8-pfeile button:focus-visible { outline: 2px solid var(--mu-feld-tx); outline-offset: 3px; border-radius: 8px; }
+/* Handy (30.11.2026, Marko: „alle auf die gleiche Größe“): alle Karten so hoch wie die längste, die Fenster in den
+   Karten füllen die Höhe aus. Gewischt wird mit dem Daumen, die Pfeile fallen weg. */
+@media (max-width: 767px) {
+  .mu .pf8-flaeche { gap: 12px; align-items: stretch; }
+  .mu .pf8-platz, .mu .pf8-platz:has(.pf4-vgl.offen) { height: auto; min-height: 0; }
+  .mu .pf8-pfeile { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .mu .pf8-punkte button, .mu .pf8-punkte button::after, .mu .pf8-pfeile button { transition: none; } }

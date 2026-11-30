@@ -23,7 +23,8 @@ const APP = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const QUELLE = path.join(LABOR, 'src');
 const ZIEL = path.join(APP, 'src/startseite');
 
-/** Die zehn Sektionen von Startseite C, in dieser Reihenfolge (Labor: seiten/plan.ts, Seite SC). */
+/** Die Sektionen von Startseite C, in dieser Reihenfolge (Labor: daten/seitenplan.json, Seite SC; Stand 30.11.2026:
+ *  Plattform als mitgleitende Galerie pf8, darunter Demo buchen dt4; Notizen und Aufgaben sind raus). */
 export const SEKTIONEN = [
   ['neu:k12', 'neu/k12-einstieg-suche'],
   ['rm:1@2', 'matchunt/s09-2-logos'],
@@ -31,9 +32,8 @@ export const SEKTIONEN = [
   ['le:0@4', 'matchunt/s18-4-satzweg-blau'],
   ['neu:kb3', 'neu/kb3-bahnen'],
   ['un:4@4', 'matchunt/s15-4-preis'],
-  ['neu:pf4', 'neu/pf4-plattform'],
-  ['co:4', 'matchunt/s39-notizen'],
-  ['jo:2', 'matchunt/s42-aufgaben'],
+  ['neu:pf8', 'neu/pf8-galerie'],
+  ['neu:dt4', 'neu/dt4-demo-buchen'],
   ['rl:5', 'matchunt/s80-fragen'],
 ];
 /** Die Headhunter-Seite (Labor: Seite H), 27.11.2026 übernommen; Inhalt noch nicht final, Marko geht sie durch. */
@@ -244,7 +244,7 @@ schreibe('schriften.css', css);
 const bilder = new Set();
 for (const rel of gesehen) {
   const text = fs.readFileSync(path.join(QUELLE, rel), 'utf8');
-  for (const m of text.matchAll(/["'`](\/(?:headhunter|logos|app|bilder|fotos)\/[^"'`$]*)/g)) bilder.add(m[1]);
+  for (const m of text.matchAll(/["'`](\/(?:headhunter|logos|app|bilder|fotos|gruender)\/[^"'`$]*)/g)) bilder.add(m[1]);
 }
 const PUBLIC_L = path.join(LABOR, 'public'), PUBLIC_A = path.join(APP, 'public');
 let kopiert = 0;
