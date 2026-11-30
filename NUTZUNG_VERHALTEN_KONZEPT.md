@@ -379,16 +379,17 @@ Jede Etappe: erst Wireframes aller Screens, dann Bau in kleinen Schritten, lokal
   - Der eigene Abspieler läuft im Admin, die Daten holt der Server aus PostHog.
   - Der Reiter „Aufzeichnungen“ bleibt für die Suche über alle Seiten.
 
+- 30.11.: **Alle Etappen nacheinander fertig bauen** (Marko: „mach alles schön nacheinander fertig“). Die Reihenfolge ist die Empfehlung aus Abschnitt 10: zuerst die Server-Kennzahlen. Vor jeder Etappe gibt es Wireframes aller ihrer Screens, gebaut wird erst nach OK.
+- Für die übrigen Punkte gelten die Empfehlungen als Arbeitsgrundlage. Wireframes dazu kommen, wenn die jeweilige Etappe dran ist:
+  - Minimalzähler auf der Website ohne Einwilligung: erst nach Anwalt
+  - Einwilligung in der App für Kunden und Headhunter: ja, zwei Stufen (Statistik / Seite verbessern), Etappe 3
+  - Stellentitel aus dem Suchfeld: speichern, gekürzt; Anwalt prüft nebenbei
+  - Fehler: eigener Fehler-Melder, Etappe 2; Sentry nur bei Bedarf
+  - Aufbewahrung: Rohdaten 6 Monate, Tageswerte 25 Monate, Fehler 90 Tage, Aufzeichnungen 30 Tage
+
 **Offen:**
 
-1. ~~Variante~~ → A + 2 (siehe oben)
-2. Reihenfolge: zuerst die Server-Kennzahlen ohne Einwilligung (Empfehlung)
-3. Minimalzähler auf der Website ohne Einwilligung: erst nach Anwalt (Empfehlung) / gar nicht
-4. Einwilligung in der App für Kunden und Headhunter: ja, zwei Stufen (Empfehlung) / nur Website
-5. Stellentitel aus dem Suchfeld speichern: ja, gekürzt (Empfehlung, Anwalt) / nein
-6. Fehler: eigener Fehler-Melder (Empfehlung) / Sentry EU
-7. Aufbewahrung: Rohdaten 6 Monate, Tageswerte 25 Monate, Fehler 90 Tage, Aufzeichnungen 30 Tage (Empfehlung)
-8. herkunft (uncommittet) zuerst fertig machen und zusammenführen, Grundlage für C
+1. Wie die uncommittete Herkunft-Arbeit (Worktree `herkunft`) hierher kommt. Ohne sie zeigt der Reiter „Weg“ nur die Quelle aus Aufnahme-Links (Kampagnen-Link oder Website-Knopf), nicht „LinkedIn / Google / Empfehlung“.
 
 ---
 
@@ -421,3 +422,70 @@ Jede Etappe: erst Wireframes aller Screens, dann Bau in kleinen Schritten, lokal
 - Matomo und TDDDG: https://matomo.org/faq/new-to-piwik/configure-matomo-analytics-for-tdddg-ttdsg-compliance/
 - Plausible https://plausible.io/data-policy · Pirsch https://pirsch.io/ · Mouseflow Subprozessoren https://mouseflow.com/legal/subprocessors/
 - Google Search Console: https://support.google.com/webmasters/answer/7576553
+
+---
+
+## 14. Bauplan Etappe 1 (Server-Kennzahlen)
+
+Stand 30.11.2026, nach Prüfung der Datenquellen im Code. Keine Messung im Browser, keine Einwilligung nötig.
+
+### 14.1 Woher jede Zahl kommt
+
+| Zahl | Quelle (vorhanden) |
+|---|---|
+| Vertrag gegengezeichnet | `client_framework_agreements.countersigned_at` |
+| Rundgang gesehen | `auth.users.raw_user_meta_data->>'client_app_tour_seen_at'` |
+| Stelle live | `jobs.approved_at` (+ `activity_logs` mit `new_status = 'published'`) |
+| Bewerbung angesehen | `activity_logs` `candidate_profile_viewed`, `entity_type = 'submission'`, ohne Admin-Aufrufe (wie `my_submission_jobs`); erst seit 10.07.2026 erfasst |
+| Entscheidung, Interview, Angebot, Einstellung | Stufenwechsel in `activity_logs` (`entity_type = 'submissions'`), `rejections`, `interviews`, `offers`, `placements` |
+| Reaktionszeit | `submissions.submitted_at` → erste Ansicht → erste Entscheidung |
+| Ungesehene Bewerbungen | offen, älter als 3 Tage, keine Ansicht durch den Kunden |
+| Aufnahme: Schritt und Abbruch | `intake_link_events` + Zustände in `intake_drafts` (`capture_state`, `identity_state`, `commercial_state`, `review_state`, `last_activity_at`) |
+| Headhunter-Onboarding | `auth.users.created_at` (Code angefordert), `email_confirmed_at`, `recruiter_onboarding_cases` (`created_at`, `state`, `profile`, `reviewed_at`, `entry_source`), `recruiter_onboarding_audit` (`case.review`), `recruiter_contract_envelopes.recruiter_signed_at`, `activity_logs` `verified` |
+| „Ich suche“ | `recruiter_job_activations.company_revealed_at` (erster Start; `activated_at` wird bei Neustart überschrieben) |
+| Kandidat angelegt, eingereicht | `candidates.created_at`, `submissions.submitted_at` je `recruiter_id` |
+| Werkzeuge | `candidate_interview_notes` (Live-Interview), `candidate_documents` (Lebenslauf), `recruiter_bookings` (Terminseite), `academy_*`, `recruiter_tasks.completed_at` |
+
+### 14.2 Lücken und wie wir sie schließen
+
+1. **„Zuletzt da“ und „aktive Tage“ gibt es nicht als Spalte.**
+   - Neu: eine kleine Tabelle `usage_active_days` (Person, Tag, Rolle). Ein täglicher Lauf füllt sie aus den Daten, die der Anmeldedienst ohnehin führt: `auth.sessions` (`refreshed_at` / `updated_at`, wenn vorhanden, sonst `auth.users.last_sign_in_at`) und aus Handlungen an diesem Tag (`activity_logs`, Nachrichten, erledigte Aufgaben, Aufnahme-Speicherungen).
+   - Kein Browser-Code, rein auf dem Server.
+   - Die Historie beginnt mit dem Bau. Für die Zeit davor zählen nur Handlungen.
+2. **Headhunter-Onboarding hat keine Zeit je Karte.** Die erreichte Stelle leiten wir aus dem gespeicherten Profil ab. In der Zeichnung wird „Angaben 3 von 5“ deshalb zu „bei Angaben“. Der erste Schritt heißt „Code angefordert“ statt „Onboarding geöffnet“, denn vorher speichert der Server nichts.
+3. **„Stelle geöffnet“ durch Headhunter** und **fehlgeschlagene Lebenslauf-Uploads** speichert der Server heute nicht. Das kommt mit Etappe 3 (Browser-Zähler mit Einwilligung) bzw. Etappe 2 (Fehler-Melder). In Etappe 1 bleiben diese Felder weg.
+4. **Interne Konten:** Admins zählen nie mit. Konten und Firmen mit „Test“ im Namen sind standardmäßig ausgeblendet. Ein Schalter „Test-Konten mitzählen“ zeigt sie, für die lokale Prüfung.
+
+### 14.3 Was gebaut wird
+
+**Datenbank** (eine Migration, Lovable-Auftrag voraussichtlich Nr. 69, vor dem Push neu prüfen):
+- Tabelle `usage_active_days`, nur Server schreibt, nur Admin liest. Erst GRANT, dann RLS.
+- Funktion `nutzung_aktive_tage_erfassen()` plus täglicher Lauf (einmal pro Nacht).
+- Lese-Funktionen für den Admin, alle `SECURITY DEFINER` mit Rollenprüfung im Inneren (Muster wie `admin_liga_table`):
+  - `admin_nutzung_uebersicht`
+  - `admin_nutzung_weg`
+  - `admin_nutzung_kunden`
+  - `admin_nutzung_stellen`
+  - `admin_nutzung_aufnahmen_abgebrochen`
+  - `admin_nutzung_headhunter`
+  - `admin_nutzung_zeitleiste`
+  - `admin_nutzung_suche`
+- `platform_events` und `track-event` bleiben unberührt.
+
+**Oberfläche:**
+- `src/pages/admin/AdminNutzung.tsx` (Adresse `/admin/nutzung`, Menüpunkt „Nutzung & Verhalten“ nach „Analytics“)
+- `src/components/admin/nutzung/*` mit den Reitern Übersicht, Weg, Kunden, Headhunter, Personen. Seiten, Aufzeichnungen und Steuern sind als „später“ sichtbar.
+- `src/hooks/useNutzung.ts`
+- `src/lib/nutzung.ts` (Rechnungen, mit Tests)
+- Link „Zeitleiste ansehen“ in der Kunden-Akte und beim Headhunter
+
+**Prüfung:**
+- `node scripts/check-migrations.mjs`
+- `npx tsc --noEmit -p tsconfig.app.json` (auch mit TypeScript 5.9)
+- `vitest`
+- Lokale Datenbank (Docker) mit Testdaten, die „Test“ im Namen tragen
+- Durchklicken im Preview, hell und dunkel
+
+### 14.4 Quelle im Reiter „Weg“
+
+Ohne die Herkunft-Arbeit kennt der Weg bei Kunden nur den Aufnahme-Link (Website-Knopf, Kampagnen-Link, persönlicher Link). Bei Headhuntern kennt er nur Einladung oder Website. Mit der Herkunft-Arbeit kommen LinkedIn, Google, Empfehlung usw. dazu (`intake_drafts.herkunft`, `quelle`).
