@@ -296,6 +296,7 @@ const sv: Messages<typeof de> = {
     notSigned: 'Inte undertecknat ännu',
     openPdf: 'Öppna PDF',
     none: 'Inget ramavtal ännu. Det skapas med ditt första intag av en tjänst.',
+    withPosition: 'Ditt ramavtal kommer med din första tjänst. Det visas här när Matchunt har kontrasignerat.',
     invoices: 'Fakturor',
     toInvoices: 'Till fakturorna',
     loading: 'laddar …',

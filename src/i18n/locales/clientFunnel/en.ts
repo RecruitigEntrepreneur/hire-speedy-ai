@@ -272,6 +272,7 @@ const en: Messages<typeof de> = {
     consent1: 'I am authorised to request an engagement on behalf of the company named.',
     consent2: 'I have taken note of the terms shown and of the General Terms and Conditions and I agree to them.',
     consent3: 'I am aware that this request does not yet create a contract: Matchunt reviews the request and accepts it separately.',
+    consentHint: 'Please tick the confirmation above.',
     order: 'Commission position',
     request: 'Request engagement',
     forward: 'Forward to decision-maker',

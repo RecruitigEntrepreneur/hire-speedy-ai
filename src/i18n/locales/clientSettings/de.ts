@@ -298,6 +298,7 @@ const de = {
     notSigned: 'Noch nicht unterschrieben',
     openPdf: 'PDF öffnen',
     none: 'Noch kein Rahmenvertrag. Er entsteht mit Ihrer ersten Stellenaufnahme.',
+    withPosition: 'Ihr Rahmenvertrag kommt mit Ihrer ersten Stelle. Sobald Matchunt gegengezeichnet hat, steht er hier.',
     invoices: 'Rechnungen',
     toInvoices: 'Zu den Rechnungen',
     loading: 'wird geladen …',

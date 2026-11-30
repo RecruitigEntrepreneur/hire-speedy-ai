@@ -296,6 +296,7 @@ const en: Messages<typeof de> = {
     notSigned: 'Not signed yet',
     openPdf: 'Open PDF',
     none: 'No framework agreement yet. It is created with your first position.',
+    withPosition: 'Your framework agreement comes with your first position. It appears here once Matchunt has countersigned.',
     invoices: 'Invoices',
     toInvoices: 'Go to invoices',
     loading: 'loading …',

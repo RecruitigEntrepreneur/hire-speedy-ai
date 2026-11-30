@@ -23,11 +23,17 @@ export default function ClientContractSign() {
   const [url, setUrl] = useState<string | null>(null);
   const [fehler, setFehler] = useState(false);
   const [bestaetigen, setBestaetigen] = useState(false);
+  const [schonUnterschrieben, setSchonUnterschrieben] = useState(false);
 
+  // Schon unterschrieben (z. B. über „Vertrag ansehen“ hierher): kein Fehler, sondern der Stand.
   const laden = useCallback(async () => {
     setFehler(false);
     try { setUrl((await vertrag<{ url: string }>('contract-sign')).url); }
-    catch { setFehler(true); }
+    catch {
+      const stand = await vertrag<{ customer_signed?: boolean }>('contract-check').catch(() => null);
+      if (stand?.customer_signed) setSchonUnterschrieben(true);
+      else setFehler(true);
+    }
   }, []);
   useEffect(() => { void laden(); }, [laden]);
 
@@ -55,6 +61,13 @@ export default function ClientContractSign() {
           <h1 className="text-2xl font-semibold tracking-tight">{t('waiting.signTitle')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t('waiting.signText')}</p>
         </div>
+        {schonUnterschrieben && (
+          <div className="rounded-xl border bg-card p-5" role="status">
+            <p className="text-[15px] font-semibold tracking-tight">{t('waiting.signAlreadyTitle')}</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">{t('waiting.signAlreadyHint')}</p>
+            <div className="mt-4"><Link to="/dashboard" className="text-sm text-klick hover:underline">{t('waiting.signToDashboard')} ›</Link></div>
+          </div>
+        )}
         {fehler && (
           <div className="rounded-xl border bg-card p-5" role="alert">
             <p className="text-[15px] font-semibold tracking-tight">{t('waiting.signErrorTitle')}</p>
@@ -73,7 +86,7 @@ export default function ClientContractSign() {
               onAbbruch={() => { setUrl(null); void laden(); }}
               onNeuerLink={async () => (await vertrag<{ url: string }>('contract-sign')).url}
               onPruefen={pruefen} />
-          : !fehler && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />{t('waiting.loading')}</p>}
+          : !fehler && !schonUnterschrieben && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />{t('waiting.loading')}</p>}
       </div>
     </DashboardLayout>
   );
