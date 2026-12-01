@@ -2141,9 +2141,9 @@ wenn es die Tabelle gibt. Die Liste der Aufzeichnungen zeigt nur noch Aufnahmen 
 
 ---
 
-## 76 — Nutzung & Verhalten: Abbruch je Aufnahme-Seite richtig zählen (01.12.2026)
+## 77 — Nutzung & Verhalten: Abbruch je Aufnahme-Seite richtig zählen (01.12.2026)
 
-Commit siehe `git log` („Nutzung & Verhalten: Abbruch je Seite …“). Nach Nr. 75.
+Commit siehe `git log` („Nutzung & Verhalten: Abbruch je Seite …“). Nach Nr. 76 (Website-Symbole).
 Admin › Nutzung & Verhalten › Seiten zeigte bei der Aufnahme „200 % Abbruch“: Die Abbrüche kamen aus allen
 Sitzungen (auch lokale Tests), geteilt wurde durch Besucher. Jetzt werden Abbrüche und Sitzungen gleich gezählt,
 nur auf matchunt.ai; der Anteil bleibt zwischen 0 und 100 %.
