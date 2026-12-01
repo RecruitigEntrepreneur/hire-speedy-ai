@@ -16,6 +16,7 @@ import { HERKUNFT_WERTE, HERKUNFT_NAME, herkunftText, type LinkKurz } from '@/li
 import { EinwilligungenAuswertung } from '@/components/admin/website/EinwilligungenAuswertung';
 import { BesucherHerkunft } from '@/components/admin/website/BesucherHerkunft';
 import { ChatsAdmin } from '@/components/admin/website/ChatsAdmin';
+import { SucheUndLinkedIn, WerbungAdmin } from '@/components/admin/website/SucheUndWerbung';
 
 /**
  * Website & Besucher (24.11.2026).
@@ -125,6 +126,8 @@ export default function AdminWebsite() {
             <TabsTrigger value="besucher">Besucher</TabsTrigger>
             <TabsTrigger value="firmen">Firmen</TabsTrigger>
             <TabsTrigger value="kampagnen">Kampagnen-Links</TabsTrigger>
+            <TabsTrigger value="suche">Suche &amp; LinkedIn</TabsTrigger>
+            <TabsTrigger value="werbung">Werbung</TabsTrigger>
             <TabsTrigger value="chat">Chat</TabsTrigger>
             <TabsTrigger value="einwilligungen">Einwilligungen</TabsTrigger>
             <TabsTrigger value="sprachen">Sprachen</TabsTrigger>
@@ -196,7 +199,7 @@ export default function AdminWebsite() {
                 </Card>
 
                 <div className="lg:col-span-2">
-                  <Spaeter titel="Suchbegriffe bei Google" text="Mit welchen Wörtern man uns findet, wie oft wir gezeigt und geklickt werden. Kommt aus der Google Search Console, sobald die Domain dort einmal bestätigt ist. Braucht keine Zustimmung." />
+                  <Spaeter titel="Suchbegriffe bei Google" text="Stehen im Reiter „Suche & LinkedIn“, sobald die Google Search Console in PostHog verbunden ist. Besuche aus Google, LinkedIn und KI-Assistenten zeigt der Reiter schon jetzt." />
                 </div>
               </TabsContent>
 
@@ -269,6 +272,14 @@ export default function AdminWebsite() {
                 </p>
               </TabsContent>
 
+              <TabsContent value="suche" className="mt-4">
+                <SucheUndLinkedIn tage={tage} />
+              </TabsContent>
+
+              <TabsContent value="werbung" className="mt-4">
+                <WerbungAdmin tage={tage} />
+              </TabsContent>
+
               <TabsContent value="chat" className="mt-4">
                 <ChatsAdmin />
               </TabsContent>
@@ -289,7 +300,7 @@ export default function AdminWebsite() {
                       : auswertung.sprachen.map(([k, z]) => <Balken key={k} name={SPRACHE[k] ?? (k || 'nicht gewählt (Deutsch)')} zahl={z} max={auswertung.mitKontakt.length} />)}
                   </CardContent>
                 </Card>
-                <Spaeter titel="Sprache der Website-Besucher" text="Welche Sprachfassung besucht wird und wie oft die Hinweisleiste genutzt wird. Kommt mit dem Statistik-Werkzeug." />
+                <Spaeter titel="Sprache der Website-Besucher" text="Spracheinstellung der Besucher steht jetzt im Reiter „Besucher“ (Kasten „Gerät und Sprache“)." />
               </TabsContent>
             </>
           )}

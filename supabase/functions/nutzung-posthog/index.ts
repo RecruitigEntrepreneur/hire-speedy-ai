@@ -212,6 +212,56 @@ serve(async (req) => {
       });
     }
 
+    // ----------------------------------------------------------------- quellen
+    // Suche & LinkedIn und Werbung (Etappe E): je Besuch Kanal, Herkunftsseite, Einstieg, Kampagne, Ziele;
+    // zusammengefasst nach Google, LinkedIn, KI-Assistenten und Kampagnen.
+    if (action === 'quellen') {
+      const tage = ganzeZahl(body?.tage, 30, 1, 365);
+      const W = `timestamp >= now() - INTERVAL ${tage} DAY AND properties.bereich = 'website' ${HOST_FILTER} ${OHNE_INTERN}`;
+      const zeilen = await gemerkt(`quellen:${tage}`, 10, () => hogql(`
+        SELECT sid, any(k), any(r), any(p), any(us), any(uc), any(qu), max(demo), max(anfr) FROM (
+          SELECT $session_id AS sid, session.$channel_type AS k, session.$entry_referring_domain AS r,
+                 session.$entry_pathname AS p, session.$entry_utm_source AS us, session.$entry_utm_campaign AS uc,
+                 extractURLParameter(session.$entry_current_url, 'quelle') AS qu,
+                 if(event = 'ziel_klick' AND properties.ziel IN ('demo_gebucht', 'demo_buchen'), 1, 0) AS demo,
+                 if(event = 'ziel_klick' AND properties.ziel = 'stelle_anfragen', 1, 0) AS anfr
+            FROM events WHERE event IN ('$pageview', 'ziel_klick') AND ${W})
+         GROUP BY sid LIMIT 20000`));
+      type Gruppe = { besuche: number; demo: number; anfragen: number };
+      const add = (m: Map<string, Gruppe>, k: string, demo: number, anfr: number) => {
+        const g = m.get(k) ?? { besuche: 0, demo: 0, anfragen: 0 };
+        g.besuche += 1; g.demo += demo; g.anfragen += anfr; m.set(k, g);
+      };
+      const google = new Map<string, Gruppe>(), linkedin = new Map<string, Gruppe>(), ki = new Map<string, Gruppe>(), kampagnen = new Map<string, Gruppe>();
+      const KI = /(chatgpt\.com|openai\.com|perplexity\.ai|gemini\.google|copilot\.microsoft|claude\.ai|you\.com|poe\.com|deepseek)/i;
+      const summe = { google: 0, linkedin: 0, ki: 0 };
+      for (const r of zeilen) {
+        const kanal = String(r[1] ?? ''); const ref = String(r[2] ?? ''); const pfad = String(r[3] ?? '/');
+        const us = String(r[4] ?? ''); const uc = String(r[5] ?? ''); const qu = String(r[6] ?? '');
+        const demo = zahl(r[7]); const anfr = zahl(r[8]);
+        if (/google|bing|duckduckgo|ecosia/i.test(ref) && !/mail\.google/i.test(ref) || kanal === 'Organic Search') { add(google, pfad, demo, anfr); summe.google += 1; }
+        if (/linkedin|lnkd\.in/i.test(ref) || /linkedin/i.test(us) || /linkedin/i.test(qu)) { add(linkedin, uc || qu || '(ohne Kennung)', demo, anfr); summe.linkedin += 1; }
+        if (KI.test(ref) || kanal === 'AI') { add(ki, ref.replace(/^www\./, '') || 'KI-Assistent', demo, anfr); summe.ki += 1; }
+        if (uc || qu) add(kampagnen, uc || qu, demo, anfr);
+      }
+      const liste = (m: Map<string, Gruppe>) => [...m.entries()].map(([name, g]) => ({ name, ...g })).sort((a, b) => b.besuche - a.besuche).slice(0, 30);
+      // Search Console / LinkedIn-Seite: erst nach dem Verbinden in PostHog (Data warehouse), Tabellennamen als Secret.
+      const gscTabelle = (Deno.env.get('POSTHOG_GSC_TABELLE') ?? '').trim();
+      let suchbegriffe: unknown[] | null = null;
+      if (/^[a-z0-9_]{3,80}$/i.test(gscTabelle)) {
+        suchbegriffe = await gemerkt(`gsc:${tage}`, 60, () => hogql(`
+          SELECT query, sum(impressions) AS e, sum(clicks) AS k, avg(position) AS pos, any(page)
+            FROM ${gscTabelle} WHERE date >= today() - ${tage} GROUP BY query ORDER BY e DESC LIMIT 50`))
+          .then((rows) => rows.map((x) => ({ begriff: String(x[0]), einblendungen: zahl(x[1]), klicks: zahl(x[2]), position: oderNull(x[3]), seite: x[4] ? String(x[4]) : null })))
+          .catch(() => null);
+      }
+      return json({
+        verbunden: true, summe, besuche_gesamt: zeilen.length,
+        google: liste(google), linkedin: liste(linkedin), ki: liste(ki), kampagnen: liste(kampagnen),
+        suchbegriffe, gsc_verbunden: suchbegriffe !== null,
+      });
+    }
+
     // --------------------------------------------------------------- verbrauch
     // Steuern › Verbrauch und Kosten: Nutzung dieses Monats gegen die Freimengen (ohne Abrechnungs-Schnittstelle).
     if (action === 'verbrauch') {
