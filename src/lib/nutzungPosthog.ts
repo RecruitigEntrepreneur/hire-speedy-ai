@@ -13,7 +13,45 @@ export interface SeitenZeile {
   scroll_pct: number | null; aktiv_sekunden: number | null; ausgaenge: number | null;
   /** Sitzungen mit dieser Seite (Nenner für „Abbruch“); fehlt bei älteren Antworten. */
   sitzungen?: number | null;
+  /** Ladezeit (75. Perzentil): LCP und INP in ms, CLS ohne Einheit. */
+  ladezeit?: { lcp: number | null; inp: number | null; cls: number | null; n: number } | null;
 }
+
+/** Filter für Seiten, Aufzeichnungen und Herkunft (Etappe C). Leer = alle. */
+export interface Filter { land?: string; kanal?: string; geraet?: string; bereich?: string }
+
+export interface Herkunft {
+  kennzahlen: { besucher: number; besuche: number; dauer_sekunden: number | null; nur_eine_seite: number | null; wiederkehrer: number | null };
+  kanaele: { kanal: string; besuche: number }[];
+  laender: { code: string; name: string; besuche: number }[];
+  staedte: { stadt: string; region: string | null; land: string; besuche: number }[];
+  geraete: { geraet: string; besuche: number }[];
+  sprachen: { sprache: string; besuche: number }[];
+  zeiten: { tag: number; stunde: number; besuche: number }[];
+  einstieg: { pfad: string; besuche: number }[];
+  ziele: { ziel: string; kanal: string; besuche: number }[];
+  trichter: { besuche: number; weiter: number; demo: number; anfragen: number };
+}
+
+/** Ladezeit-Urteil nach Google-Grenzen (LCP 2,5 s / 4 s, INP 200 / 500 ms, CLS 0,1 / 0,25). */
+export function ladezeitUrteil(l: SeitenZeile['ladezeit']): 'gut' | 'mittel' | 'langsam' | null {
+  if (!l || !l.n) return null;
+  const stufe = (wert: number | null, gut: number, schlecht: number) => (wert == null ? 0 : wert <= gut ? 0 : wert <= schlecht ? 1 : 2);
+  const s = Math.max(stufe(l.lcp, 2500, 4000), stufe(l.inp, 200, 500), stufe(l.cls, 0.1, 0.25));
+  return s === 0 ? 'gut' : s === 1 ? 'mittel' : 'langsam';
+}
+
+export const KANAL_NAME: Record<string, string> = {
+  Direct: 'Direkt', 'Organic Search': 'Google & Co.', 'Paid Search': 'Suchanzeigen', 'Organic Social': 'Soziale Netze',
+  'Paid Social': 'Social-Anzeigen', Referral: 'Andere Seiten', Email: 'E-Mail', AI: 'KI-Assistent', 'Organic Video': 'Video',
+  'Paid Video': 'Video-Anzeigen', 'Cross Network': 'Werbenetz', 'Paid Unknown': 'Anzeigen', 'Paid Shopping': 'Shopping',
+  'Organic Shopping': 'Shopping', 'Push': 'Push', 'SMS': 'SMS', 'Audio': 'Audio', 'Unknown': 'Unbekannt', 'Kampagnen-Link': 'Kampagnen-Link',
+};
+
+export const ZIEL_NAME: Record<string, string> = {
+  stelle_anfragen: 'Stelle anfragen', demo_gebucht: 'Demo gebucht', demo_buchen: 'Demo buchen', headhunter_bewerben: 'Als Headhunter bewerben',
+  fuer_headhunter: 'Für Headhunter', anmelden: 'Anmelden', mail: 'Mail', anrufen: 'Anrufen',
+};
 
 /** Anteil der Sitzungen, die auf dieser Seite enden, in Prozent (0–100); null ohne gleich gezählten Nenner. */
 export function abbruchAnteil(z: Pick<SeitenZeile, 'ausgaenge' | 'sitzungen'>): number | null {
@@ -49,7 +87,9 @@ async function aufrufen<T>(body: Record<string, unknown>): Promise<Antwort<T>> {
 }
 
 export const ladeStatus = () => aufrufen<Record<string, never>>({ action: 'status' });
-export const ladeSeiten = (tage: number) => aufrufen<{ zeilen?: SeitenZeile[] }>({ action: 'seiten', tage });
+export const ladeSeiten = (tage: number, filter: Filter = {}) => aufrufen<{ zeilen?: SeitenZeile[] }>({ action: 'seiten', tage, ...filter });
+export const ladeHerkunft = (tage: number, filter: Filter = {}) => aufrufen<Partial<Herkunft>>({ action: 'herkunft', tage, ...filter });
+export const ladeLive = () => aufrufen<{ gesamt?: number; je?: Record<string, number> }>({ action: 'live' });
 export const ladeHeatmap = (url: string, typ: HeatTyp, tage: number, breiteMin: number, breiteMax: number) =>
   aufrufen<Heatmap>({ action: 'heatmap', url, typ, tage, breite_min: breiteMin, breite_max: breiteMax });
 export const ladeAufzeichnungen = (tage: number, url?: string, nurAbbrecher = false) =>

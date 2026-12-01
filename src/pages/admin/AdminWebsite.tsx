@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { useKampagnenLinks, useWebsiteDaten, type WebsiteZeile } from '@/hooks/useHerkunft';
 import { HERKUNFT_WERTE, HERKUNFT_NAME, herkunftText, type LinkKurz } from '@/lib/herkunft';
 import { EinwilligungenAuswertung } from '@/components/admin/website/EinwilligungenAuswertung';
+import { BesucherHerkunft } from '@/components/admin/website/BesucherHerkunft';
 
 /**
  * Website & Besucher (24.11.2026).
@@ -194,9 +195,9 @@ export default function AdminWebsite() {
                 </div>
               </TabsContent>
 
-              <TabsContent value="besucher" className="mt-4 grid gap-4 lg:grid-cols-2">
-                <Spaeter titel="Besuche, Seiten, Absprünge" text="Kommt mit dem Statistik-Werkzeug (Stufe 2). Nur von Besuchern, die in den Cookie-Einstellungen „Statistik“ erlauben." />
-                <Spaeter titel="Heatmaps und Sitzungs-Aufzeichnungen" text="Kommt mit dem Werkzeug für „Seite verbessern“ (Stufe 3), Eingaben geschwärzt, nur mit Zustimmung." />
+              <TabsContent value="besucher" className="mt-4">
+                {/* Herkunft der Besucher aus PostHog (Etappe C, 01.12.2026); Heatmaps und Aufzeichnungen: Nutzung & Verhalten */}
+                <BesucherHerkunft tage={tage} />
               </TabsContent>
 
               <TabsContent value="firmen" className="mt-4 space-y-4">

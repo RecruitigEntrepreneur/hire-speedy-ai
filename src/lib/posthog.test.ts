@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gzipSync, strFromU8, strToU8 } from 'fflate';
 import { adresseOhneToken } from './posthog';
-import { abbruchAnteil, aufzeichnungLesen, aufnahmeAdresse, seitenName, wutklicks } from './nutzungPosthog';
+import { abbruchAnteil, aufzeichnungLesen, aufnahmeAdresse, ladezeitUrteil, seitenName, wutklicks } from './nutzungPosthog';
 import { deuten } from './einwilligung';
 
 describe('adresseOhneToken – kein Zugangs-Token verlässt den Browser', () => {
@@ -77,5 +77,18 @@ describe('Abbruch-Anteil', () => {
     expect(abbruchAnteil({ ausgaenge: 2 })).toBeNull();
     expect(abbruchAnteil({ ausgaenge: null, sitzungen: 3 })).toBeNull();
     expect(abbruchAnteil({ ausgaenge: 1, sitzungen: 0 })).toBeNull();
+  });
+});
+
+describe('Ladezeit-Urteil (Google-Grenzen)', () => {
+  it('gut, mittel, langsam nach dem schlechtesten Wert', () => {
+    expect(ladezeitUrteil({ lcp: 2100, inp: 120, cls: 0.02, n: 5 })).toBe('gut');
+    expect(ladezeitUrteil({ lcp: 3200, inp: 120, cls: 0.02, n: 5 })).toBe('mittel');
+    expect(ladezeitUrteil({ lcp: 2100, inp: 650, cls: 0.02, n: 5 })).toBe('langsam');
+    expect(ladezeitUrteil({ lcp: null, inp: null, cls: 0.3, n: 2 })).toBe('langsam');
+  });
+  it('ohne Messung kein Urteil', () => {
+    expect(ladezeitUrteil(null)).toBeNull();
+    expect(ladezeitUrteil({ lcp: 1000, inp: null, cls: null, n: 0 })).toBeNull();
   });
 });

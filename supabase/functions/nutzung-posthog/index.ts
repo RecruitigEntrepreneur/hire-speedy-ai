@@ -71,6 +71,28 @@ const sichereAdresse = (v: unknown) => {
 
 const TYPEN = ['click', 'rageclick', 'mousemove', 'scrolldepth'] as const;
 
+// Eigene Besuche (Admin-Geräte tragen „intern“) zählen nie mit (Etappe A/C, 01.12.2026).
+const OHNE_INTERN = `AND (properties.intern IS NULL OR toString(properties.intern) != 'true')`;
+const BEREICHE = ['website', 'aufnahme', 'plattform'] as const;
+
+/** Filter aus dem Admin (Land, Kanal, Gerät, Bereich) – nur geprüfte Werte, sie landen in HogQL. */
+function filterAus(b: Record<string, unknown> | null | undefined): { sql: string; schluessel: string } {
+  const teile: string[] = [];
+  const land = String(b?.land ?? '').toUpperCase();
+  if (/^[A-Z]{2}$/.test(land)) teile.push(`AND properties.$geoip_country_code = '${land}'`);
+  const kanal = String(b?.kanal ?? '');
+  if (/^[A-Za-zÄÖÜäöüß -]{2,40}$/.test(kanal)) teile.push(`AND session.$channel_type = '${kanal}'`);
+  const geraet = String(b?.geraet ?? '');
+  if (['Desktop', 'Mobile', 'Tablet'].includes(geraet)) teile.push(`AND properties.$device_type = '${geraet}'`);
+  const bereich = String(b?.bereich ?? '');
+  const bereiche = (BEREICHE as readonly string[]).includes(bereich) ? [bereich] : ['website', 'aufnahme', 'plattform'];
+  teile.push(`AND properties.bereich IN (${bereiche.map((x) => `'${x}'`).join(', ')})`);
+  return { sql: `${teile.join(' ')} ${HOST_FILTER} ${OHNE_INTERN}`, schluessel: `${land}|${kanal}|${geraet}|${bereich}` };
+}
+
+const zahl = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const oderNull = (v: unknown) => { const n = Number(v); return v === null || v === undefined || !Number.isFinite(n) ? null : n; };
+
 serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
@@ -89,8 +111,9 @@ serve(async (req) => {
     // ------------------------------------------------------------------ seiten
     if (action === 'seiten') {
       const tage = ganzeZahl(body?.tage, 30, 1, 365);
-      const daten = await gemerkt(`seiten:${tage}`, 10, async () => {
-        const [seiten, tiefe, ausgaenge, sitzungen] = await Promise.all([
+      const f = filterAus(body);
+      const daten = await gemerkt(`seiten:${tage}:${f.schluessel}`, 10, async () => {
+        const [seiten, tiefe, ausgaenge, sitzungen, vitals] = await Promise.all([
           hogql(`
             SELECT cutQueryString(properties.$current_url) AS url, any(properties.bereich) AS bereich,
                    countIf(event = '$pageview') AS besuche, uniqIf(distinct_id, event = '$pageview') AS besucher,
@@ -98,8 +121,7 @@ serve(async (req) => {
               FROM events
              WHERE timestamp >= now() - INTERVAL ${tage} DAY
                AND event IN ('$pageview', '$rageclick', '$dead_click')
-               AND properties.bereich IN ('website', 'aufnahme')
-               ${HOST_FILTER}
+               ${f.sql}
              GROUP BY url ORDER BY besuche DESC LIMIT 300`),
           hogql(`
             SELECT properties.$prev_pageview_pathname AS pfad, count() AS n,
@@ -108,9 +130,8 @@ serve(async (req) => {
               FROM events
              WHERE timestamp >= now() - INTERVAL ${tage} DAY
                AND event IN ('$pageview', '$pageleave')
-               AND properties.bereich IN ('website', 'aufnahme')
                AND properties.$prev_pageview_pathname IS NOT NULL
-               ${HOST_FILTER}
+               ${f.sql}
              GROUP BY pfad LIMIT 300`),
           // Abbruch: Sitzungen, deren letzte Seite diese war – gleiche Grundmenge wie „sitzungen“ (nur unsere Adressen).
           hogql(`
@@ -119,9 +140,8 @@ serve(async (req) => {
                 FROM events
                WHERE timestamp >= now() - INTERVAL ${tage} DAY
                  AND event = '$pageview'
-                 AND properties.bereich IN ('website', 'aufnahme')
                  AND properties.$session_id IS NOT NULL
-                 ${HOST_FILTER}
+                 ${f.sql}
                GROUP BY sitzung)
              GROUP BY url LIMIT 300`).catch(() => [] as unknown[][]),
           hogql(`
@@ -129,16 +149,28 @@ serve(async (req) => {
               FROM events
              WHERE timestamp >= now() - INTERVAL ${tage} DAY
                AND event = '$pageview'
-               AND properties.bereich IN ('website', 'aufnahme')
                AND properties.$session_id IS NOT NULL
-               ${HOST_FILTER}
+               ${f.sql}
+             GROUP BY url LIMIT 300`).catch(() => [] as unknown[][]),
+          // Ladezeit nach Google-Maß (75. Perzentil): LCP in ms, INP in ms, CLS ohne Einheit.
+          hogql(`
+            SELECT cutQueryString(properties.$current_url) AS url,
+                   quantile(0.75)(toFloat(properties.$web_vitals_LCP_value)) AS lcp,
+                   quantile(0.75)(toFloat(properties.$web_vitals_INP_value)) AS inp,
+                   quantile(0.75)(toFloat(properties.$web_vitals_CLS_value)) AS cls,
+                   count() AS n
+              FROM events
+             WHERE timestamp >= now() - INTERVAL ${tage} DAY
+               AND event = '$web_vitals'
+               ${f.sql}
              GROUP BY url LIMIT 300`).catch(() => [] as unknown[][]),
         ]);
-        return { seiten, tiefe, ausgaenge, sitzungen };
+        return { seiten, tiefe, ausgaenge, sitzungen, vitals };
       });
       const tiefeJe = new Map(daten.tiefe.map((r) => [String(r[0]), { scroll: Number(r[2]), sekunden: Number(r[3]) }]));
       const ausgangJe = new Map(daten.ausgaenge.map((r) => [String(r[0]), Number(r[1])]));
       const sitzungJe = new Map(daten.sitzungen.map((r) => [String(r[0]), Number(r[1])]));
+      const vitalsJe = new Map(daten.vitals.map((r) => [String(r[0]), { lcp: oderNull(r[1]), inp: oderNull(r[2]), cls: oderNull(r[3]), n: zahl(r[4]) }]));
       const zeilen = daten.seiten.map((r) => {
         const url = String(r[0]);
         let pfad = url;
@@ -152,9 +184,71 @@ serve(async (req) => {
           // Ohne Sitzungszahl kein Anteil (sonst wären Zähler und Nenner verschieden gezählt).
           sitzungen: sitzungJe.get(url) ?? null,
           ausgaenge: sitzungJe.has(url) ? (ausgangJe.get(url) ?? 0) : null,
+          ladezeit: vitalsJe.get(url) ?? null,
         };
       });
       return json({ verbunden: true, zeilen });
+    }
+
+    // ---------------------------------------------------------------- herkunft
+    // Woher Besucher kommen (Website & Besucher › Besucher): Kennzahlen, Kanäle, Länder, Städte, Geräte,
+    // Sprache, Zeiten, Einstiegsseiten, benannte Klicks je Kanal und ein einfacher Trichter.
+    if (action === 'herkunft') {
+      const tage = ganzeZahl(body?.tage, 30, 1, 365);
+      const f = filterAus({ ...body, bereich: body?.bereich ?? 'website' });
+      const W = `timestamp >= now() - INTERVAL ${tage} DAY ${f.sql}`;
+      const daten = await gemerkt(`herkunft:${tage}:${f.schluessel}`, 10, async () => {
+        const [kopf, kanaele, laender, staedte, geraete, sprachen, zeiten, einstieg, ziele, trichter, wieder] = await Promise.all([
+          hogql(`SELECT uniq(distinct_id), uniq(sid), avg(d), avg(b) FROM (
+                   SELECT distinct_id, $session_id AS sid, any(session.$session_duration) AS d, any(toFloat(session.$is_bounce)) AS b
+                     FROM events WHERE event = '$pageview' AND ${W} GROUP BY distinct_id, sid)`).catch(() =>
+            hogql(`SELECT uniq(distinct_id), uniq($session_id), null, null FROM events WHERE event = '$pageview' AND ${W}`)),
+          hogql(`SELECT session.$channel_type AS k, uniq($session_id) AS n FROM events WHERE event = '$pageview' AND ${W} GROUP BY k ORDER BY n DESC LIMIT 20`),
+          hogql(`SELECT properties.$geoip_country_code AS c, any(properties.$geoip_country_name), uniq($session_id) AS n FROM events WHERE event = '$pageview' AND ${W} GROUP BY c ORDER BY n DESC LIMIT 30`),
+          hogql(`SELECT properties.$geoip_city_name AS s, any(properties.$geoip_subdivision_1_name), any(properties.$geoip_country_code), uniq($session_id) AS n FROM events WHERE event = '$pageview' AND ${W} AND properties.$geoip_city_name IS NOT NULL GROUP BY s ORDER BY n DESC LIMIT 15`),
+          hogql(`SELECT properties.$device_type AS g, uniq($session_id) AS n FROM events WHERE event = '$pageview' AND ${W} GROUP BY g ORDER BY n DESC`),
+          hogql(`SELECT properties.$browser_language_prefix AS l, uniq($session_id) AS n FROM events WHERE event = '$pageview' AND ${W} GROUP BY l ORDER BY n DESC LIMIT 8`),
+          hogql(`SELECT toDayOfWeek(timestamp) AS t, toHour(timestamp) AS h, uniq($session_id) FROM events WHERE event = '$pageview' AND ${W} GROUP BY t, h`),
+          hogql(`SELECT session.$entry_pathname AS p, uniq($session_id) AS n FROM events WHERE event = '$pageview' AND ${W} GROUP BY p ORDER BY n DESC LIMIT 10`),
+          hogql(`SELECT properties.ziel AS z, session.$channel_type AS k, uniq($session_id) FROM events WHERE event = 'ziel_klick' AND ${W} GROUP BY z, k`).catch(() => [] as unknown[][]),
+          hogql(`SELECT uniqIf($session_id, event = '$pageview'),
+                        uniqIf($session_id, event = '$pageview' AND properties.$pathname NOT IN ('/', '')),
+                        uniqIf($session_id, event = 'ziel_klick' AND properties.ziel IN ('demo_buchen', 'demo_gebucht')),
+                        uniqIf($session_id, event = 'ziel_klick' AND properties.ziel = 'stelle_anfragen')
+                   FROM events WHERE event IN ('$pageview', 'ziel_klick') AND ${W}`).catch(() => [] as unknown[][]),
+          hogql(`SELECT uniqIf(distinct_id, c > 1) / greatest(uniq(distinct_id), 1) FROM (
+                   SELECT distinct_id, uniq($session_id) AS c FROM events WHERE event = '$pageview' AND ${W} GROUP BY distinct_id)`).catch(() => [] as unknown[][]),
+        ]);
+        return { kopf, kanaele, laender, staedte, geraete, sprachen, zeiten, einstieg, ziele, trichter, wieder };
+      });
+      const k = daten.kopf[0] ?? [];
+      const t = daten.trichter[0] ?? [];
+      return json({
+        verbunden: true,
+        kennzahlen: {
+          besucher: zahl(k[0]), besuche: zahl(k[1]), dauer_sekunden: oderNull(k[2]),
+          nur_eine_seite: oderNull(k[3]), wiederkehrer: oderNull(daten.wieder[0]?.[0]),
+        },
+        kanaele: daten.kanaele.map((r) => ({ kanal: String(r[0] ?? 'Unbekannt'), besuche: zahl(r[1]) })),
+        laender: daten.laender.map((r) => ({ code: String(r[0] ?? ''), name: String(r[1] ?? r[0] ?? 'Unbekannt'), besuche: zahl(r[2]) })),
+        staedte: daten.staedte.map((r) => ({ stadt: String(r[0]), region: r[1] ? String(r[1]) : null, land: String(r[2] ?? ''), besuche: zahl(r[3]) })),
+        geraete: daten.geraete.map((r) => ({ geraet: String(r[0] ?? 'Unbekannt'), besuche: zahl(r[1]) })),
+        sprachen: daten.sprachen.map((r) => ({ sprache: String(r[0] ?? '?'), besuche: zahl(r[1]) })),
+        zeiten: daten.zeiten.map((r) => ({ tag: zahl(r[0]), stunde: zahl(r[1]), besuche: zahl(r[2]) })),
+        einstieg: daten.einstieg.map((r) => ({ pfad: String(r[0] ?? '/'), besuche: zahl(r[1]) })),
+        ziele: daten.ziele.map((r) => ({ ziel: String(r[0] ?? ''), kanal: String(r[1] ?? 'Unbekannt'), besuche: zahl(r[2]) })),
+        trichter: { besuche: zahl(t[0]), weiter: zahl(t[1]), demo: zahl(t[2]), anfragen: zahl(t[3]) },
+      });
+    }
+
+    // -------------------------------------------------------------------- live
+    if (action === 'live') {
+      const daten = await gemerkt('live', 0.5, () => hogql(`
+        SELECT properties.bereich AS b, uniq($session_id) FROM events
+         WHERE timestamp >= now() - INTERVAL 5 MINUTE ${HOST_FILTER} ${OHNE_INTERN}
+         GROUP BY b`));
+      const je = Object.fromEntries(daten.map((r) => [String(r[0] ?? 'unbekannt'), zahl(r[1])]));
+      return json({ verbunden: true, gesamt: Object.values(je).reduce((a, b) => a + b, 0), je });
     }
 
     // ----------------------------------------------------------------- heatmap

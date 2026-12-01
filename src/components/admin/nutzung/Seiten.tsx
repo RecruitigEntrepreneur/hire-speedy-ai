@@ -3,9 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import {
-  abbruchAnteil, aufzeichnungLesen, ladeAufzeichnung, ladeAufzeichnungen, ladeHeatmap, ladeSeiten, seitenName, sekundenText,
-  type HeatPunkt, type HeatTyp, type ScrollStufe, type SeitenZeile,
+  abbruchAnteil, aufzeichnungLesen, ladeAufzeichnung, ladeAufzeichnungen, ladeHeatmap, ladeSeiten, ladezeitUrteil, seitenName, sekundenText,
+  type Filter, type HeatPunkt, type HeatTyp, type ScrollStufe, type SeitenZeile,
 } from '@/lib/nutzungPosthog';
+import { FilterLeiste } from './FilterLeiste';
 import { cn } from '@/lib/utils';
 import { Abspieler } from './Abspieler';
 import { Kasten, Kennzahl, Laden, Leer } from './teile';
@@ -29,7 +30,8 @@ export function NichtVerbunden({ grund }: { grund?: string }) {
 
 /** Reiter „Seiten“: Liste der Seiten von Website und Aufnahme; eine Zeile öffnet die Seite mit Heatmap. */
 export function SeitenReiter({ tage, seite, waehle }: { tage: number; seite: string | null; waehle: (url: string | null) => void }) {
-  const seiten = useQuery({ queryKey: ['nutzung', 'ph-seiten', tage], queryFn: () => ladeSeiten(tage), staleTime: FRISCH });
+  const [filter, setFilter] = useState<Filter>({});
+  const seiten = useQuery({ queryKey: ['nutzung', 'ph-seiten', tage, filter], queryFn: () => ladeSeiten(tage, filter), staleTime: FRISCH });
   const einw = useQuery({
     queryKey: ['nutzung', 'einwilligungen', tage],
     queryFn: async () => {
@@ -49,11 +51,13 @@ export function SeitenReiter({ tage, seite, waehle }: { tage: number; seite: str
 
   const website = zeilen.filter((z) => z.bereich === 'website');
   const aufnahme = zeilen.filter((z) => z.bereich === 'aufnahme');
+  const plattform = zeilen.filter((z) => z.bereich === 'plattform');
   const summe = (f: (z: SeitenZeile) => number) => zeilen.reduce((s, z) => s + f(z), 0);
   const gefragt = einw.data?.gefragt ?? null;
 
   return (
     <div className="space-y-4">
+      <FilterLeiste filter={filter} setFilter={setFilter} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Kennzahl name="Besuche mit Einwilligung" wert={summe((z) => z.besuche)}
           hinweis={gefragt != null ? `${einw.data?.verbessern ?? 0} von ${gefragt} Gefragten erlauben „Seite verbessern“` : undefined} />
@@ -70,12 +74,13 @@ export function SeitenReiter({ tage, seite, waehle }: { tage: number; seite: str
                   <th className="py-1.5 pr-3 font-normal">Besuche</th>
                   <th className="py-1.5 pr-3 font-normal">Aktiv Ø</th>
                   <th className="py-1.5 pr-3 font-normal">Gescrollt / Abbruch</th>
+                  <th className="py-1.5 pr-3 font-normal">Ladezeit</th>
                   <th className="py-1.5 pr-3 font-normal">Wutklicks</th>
                   <th className="py-1.5 font-normal">Ins Leere</th>
                 </tr>
               </thead>
               <tbody>
-                {[['Website', website], ['Aufnahme', aufnahme]].map(([name, liste]) => (liste as SeitenZeile[]).length > 0 && (
+                {[['Website', website], ['Aufnahme', aufnahme], ['Plattform', plattform]].map(([name, liste]) => (liste as SeitenZeile[]).length > 0 && (
                   <FragmentZeilen key={name as string} name={name as string} liste={liste as SeitenZeile[]} waehle={waehle} />
                 ))}
               </tbody>
@@ -83,7 +88,7 @@ export function SeitenReiter({ tage, seite, waehle }: { tage: number; seite: str
           </div>
         )}
       </Kasten>
-      <p className="text-xs text-muted-foreground">Nur Besucher mit Einwilligung, alle Texte geschwärzt. Plattform-Seiten kommen später dazu.</p>
+      <p className="text-xs text-muted-foreground">Nur Besucher mit Einwilligung, alle Texte geschwärzt, eigene Besuche ausgeblendet. Ladezeit nach Google-Maß (75 % der Besuche schneller). Plattform-Seiten erscheinen mit der App-Einwilligung.</p>
     </div>
   );
 }
@@ -91,7 +96,7 @@ export function SeitenReiter({ tage, seite, waehle }: { tage: number; seite: str
 function FragmentZeilen({ name, liste, waehle }: { name: string; liste: SeitenZeile[]; waehle: (url: string) => void }) {
   return (
     <>
-      <tr><td colSpan={6} className="pt-3 text-xs text-muted-foreground">{name}</td></tr>
+      <tr><td colSpan={7} className="pt-3 text-xs text-muted-foreground">{name}</td></tr>
       {liste.map((z) => {
         const anteil = z.bereich === 'aufnahme' ? abbruchAnteil(z) : null;
         const abbruch = anteil != null ? `${anteil} % Abbruch` : null;
@@ -101,6 +106,7 @@ function FragmentZeilen({ name, liste, waehle }: { name: string; liste: SeitenZe
             <td className="py-2 pr-3 tabular-nums">{z.besuche}</td>
             <td className="py-2 pr-3 tabular-nums">{sekundenText(z.aktiv_sekunden)}</td>
             <td className="py-2 pr-3 tabular-nums">{abbruch ?? (z.scroll_pct != null ? `${Math.round(z.scroll_pct)} % gescrollt` : '–')}</td>
+            <td className="py-2 pr-3 tabular-nums"><Ladezeit z={z} /></td>
             <td className="py-2 pr-3 tabular-nums">{z.wut}</td>
             <td className="py-2 tabular-nums">{z.leer}</td>
           </tr>
@@ -108,6 +114,14 @@ function FragmentZeilen({ name, liste, waehle }: { name: string; liste: SeitenZe
       })}
     </>
   );
+}
+
+/** Ladezeit als Sekunden mit Urteil; nur „langsam“ ist hervorgehoben. */
+function Ladezeit({ z }: { z: SeitenZeile }) {
+  const urteil = ladezeitUrteil(z.ladezeit);
+  if (!urteil || !z.ladezeit) return <span className="text-muted-foreground">–</span>;
+  const sek = z.ladezeit.lcp != null ? `${(z.ladezeit.lcp / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} s · ` : '';
+  return <span className={cn(urteil === 'langsam' && 'font-medium')} title={`LCP ${z.ladezeit.lcp ?? '–'} ms · INP ${z.ladezeit.inp ?? '–'} ms · CLS ${z.ladezeit.cls ?? '–'} · ${z.ladezeit.n} Messungen`}>{sek}{urteil}</span>;
 }
 
 const ARTEN: [HeatTyp, string][] = [['click', 'Klicks'], ['mousemove', 'Bewegung'], ['rageclick', 'Wut'], ['scrolldepth', 'Scrollen']];

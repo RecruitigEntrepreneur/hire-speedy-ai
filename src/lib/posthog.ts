@@ -111,7 +111,8 @@ export async function startePostHog(ort: Ort, zwecke: Auswahl) {
       mask_all_element_attributes: true,
       capture_heatmaps: verbessern,
       capture_dead_clicks: verbessern,
-      capture_performance: false,
+      // Ladezeit nach Google-Maß (LCP, INP, CLS, FCP); Netzwerk-Zeiten bleiben aus.
+      capture_performance: { web_vitals: true, network_timing: false },
       disable_session_recording: !verbessern,
       disable_surveys: true,
       disable_product_tours: true,
@@ -126,9 +127,15 @@ export async function startePostHog(ort: Ort, zwecke: Auswahl) {
         maskCapturedNetworkRequestFn: (anfrage) => ({ ...anfrage, name: adresseOhneToken(anfrage.name) }),
       },
       before_send: (e) => saeubern(e),
-      loaded: (instanz) => { instanz.register({ bereich: ort }); },
+      loaded: (instanz) => {
+        // Eigene Besuche: Wer auf diesem Gerät als Admin angemeldet war, zählt nicht mit (01.12.2026).
+        let intern = false;
+        try { intern = localStorage.getItem('mu_intern') === '1'; } catch { /* kein Speicher */ }
+        instanz.register(intern ? { bereich: ort, intern: true } : { bereich: ort });
+      },
     } as Parameters<PostHog['init']>[1]);
     ph = posthog;
+    if (ort === 'website') zieleBeobachten();
     return;
   }
   ph.opt_in_capturing();
@@ -155,4 +162,39 @@ export function setzeAufnahmeSchritt(schluessel: string) {
   if (schritt === aufnahmeSchritt) return;
   aufnahmeSchritt = schritt;
   if (ph && aktuellerOrt === 'aufnahme') ph.capture('$pageview');
+}
+
+/**
+ * Benannte Klicks (Etappe C, 01.12.2026): Welche Knöpfe ziehen, ohne Texte zu lesen.
+ * Erkannt am Ziel des Links (unsere eigene Seitenstruktur) oder an data-ziel; gesendet als „ziel_klick“.
+ */
+let zieleAn = false;
+
+export function zielAusElement(el: Element | null): string | null {
+  const a = el?.closest('[data-ziel],a[href]');
+  if (!a) return null;
+  const eigenes = a.getAttribute('data-ziel');
+  if (eigenes) return /^[a-z_]{2,40}$/.test(eigenes) ? eigenes : null;
+  const href = a.getAttribute('href') ?? '';
+  if (/^\/(start|aufnahme)(\/|$)/.test(href)) return 'stelle_anfragen';
+  if (href.startsWith('/recruiter/onboarding')) return 'headhunter_bewerben';
+  if (/^\/headhunter(\/|$|#|\?)/.test(href)) return 'fuer_headhunter';
+  if (/^\/(auth|login|anmelden)/.test(href)) return 'anmelden';
+  if (href.startsWith('mailto:')) return 'mail';
+  if (href.startsWith('tel:')) return 'anrufen';
+  return null;
+}
+
+function zieleBeobachten() {
+  if (zieleAn || typeof document === 'undefined') return;
+  zieleAn = true;
+  document.addEventListener('click', (e) => {
+    const ziel = zielAusElement(e.target instanceof Element ? e.target : null);
+    if (ziel && ph) ph.capture('ziel_klick', { ziel });
+  }, { capture: true });
+}
+
+/** Ziel ohne Klick melden, z. B. nach einer gebuchten Demo. Sendet nur mit Einwilligung. */
+export function zielMelden(ziel: string) {
+  if (ph && /^[a-z_]{2,40}$/.test(ziel)) ph.capture('ziel_klick', { ziel });
 }

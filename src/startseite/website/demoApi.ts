@@ -34,6 +34,8 @@ export async function demoZeiten(): Promise<DemoZeiten | null> {
 export async function demoBuchen(b: DemoBuchung): Promise<DemoErgebnis> {
   try {
     await rufe({ action: 'buchen', ...b });
+    // Ziel „Demo gebucht“ für Website & Besucher (nur mit Einwilligung, ohne Angaben zur Person).
+    void import('@/lib/posthog').then((m) => m.zielMelden('demo_gebucht')).catch(() => undefined);
     return { ok: true };
   } catch (e) {
     const f = e as Antwortfehler;
