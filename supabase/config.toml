@@ -493,3 +493,6 @@ verify_jwt = false
 
 [functions.abbrecher-mail]
 verify_jwt = true
+
+[functions.nutzung-bericht]
+verify_jwt = false

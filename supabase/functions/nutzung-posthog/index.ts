@@ -19,43 +19,7 @@ import { requireAdmin } from '../_shared/admin-auth.ts';
  * ein kleiner Zwischenspeicher je Instanz.
  */
 
-const HOST = (Deno.env.get('POSTHOG_HOST') ?? 'https://eu.posthog.com').replace(/\/$/, '');
-const KEY = Deno.env.get('POSTHOG_PERSONAL_API_KEY') ?? '';
-const PROJEKT = Deno.env.get('POSTHOG_PROJECT_ID') || '376600';
-const HOSTS = (Deno.env.get('POSTHOG_HOSTS') || 'matchunt.ai,www.matchunt.ai')
-  .split(',').map((h) => h.trim()).filter((h) => /^[a-z0-9.-]+(:[0-9]+)?$/i.test(h));
-const HOST_FILTER = HOSTS.length ? `AND properties.$host IN (${HOSTS.map((h) => `'${h}'`).join(', ')})` : '';
-
-const speicher = new Map<string, { bis: number; wert: unknown }>();
-async function gemerkt<T>(schluessel: string, minuten: number, holen: () => Promise<T>): Promise<T> {
-  const da = speicher.get(schluessel);
-  if (da && da.bis > Date.now()) return da.wert as T;
-  const wert = await holen();
-  speicher.set(schluessel, { bis: Date.now() + minuten * 60_000, wert });
-  if (speicher.size > 300) speicher.delete(speicher.keys().next().value as string);
-  return wert;
-}
-
-async function api(pfad: string, init: RequestInit = {}): Promise<Response> {
-  const antwort = await fetch(`${HOST}/api/projects/${PROJEKT}${pfad}`, {
-    ...init,
-    headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', ...(init.headers ?? {}) },
-  });
-  if (!antwort.ok && antwort.status !== 202) {
-    const text = await antwort.text().catch(() => '');
-    throw new Error(`PostHog ${antwort.status}: ${text.slice(0, 200)}`);
-  }
-  return antwort;
-}
-
-async function hogql(query: string): Promise<unknown[][]> {
-  const antwort = await api('/query/', {
-    method: 'POST',
-    body: JSON.stringify({ query: { kind: 'HogQLQuery', query }, name: 'matchunt_nutzung', refresh: 'blocking' }),
-  });
-  const daten = await antwort.json();
-  return (daten?.results ?? []) as unknown[][];
-}
+import { HOST_FILTER, HOSTS, KEY, PROJEKT, api, gemerkt, hogql, OHNE_INTERN, speicher } from '../_shared/posthog.ts';
 
 const ganzeZahl = (v: unknown, standard: number, min: number, max: number) => {
   const n = Math.round(Number(v));
@@ -71,8 +35,6 @@ const sichereAdresse = (v: unknown) => {
 
 const TYPEN = ['click', 'rageclick', 'mousemove', 'scrolldepth'] as const;
 
-// Eigene Besuche (Admin-Geräte tragen „intern“) zählen nie mit (Etappe A/C, 01.12.2026).
-const OHNE_INTERN = `AND (properties.intern IS NULL OR toString(properties.intern) != 'true')`;
 const BEREICHE = ['website', 'aufnahme', 'plattform'] as const;
 
 /** Filter aus dem Admin (Land, Kanal, Gerät, Bereich) – nur geprüfte Werte, sie landen in HogQL. */
@@ -239,6 +201,21 @@ serve(async (req) => {
         ziele: daten.ziele.map((r) => ({ ziel: String(r[0] ?? ''), kanal: String(r[1] ?? 'Unbekannt'), besuche: zahl(r[2]) })),
         trichter: { besuche: zahl(t[0]), weiter: zahl(t[1]), demo: zahl(t[2]), anfragen: zahl(t[3]) },
       });
+    }
+
+    // --------------------------------------------------------------- verbrauch
+    // Steuern › Verbrauch und Kosten: Nutzung dieses Monats gegen die Freimengen (ohne Abrechnungs-Schnittstelle).
+    if (action === 'verbrauch') {
+      const daten = await gemerkt('verbrauch', 30, async () => {
+        const [ev, rec, extra, intern] = await Promise.all([
+          hogql(`SELECT count() FROM events WHERE timestamp >= toStartOfMonth(now())`),
+          hogql(`SELECT uniq(session_id) FROM session_replay_events WHERE start_time >= toStartOfMonth(now())`).catch(() => [[0]]),
+          hogql(`SELECT countIf(event = 'survey sent'), countIf(event = '$exception') FROM events WHERE timestamp >= toStartOfMonth(now())`),
+          hogql(`SELECT uniqIf(distinct_id, toString(properties.intern) = 'true') FROM events WHERE timestamp >= now() - INTERVAL 30 DAY`),
+        ]);
+        return { ereignisse: zahl(ev[0]?.[0]), aufzeichnungen: zahl(rec[0]?.[0]), umfragen: zahl(extra[0]?.[0]), fehler: zahl(extra[0]?.[1]), intern_geraete: zahl(intern[0]?.[0]) };
+      });
+      return json({ verbunden: true, ...daten, frei: { ereignisse: 1_000_000, aufzeichnungen: 5_000, umfragen: 1_500, fehler: 100_000 } });
     }
 
     // -------------------------------------------------------------------- live

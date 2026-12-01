@@ -1,3 +1,4 @@
+import { SteuernReiter } from '@/components/admin/nutzung/Steuern';
 import { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -12,7 +13,6 @@ import { HeadhunterReiter } from '@/components/admin/nutzung/Headhunter';
 import { PersonenReiter } from '@/components/admin/nutzung/Personen';
 import { SeitenReiter } from '@/components/admin/nutzung/Seiten';
 import { AufzeichnungenReiter } from '@/components/admin/nutzung/Aufzeichnungen';
-import { Spaeter } from '@/components/admin/nutzung/teile';
 import type { Reiter, Springe } from '@/components/admin/nutzung/typen';
 
 /**
@@ -20,7 +20,7 @@ import type { Reiter, Springe } from '@/components/admin/nutzung/typen';
  *
  * Wie Kunden und Headhunter die Plattform nutzen, nur aus Daten, die der Server ohnehin hat.
  * Seiten mit Heatmap und Aufzeichnungen (01.12.2026, vorgezogen): nur Website und Aufnahme, nur mit Einwilligung,
- * Daten aus PostHog EU über die Function nutzung-posthog. Steuern kommt mit Etappe 5. Konzept: NUTZUNG_VERHALTEN_KONZEPT.md.
+ * Daten aus PostHog EU über die Function nutzung-posthog. Steuern: Werkzeuge, Berichte, Alarme, Notizen (Etappe I). Konzept: NUTZUNG_VERHALTEN_KONZEPT.md.
  *
  * Reiter, Zeitraum, Test-Schalter und Auswahl stehen in der Adresse, damit Links aus den Akten
  * direkt an die richtige Stelle führen (?reiter=personen&kunde=…).
@@ -35,7 +35,7 @@ const REITER: { key: Reiter; name: string; spaeter?: boolean }[] = [
   { key: 'seiten', name: 'Seiten' },
   { key: 'personen', name: 'Personen' },
   { key: 'aufzeichnungen', name: 'Aufzeichnungen' },
-  { key: 'steuern', name: 'Steuern', spaeter: true },
+  { key: 'steuern', name: 'Steuern' },
 ];
 
 export default function AdminNutzung() {
@@ -124,8 +124,7 @@ export default function AdminNutzung() {
             {reiter === 'aufzeichnungen' && <AufzeichnungenReiter tage={tage} />}
           </TabsContent>
           <TabsContent value="steuern" className="mt-4">
-            <Spaeter titel="Steuern"
-              text="Funktions-Schalter (neue Funktionen erst für einen Teil der Firmen), A/B-Tests auf der Website, Regeln für Aufzeichnungen, interne Konten und Löschfristen. Kommt mit Etappe 5." />
+            {reiter === 'steuern' && <SteuernReiter />}
           </TabsContent>
         </Tabs>
       </div>
