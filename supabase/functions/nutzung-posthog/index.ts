@@ -333,6 +333,7 @@ serve(async (req) => {
       return json({
         verbunden: true,
         besuche: zeilen.map((r) => ({
+          sitzung: String(r[0] ?? ''),
           zeit: String(r[1] ?? ''), kanal: String(r[2] ?? ''), herkunft: String(r[3] ?? ''), seiten: zahl(r[4]),
           pfade: Array.isArray(r[5]) ? (r[5] as unknown[]).map(String) : [], bereich: String(r[6] ?? ''),
         })),

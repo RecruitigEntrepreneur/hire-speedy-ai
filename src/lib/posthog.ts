@@ -230,3 +230,33 @@ export function testFassung(flag: string): string {
 export function phKennung(): string | null {
   try { return ph ? String(ph.get_distinct_id()) : null; } catch { return null; }
 }
+
+/**
+ * Plattform (Etappe G, 01.12.2026): Messung für angemeldete Kunden und Headhunter – nur mit App-Einwilligung
+ * und Schalter „Plattform-Messung“. Person = Nutzer-ID (kein Name, keine E-Mail an PostHog), Rolle als Merkmal.
+ * Aufzeichnungen: alles geschwärzt; auf Seiten mit Kandidaten-, Vertrags-, Angebots- oder Rechnungsdaten aus.
+ */
+const OHNE_AUFZEICHNUNG = /\/(kandidat|kandidaten|candidate|candidates|talent|vertrag|vertraege|contract|angebot|offer|rechnung|rechnungen|invoice|abrechnung|unterschrift|dossier|lebenslauf|cv)(\/|$)/i;
+let plattformBeobachtet = false;
+
+export async function startePlattform(userId: string, rolle: string, zwecke: Auswahl) {
+  await startePostHog('plattform', zwecke);
+  if (!ph) return;
+  ph.identify(userId, { rolle });
+  ph.register({ rolle });
+  const pruefen = () => {
+    if (!ph || !zwecke.verbessern) return;
+    if (OHNE_AUFZEICHNUNG.test(window.location.pathname)) ph.stopSessionRecording();
+    else ph.startSessionRecording();
+  };
+  pruefen();
+  if (!plattformBeobachtet) {
+    plattformBeobachtet = true;
+    const melden = () => window.setTimeout(pruefen, 0);
+    const push = history.pushState.bind(history);
+    history.pushState = (...a: Parameters<History['pushState']>) => { push(...a); melden(); };
+    const replace = history.replaceState.bind(history);
+    history.replaceState = (...a: Parameters<History['replaceState']>) => { replace(...a); melden(); };
+    window.addEventListener('popstate', melden);
+  }
+}

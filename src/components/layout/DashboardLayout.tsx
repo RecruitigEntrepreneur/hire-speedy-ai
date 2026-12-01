@@ -2,6 +2,8 @@ import i18n from '@/i18n';
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ladeAbbrecherZahl } from '@/lib/abbrecher';
+import { AppEinwilligung } from '@/components/einwilligung/AppEinwilligung';
+import { appEinwilligungOeffnen } from '@/lib/einwilligung';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/auth';
 import { LebenslaufAblageLeiste } from '@/components/candidates/LebenslaufAblageLeiste';
@@ -42,6 +44,7 @@ import {
   Trophy,
   Handshake,
   Lock,
+  ShieldCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
@@ -324,6 +327,12 @@ export function DashboardLayout({ children, fluid = false, activeHref }: Dashboa
                   </DropdownMenuItem>
                   {spracheOffen && <div className="ml-3 border-l border-border pl-1"><LanguageItems /></div>}
                 </div>
+                {(isRecruiter || isClient) && (
+                  <DropdownMenuItem onClick={appEinwilligungOeffnen} className="cursor-pointer">
+                    <ShieldCheck className="mr-2 h-4 w-4" />
+                    {i18n.language?.startsWith('de') ? 'Datenschutz-Einstellungen' : 'Privacy settings'}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleSignOut} className="cursor-pointer">
                   <LogOut className="mr-2 h-4 w-4" />
@@ -412,6 +421,8 @@ export function DashboardLayout({ children, fluid = false, activeHref }: Dashboa
             {children}
           </div>
         </main>
+        {/* App-Einwilligung (01.12.2026): nur Kunden und Headhunter, nur mit Schalter „Plattform-Messung“ */}
+        <AppEinwilligung userId={user?.id} rolle={role} />
         {/* Lebenslauf-Ablage (09.11.2026): bleibt beim Seitenwechsel stehen */}
         {role === 'recruiter' && <LebenslaufAblageLeiste />}
       </div>

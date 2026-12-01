@@ -77,3 +77,8 @@ Schaltflächen.
    → derzeit ausgeschlossen)?
 6. Zählen ohne Einwilligung (cookieless): zulässig nach DSK OH Digitale Dienste Rn. 24?
 7. Abbrecher-Mail auf Knopfdruck: § 7 UWG – reicht der Bezug auf die begonnene Anfrage?
+8. **Schon heute:** Resend misst laut Code (Webhook seit 18.09.2026) Öffnen und Klicks auch bei transaktionalen
+   Mails (Einladungen, Anmeldecodes, Angebote). Ist das ohne Einwilligung zulässig, oder sollte die Öffnungs- und
+   Klickmessung in Resend für diese Mails aus sein, bis die App-Einwilligung „Mail-Wirkung“ vorliegt?
+9. Plattform-Messung mit Nutzer-ID (identify) in PostHog: reicht die App-Einwilligung, und ist die Leitplanke
+   „nicht für Liga, Partnerstatus, Honorar“ als Zweckbindung in der Erklärung zu nennen?

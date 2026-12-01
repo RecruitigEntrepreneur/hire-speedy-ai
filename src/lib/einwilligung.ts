@@ -139,3 +139,7 @@ export function ladeWerkzeuge(): Promise<Werkzeuge> {
 }
 
 export const marketingAktiv = (w: Werkzeuge) => Boolean(w.linkedin?.kennung || w.werbung?.google_ads || w.werbung?.meta_pixel);
+
+/** App-Einwilligung (Plattform) über „Datenschutz-Einstellungen“ im Profilmenü öffnen. */
+export const APP_EINWILLIGUNG_EREIGNIS = 'mu-app-einwilligung';
+export const appEinwilligungOeffnen = () => window.dispatchEvent(new Event(APP_EINWILLIGUNG_EREIGNIS));

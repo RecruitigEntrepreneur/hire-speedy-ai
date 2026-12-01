@@ -9,6 +9,7 @@ import {
 } from '@/lib/nutzung';
 import { cn } from '@/lib/utils';
 import { Fehler, Kasten, Kennzahl, Laden, Leer } from './teile';
+import { PlattformNutzung } from './PlattformNutzung';
 
 /** Reiter „Personen“: Firma oder Headhunter suchen, Zeitleiste ansehen. Nur für den Matchunt-Admin. */
 export function PersonenReiter({ art, id, mitTest, waehle }: {
@@ -120,6 +121,9 @@ function Ansicht({ z }: { z: Zeitleiste }) {
           </>
         )}
       </div>
+
+      {/* Plattform-Nutzung (Etappe G): Kunde = Konto-Inhaber, Headhunter = Nutzer */}
+      <PlattformNutzung userId={(k as { user_id?: string | null }).user_id ?? (k as { konto_id?: string | null }).konto_id} />
 
       <Kasten titel="Was passiert ist">
         {z.ereignisse.length === 0 ? <Leer>Noch nichts.</Leer> : (
