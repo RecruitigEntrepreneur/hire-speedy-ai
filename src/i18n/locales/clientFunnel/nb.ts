@@ -290,6 +290,7 @@ const nb: Messages<typeof de> = {
     consent1: 'Jeg har fullmakt til å sende en oppdragsforespørsel på vegne av det nevnte selskapet.',
     consent2: 'Jeg har gjort meg kjent med vilkårene som vises, og med de alminnelige vilkårene, og godtar dem.',
     consent3: 'Jeg er kjent med at denne forespørselen ennå ikke innebærer at det inngås noen avtale: Matchunt vurderer forespørselen og aksepterer den særskilt.',
+    consentHint: 'Vennligst kryss av for bekreftelsen ovenfor.',
     order: 'Bestill stillingen',
     request: 'Send oppdragsforespørsel',
     forward: 'Videresend til beslutningstaker',

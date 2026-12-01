@@ -290,6 +290,7 @@ const sv: Messages<typeof de> = {
     consent1: 'Jag är behörig att för det angivna företagets räkning göra en uppdragsförfrågan.',
     consent2: 'Jag har tagit del av de villkor som visas och av de allmänna villkoren och godkänner dem.',
     consent3: 'Jag är medveten om att denna förfrågan ännu inte innebär att något avtal ingås: Matchunt granskar förfrågan och accepterar den separat.',
+    consentHint: 'Vänligen kryssa i bekräftelsen ovan.',
     order: 'Beställ tjänsten',
     request: 'Skicka uppdragsförfrågan',
     forward: 'Vidarebefordra till beslutsfattare',

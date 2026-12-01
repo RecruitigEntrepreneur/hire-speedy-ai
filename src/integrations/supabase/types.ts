@@ -5093,6 +5093,87 @@ export type Database = {
         }
         Relationships: []
       }
+      demo_bookings: {
+        Row: {
+          calendar_event_id: string | null
+          calendar_provider: string | null
+          company: string
+          created_at: string
+          email: string
+          ends_at: string
+          host_user_id: string | null
+          id: string
+          job_title: string | null
+          join_url: string | null
+          lang: string | null
+          name: string
+          phone: string | null
+          starts_at: string
+          status: string
+        }
+        Insert: {
+          calendar_event_id?: string | null
+          calendar_provider?: string | null
+          company: string
+          created_at?: string
+          email: string
+          ends_at: string
+          host_user_id?: string | null
+          id?: string
+          job_title?: string | null
+          join_url?: string | null
+          lang?: string | null
+          name: string
+          phone?: string | null
+          starts_at: string
+          status?: string
+        }
+        Update: {
+          calendar_event_id?: string | null
+          calendar_provider?: string | null
+          company?: string
+          created_at?: string
+          email?: string
+          ends_at?: string
+          host_user_id?: string | null
+          id?: string
+          job_title?: string | null
+          join_url?: string | null
+          lang?: string | null
+          name?: string
+          phone?: string | null
+          starts_at?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      demo_settings: {
+        Row: {
+          active: boolean
+          duration_minutes: number
+          host_user_id: string | null
+          id: number
+          rules: Json
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          duration_minutes?: number
+          host_user_id?: string | null
+          id?: number
+          rules?: Json
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          duration_minutes?: number
+          host_user_id?: string | null
+          id?: number
+          rules?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       document_counters: {
         Row: {
           kind: string

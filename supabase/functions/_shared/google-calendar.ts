@@ -161,6 +161,23 @@ export async function googleCreateEvent(token: string, input: GoogleEventInput):
   return { eventId: created.id, joinUrl };
 }
 
+/** Nicht gelöschte Termine im Hauptkalender zwischen from und to (Demo-Abgleich, 30.11.2026). */
+export async function googleEventsBetween(token: string, fromMs: number, toMs: number): Promise<Array<{ id: string; startMs: number; subject: string }>> {
+  const liste: Array<{ id: string; startMs: number; subject: string }> = [];
+  let seite: string | null = null;
+  for (let i = 0; i < 10; i++) {
+    const q = new URLSearchParams({ timeMin: new Date(fromMs).toISOString(), timeMax: new Date(toMs).toISOString(), singleEvents: 'true', maxResults: '250', fields: 'items(id,status,summary,start),nextPageToken' });
+    if (seite) q.set('pageToken', seite);
+    const data = await gcal(token, `/calendars/primary/events?${q}`);
+    for (const e of (data?.items ?? []) as Array<{ id?: string; status?: string; summary?: string; start?: { dateTime?: string } }>) {
+      if (e.id && e.status !== 'cancelled') liste.push({ id: String(e.id), startMs: Date.parse(e.start?.dateTime ?? ''), subject: String(e.summary ?? '') });
+    }
+    seite = typeof data?.nextPageToken === 'string' ? data.nextPageToken : null;
+    if (!seite) break;
+  }
+  return liste;
+}
+
 /** Termin absagen; mit notify schickt Google allen Eingeladenen die Absage. */
 export async function googleDeleteEvent(token: string, eventId: string, notify: boolean) {
   try {

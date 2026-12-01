@@ -1982,6 +1982,83 @@ eigenen Ebene). Der blaue Abschluss-Aufruf „Ihre Stelle, unsere Headhunter.“
 
 ---
 
+## 69 — Demo-Termine: Buchung im Kalender des Gründers, Admin › Demo-Termine; Cookie-Einstellungen im Fuß (30.11.2026)
+
+Commit siehe `git log` („Demo-Termine und Cookie-Einstellungen“). Nach Nr. 68.
+Neu im Admin: **Demo-Termine** (Kalender verbinden, nächste Demos, buchbare Zeiten). Firmen buchen später auf der
+Website eine Demo; die Function `demo-termin` zeigt nur Zeiten, die im verbundenen Kalender des Gastgebers frei
+sind, und legt den Termin mit Teams-Link in seinem Kalender an (die Firma steht als Teilnehmerin darin und bekommt
+die Einladung). Die Sektion auf der Website kommt erst mit der nächsten Übernahme der Startseite aus dem Labor.
+Außerdem: „Cookie-Einstellungen“ im Fuß der Website öffnet die Einstellungen wieder, auch nach einer Zustimmung.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Migration `supabase/migrations/20261130200000_demo_termine.sql` ausführen. Zwei neue Tabellen
+>    `demo_settings` (eine Zeile, legt der Admin beim ersten Speichern an) und `demo_bookings`, RLS nur für Admins
+>    (`has_role(auth.uid(), 'admin')`), Rechte für service_role und authenticated ausdrücklich vergeben.
+>    Keine Fremdschlüssel auf auth.users, keine Daten-Einfügungen.
+> 3. Edge Function `demo-termin` deployen, mit verify_jwt = false (steht in `supabase/config.toml`; die Website
+>    ruft sie ohne Anmeldung auf). Sie nutzt die vorhandenen Microsoft-Secrets, keine neuen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Migration gelaufen (Journal-Eintrag), Function deployt, Publish durch.
+
+---
+
+## 70 — Neue Startseite live (Plattform-Galerie, Demo buchen, blauer Fuß) und Bestätigungsmails der Demo (30.11.2026)
+
+Commit siehe `git log` („Startseite: Galerie, Demo buchen, blauer Fuß; Demo-Mails“). Nach Nr. 69.
+Die Startseite zeigt jetzt den Stand aus dem Website-Labor: Plattform als mitgleitende Galerie, darunter „Demo buchen“
+mit echtem Kalender (freie Zeiten aus dem Kalender des Gastgebers, Function `demo-termin` aus Nr. 69), blauer Fuß,
+neue Firmenzeile. Notizen und Aufgaben sind von der Startseite entfernt.
+Die Function `demo-termin` schickt jetzt eine Bestätigung mit Kalenderdatei an die Firma und eine Benachrichtigung an
+den Gastgeber; der Termin im Kalender des Gastgebers hat keine Teilnehmer mehr (sonst doppelte Einladung).
+Nachgereicht im selben Auftrag (Commit „Startseite übersetzt, frischer Aufnahme-Link“): die neuen Sätze der Startseite
+auf Englisch, Schwedisch und Norwegisch; jeder Besucher eines Aufnahme-Links beginnt eine frische Anfrage (der Entwurf
+gilt nur noch im selben Tab, Weitermachen über „Später fortsetzen“).
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Edge Function `demo-termin` neu deployen (verify_jwt = false wie bisher, steht in `supabase/config.toml`).
+>    Sie nutzt die vorhandenen Secrets (Microsoft, Mailversand). Optionales Secret `DEMO_REPLY_TO` nicht anlegen
+>    (Standard: kontakt@matchunt.ai).
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Function deployt, Publish durch.
+
+---
+
+## 71 — Demo-Bestätigung: Kalenderdatei als Anhang statt Besprechungsanfrage (30.11.2026)
+
+Commit siehe `git log` („Demo-Bestätigung: Kalenderdatei als Anhang“). Nach Nr. 70.
+Outlook konnte die Bestätigungsmail der Demo nicht anzeigen, weil sie als Besprechungsanfrage mit dem Gastgeber
+termine@matchunt.ai kam (matchunt.ai liegt jetzt im Microsoft-Konto von Bluewater & Bridge). Die Kalenderdatei hängt
+jetzt als gewöhnliche Datei an; die Erinnerung lautet „Matchunt-Demo in 15 Minuten“ statt „Interview …“.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Edge Function `demo-termin` neu deployen (verify_jwt = false wie bisher).
+> 4. Keine Secrets anlegen oder ändern. Kein Publish nötig (nur die Function ändert sich).
+> 5. Am Code nichts ändern. Am Ende melden: Function deployt.
+
+---
+
+## 72 — Demo-Termine: Liste zum Anklicken, Absagen im Admin, Absage-Mail, kurzer Teams-Link (01.12.2026)
+
+Commit siehe `git log` („Demo-Termine: Liste zum Anklicken, Absagen, Absage-Mail, kurzer Teams-Link“). Nach Nr. 71.
+Admin › Demo-Termine zeigt die Demos als ruhige Liste; ein Klick öffnet rechts alle Angaben. Dort steht „Demo absagen“: Der Termin verschwindet aus dem Kalender des Gastgebers, die Firma bekommt
+auf Wunsch eine Absage-Mail mit Knopf „Neuen Termin wählen“ (matchunt.ai/w/de#demo). Löscht der Gastgeber eine Demo
+direkt in Outlook, ist die Zeit auf der Website wieder frei und die Demo verschwindet aus dem Admin. In der
+Bestätigung steht unter „Teams beitreten“ nur noch „Button funktioniert nicht? Link im Browser öffnen“.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Edge Function `demo-termin` neu deployen (verify_jwt = false wie bisher; die Admin-Aktionen prüfen die Anmeldung selbst).
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish (Admin-Seite und Sprungmarke #demo auf der Startseite).
+> 6. Am Code nichts ändern. Am Ende melden: Function deployt, Publish durch.
+
+---
+
 ## Wichtig: wie Migrationen bei diesem Projekt überhaupt laufen
 
 Lovable führt Migrationen **nicht per Dateiscan** aus, sondern nur die, die explizit über

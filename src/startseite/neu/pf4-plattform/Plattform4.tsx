@@ -9,6 +9,7 @@ import { kl, useSchritte } from "@/startseite/nachbau/rampTakt";
 import { hhFoto } from "@/startseite/matchunt/fotos";
 import { Karte } from "@/startseite/matchunt/s60-2-plattform/Plattform";
 import { Werkzeuge } from "@/startseite/matchunt/s60-3-plattform/Werkzeuge";
+import { Vergleich } from "./Vergleich";
 import { useTx } from "@/startseite/website/uebersetzen";
 import "./pf4.css";
 
@@ -71,6 +72,10 @@ const STAPEL: { name: string; stufe: string; note: string }[] = [
 const WEG = ["Suche", "Vorschläge", "Interviews", "Angebot", "Besetzt"];
 // 0–4 wie 60.2 · 5–7 je eine Headhunter-Karte auf den Stapel · 8 stehen lassen · 9 blasser, dann von vorn
 const TAKT_2 = [1000, 950, 950, 1300, 3200, 1000, 1000, 1000, 2600, 500] as const;
+// 30.11.2026 (Marko: „nur 1 Kandidat im Rennen sieht mau aus“): Mit jedem Headhunter kommen Kandidaten dazu.
+// [neu, im Rennen] ab Schritt 4; Beispielwerte, keine echten Daten (steht unter der Sektion).
+const RENNEN: [number, number][] = [[1, 2], [2, 4], [3, 5], [4, 7]];
+const NEUE = ["Leiter Controlling · 12 Jahre", "Controllerin · 9 Jahre", "Head of Finance · 15 Jahre", "Leiterin Controlling · 11 Jahre"];
 export function Suche() {
   const tx = useTx();
   const [ref, da] = useSichtbar<HTMLElement>(0.35);
@@ -78,7 +83,8 @@ export function Suche() {
   const weg = s === 9;
   const k = Math.max(0, s - 4); // angehängt: so viele Headhunter-Karten liegen schon auf dem Stapel
   const n = Math.min(s, 3);
-  const stufe = s >= 4 ? 1 : 0;
+  const stufe = s >= 7 ? 2 : s >= 4 ? 1 : 0;
+  const r = Math.min(Math.max(s - 4, 0), 3); // wie weit das Rennen ist
   return (
     <Karte gross titel={tx("Sie sehen, wer für Ihre Stelle sucht")} innenRef={ref} weg={weg}>
       <div className="s602-app pf4-mit-stapel" data-stapel={k > 0}>
@@ -89,14 +95,14 @@ export function Suche() {
           </span>
           <span className={kl("s602-rennen s602-ein", s >= 4 && "an")}>
             <Person klasse="neu" />
-            <small><b>{tx("1 neu")}</b> · {tx("{k} im Rennen", { k: 1 })}</small>
+            <small key={r}><b>{tx("{n} neu", { n: RENNEN[r][0] })}</b> · {tx("{k} im Rennen", { k: RENNEN[r][1] })}</small>
           </span>
         </div>
         <div className="s602-weg">{WEG.map((w, i) => <i key={w} className={kl(i <= stufe && "an")} />)}</div>
         <div className="s602-wegnamen">{WEG.map((w, i) => <span key={w} className={kl(i === stufe && "da")}>{tx(w)}</span>)}</div>
         <div className="s602-fuss">
           <span className="s602-neues">
-            {s >= 4 ? <><i className="s602-punkt" /><b>{tx("Neu:")}</b> {tx("Leiter Controlling · 12 Jahre")}</> : n > 0 ? tx("Headhunter suchen gerade.") : " "}
+            {s >= 4 ? <><i className="s602-punkt" /><b>{tx("Neu:")}</b> <span key={r} className="pf4-neu-name">{tx(NEUE[r])}</span></> : n > 0 ? tx("Headhunter suchen gerade.") : " "}
           </span>
           <span className="s602-sucher">
             <span className="s602-gesichter">{[0, 1, 2].map((i) => <Person key={i} foto={i} klasse={kl("s602-ein", n > i && "an")} />)}</span>
@@ -187,13 +193,52 @@ export function SuchtNicht() {
   );
 }
 
+/* 6 · Bis zur Unterschrift ohne Mail-Pingpong (30.11.2026, Marko: Fassung 1 „Fortschritt einer Kandidatin“).
+   Gleicher Balken wie in „Sie sehen, wer für Ihre Stelle sucht“, hier füllt er sich von links. 0 leer · 1 Feedback ·
+   2 Gespräch · 3 Angebot · 4 Vertrag unterschrieben (stehen lassen) · 5 ganz ausblenden, dann von vorn (kein
+   halb blasser Zwischenstand mehr). Vertrag ohne DocuSign-Namen, solange DocuSign im Demo-Modus läuft. */
+const TAKT_6 = [900, 1700, 1700, 1700, 2900, 600] as const;
+const WEG_F = ["Feedback", "Gespräch", "Angebot", "Vertrag"];
+const STAND_F = ["", "Ihr Feedback: passt", "Gespräch Mi, 14:30", "Zusage zum Angebot", "Vertrag unterschrieben"];
+/** Details der senkrechten Schritte (Galerie 60.8): dort stehen die vier Schritte untereinander. */
+const DETAIL_F = ["Ihr Feedback: passt", "Mi, 14:30 per Teams", "Zusage zum Angebot", "Über Matchunt unterschrieben"];
+export function FeedbackVertrag() {
+  const tx = useTx();
+  const [ref, da] = useSichtbar<HTMLElement>(0.35);
+  const s = useSchritte(da, TAKT_6, 4);
+  const voll = s === 5 ? 4 : s;
+  return (
+    <Karte titel={tx("Bis zur Unterschrift ohne Mail-Pingpong.")} innenRef={ref} weg={false}>
+      <div className={kl("s602-app pf4-f", s === 5 && "aus", s === 0 && "neu")}>
+        <div className="s602-jobkopf s602-mitte">
+          <span className="s602-wer"><Person /><span><strong className="s602-titel">{tx("Kandidatin 1")}</strong><small>{tx(STELLE)}</small></span></span>
+          {voll > 0 && <em className={kl("s602-stand pf4-f-stand", voll === 4 && "fertig")} key={voll}>{voll === 4 && <Haken />}{tx(STAND_F[voll])}</em>}
+        </div>
+        <div className="s602-weg pf4-f-weg">{WEG_F.map((w, i) => <i key={w} className={kl(i < voll && "an")} />)}</div>
+        <div className="s602-wegnamen">{WEG_F.map((w, i) => <span key={w} className={kl(i === voll - 1 && "da")}>{tx(w)}</span>)}</div>
+        <ol className="pf4-f-liste">
+          {WEG_F.map((w, i) => (
+            <li key={w} className={kl(i < voll && "an", i === voll - 1 && "da")}>
+              <i>{i < voll ? <Haken /> : i + 1}</i>
+              <span><b>{tx(w)}</b><small>{tx(DETAIL_F[i])}</small></span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </Karte>
+  );
+}
+
 /** wie 60.3, fünfte Karte aus Sektion 100 */
 export function Plattform4({ fuenfte }: { fuenfte?: ReactNode } = {}) {
   const tx = useTx();
   return (
     <section className="s602 s603-quer">
       <div className="mu-wrap">
-        <h2 className="mu-h2 s602-h2">{tx("Die Headhunter-Plattform für die ganze Besetzung.")}</h2>
+        {/* 30.11.2026 (Marko, Kombination 4): Überschrift aus Sicht des Kunden, die Plattform steht in der Zeile darunter.
+            Bisher: „Die Headhunter-Plattform für die ganze Besetzung.“ (in 60.2, pf5–pf7 unverändert). */}
+        <h2 className="mu-h2 s602-h2">{tx("Ihr Arbeitsplatz für jede Besetzung.")}</h2>
+        <p className="pf4-unter">{tx("Eine Plattform für alles: Anzeige hochladen, Headhunter suchen lassen, Kandidaten ansehen, Interviews planen, Feedback geben, Vertrag schicken.")}</p>
         <div className="s602-knoepfe">
           <a className="mu-knopf" href={START_URL}>{tx("Stelle beschreiben")}</a>
           <a className="mu-knopf s602-zweit" href="#s602-ablauf">{tx("Ablauf ansehen")}</a>
@@ -202,8 +247,10 @@ export function Plattform4({ fuenfte }: { fuenfte?: ReactNode } = {}) {
           <Aufnahme />
           <Suche />
           <Werkzeuge />
-          <Interview />
-          {fuenfte ?? <SuchtNicht />}
+          {/* 30.11.2026 (Marko, Variante B): Vergleich statt „Interviews mit Terminvorschlag“ und „Die passende Person
+              liest keine Anzeigen.“ (beide bleiben exportiert, pf5–pf7 nutzen sie weiter). */}
+          {fuenfte ?? <Vergleich />}
+          <FeedbackVertrag />
         </div>
         <p className="mu-klein s602-note">{tx("Beispiel, keine echten Daten.")}</p>
       </div>

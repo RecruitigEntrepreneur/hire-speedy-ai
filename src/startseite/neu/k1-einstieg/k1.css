@@ -91,10 +91,13 @@
 .k1-koepfe-reihe { display: flex; flex: none; }
 .k1-koepfe-reihe img, .k1-koepfe-reihe i { display: block; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid var(--mu-feld-tx); margin-left: -10px; background: color-mix(in srgb, var(--mu-feld-tx) 30%, var(--mu-feld)); }
 .k1-koepfe-reihe > :first-child { margin-left: 0; }
+.k1-koepfe-mehr { position: relative; display: grid; place-items: center; width: 36px; height: 36px; margin-left: -10px; border-radius: 50%; border: 2px solid var(--mu-feld-tx); background: color-mix(in srgb, var(--mu-feld-tx) 22%, var(--mu-feld)); color: var(--mu-feld-tx); }
+.k1-koepfe-mehr svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .k1-koepfe-satz.mu-text { margin: 0; font-size: clamp(16px, 1.4vw, 20px); color: color-mix(in srgb, var(--mu-feld-tx) 90%, transparent); }
 @keyframes k1-koepfe-ein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 /* Handy: Gesichter und Satz nebeneinander – die Zeile bleibt flach und über der Rahmenlinie */
 @media (max-width: 640px) { .k1-koepfe { gap: 10px; margin-top: 14px; } .k1-koepfe-satz.mu-text { text-align: left; font-size: 14px; line-height: 1.3; max-width: 220px; } .k1-koepfe-reihe img, .k1-koepfe-reihe i { width: 26px; height: 26px; margin-left: -8px; border-width: 1.5px; } }
+@media (max-width: 640px) { .k1-koepfe-mehr { width: 26px; height: 26px; margin-left: -8px; border-width: 1.5px; } .k1-koepfe-mehr svg { width: 11px; height: 11px; } }
 @media (prefers-reduced-motion: reduce) { .k1-koepfe { animation: none; } }
 
 /* Feste Kopfzeile im Rahmen (27.11.2026): statt der eigenen Leiste (72 px) nur ein Abstand zur Tafel */

@@ -111,7 +111,9 @@ export default function ClientDashboard() {
 
         {/* Neue Position – fuehrt in dieselbe Aufnahme wie der Link /start */}
         <div data-tour="client.entry" className={cn(hatStellen && 'max-md:hidden')}>
-          <PositionEntry hasJobs={hatStellen} />
+          {/* Immer die schlanke Leiste mit einem Button, auch für neue Kunden (30.11.2026):
+              der große Einstieg wirkte nach der ersten Anfrage, als wäre nichts passiert. */}
+          <PositionEntry hasJobs />
         </div>
 
         {/* 2x2 Bento – vier gleich große Boxen. Handy: Bewerbungen, Ihre Aufgaben, Aktive Jobs,

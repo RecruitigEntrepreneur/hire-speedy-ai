@@ -17,6 +17,8 @@ const W: Woerterbuch = {
   en: {
     // Überschrift und Knöpfe
     "Die Headhunter-Plattform für die ganze Besetzung.": "The headhunter platform for the whole hiring process.",
+    "Ihr Arbeitsplatz für jede Besetzung.": "Your workspace for every hire.",
+    "Eine Plattform für alles: Anzeige hochladen, Headhunter suchen lassen, Kandidaten ansehen, Interviews planen, Feedback geben, Vertrag schicken.": "One platform for everything: upload your ad, let headhunters search, view candidates, schedule interviews, give feedback, send the contract.",
     "Ablauf ansehen": "See how it works",
 
     // 1 · Aufnahme aus Ihrer Anzeige
@@ -84,6 +86,8 @@ const W: Woerterbuch = {
 
   sv: {
     "Die Headhunter-Plattform für die ganze Besetzung.": "Headhunterplattformen för hela rekryteringen.",
+    "Ihr Arbeitsplatz für jede Besetzung.": "Din arbetsyta för varje rekrytering.",
+    "Eine Plattform für alles: Anzeige hochladen, Headhunter suchen lassen, Kandidaten ansehen, Interviews planen, Feedback geben, Vertrag schicken.": "En plattform för allt: ladda upp annonsen, låt headhunters söka, se kandidaterna, planera intervjuer, ge feedback, skicka avtalet.",
     "Ablauf ansehen": "Se hur det fungerar",
 
     "Aufnahme aus Ihrer Anzeige": "Tjänsteprofil från din annons",
@@ -140,6 +144,8 @@ const W: Woerterbuch = {
 
   nb: {
     "Die Headhunter-Plattform für die ganze Besetzung.": "Headhunterplattformen for hele rekrutteringen.",
+    "Ihr Arbeitsplatz für jede Besetzung.": "Din arbeidsflate for hver rekruttering.",
+    "Eine Plattform für alles: Anzeige hochladen, Headhunter suchen lassen, Kandidaten ansehen, Interviews planen, Feedback geben, Vertrag schicken.": "Én plattform for alt: last opp annonsen, la headhuntere søke, se kandidatene, planlegg intervjuer, gi tilbakemelding, send kontrakten.",
     "Ablauf ansehen": "Se hvordan det fungerer",
 
     "Aufnahme aus Ihrer Anzeige": "Stillingsprofil fra annonsen din",

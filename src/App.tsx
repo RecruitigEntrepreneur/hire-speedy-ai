@@ -77,6 +77,7 @@ import AdminWebsite from "./pages/admin/AdminWebsite";
 import AdminNutzung from "./pages/admin/AdminNutzung";
 import AdminDealHealth from "./pages/admin/AdminDealHealth";
 import AdminSettings from "./pages/admin/AdminSettings";
+import AdminDemoTermine from "./pages/admin/AdminDemoTermine";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminFeedback from "./pages/admin/AdminFeedback";
 import AdminLiga from "./pages/admin/AdminLiga";
@@ -544,6 +545,11 @@ function AppRoutes() {
       <Route path="/admin/website" element={
         <ProtectedRoute allowedRoles={['admin']}>
           <AdminWebsite />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/demo-termine" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminDemoTermine />
         </ProtectedRoute>
       } />
       <Route path="/admin/settings" element={

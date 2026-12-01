@@ -22,3 +22,18 @@ const subscribe = (listener: () => void) => {
 export function useCookieBannerOpen(): boolean {
   return useSyncExternalStore(subscribe, () => open, () => false);
 }
+
+/**
+ * „Cookie-Einstellungen“ im Fuß der Website (30.11.2026): Der Hinweis öffnet sich auch nach einer Zustimmung
+ * wieder, gleich mit den Einstellungen, damit sich die Wahl jederzeit ändern lässt (Widerruf so einfach wie Zustimmung).
+ */
+const ANFRAGE = 'matchunt:cookie-einstellungen';
+
+export function oeffneCookieEinstellungen() {
+  window.dispatchEvent(new Event(ANFRAGE));
+}
+
+export function aufCookieEinstellungen(fn: () => void): () => void {
+  window.addEventListener(ANFRAGE, fn);
+  return () => window.removeEventListener(ANFRAGE, fn);
+}

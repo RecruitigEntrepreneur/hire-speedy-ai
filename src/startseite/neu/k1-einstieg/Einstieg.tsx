@@ -357,6 +357,11 @@ export function Einstieg({ namen, h1 = "Die beste Person für Ihre Stelle hat sc
             <div className="k1-koepfe">
               <span className="k1-koepfe-reihe" aria-hidden="true">
                 {[0, 1, 2, 3, 4].map((i) => { const f = hhFoto(i); return f ? <img key={i} src={f} alt="" loading="eager" /> : <i key={i} />; })}
+                {/* 30.11.2026 (Marko): Plus als sechster Kreis – es sind mehr als diese fünf Headhunter. Bewusst ohne Zahl. */}
+                <b className="k1-koepfe-mehr">
+                  {/* 30.11.2026 (Marko, Fassung A): Glas-Kreis – weißer Rand wie die Köpfe, leicht heller Kreis, weißes Plus. */}
+                  <svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" /></svg>
+                </b>
               </span>
               <span className="mu-text k1-koepfe-satz">{tx(satz)}</span>
             </div>

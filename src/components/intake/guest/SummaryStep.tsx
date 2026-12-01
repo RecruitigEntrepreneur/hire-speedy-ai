@@ -52,6 +52,9 @@ export function SummaryStep({ draft, packages, framework, contracting, summary, 
   const chosenPackage = packages?.find((p) => p.key === draft.selected_package_key) ?? null;
   const [signer, setSigner] = useState(draft.contact_name ?? '');
   const [consent, setConsent] = useState(false);
+  // Klick auf den Button ohne Haken: Block hervorheben statt stumm grau bleiben.
+  const [mahnen, setMahnen] = useState(false);
+  const consentRef = useRef<HTMLLabelElement>(null);
   const [selbst, setSelbst] = useState(true);
   const [andererName, setAndererName] = useState('');
   const [andereMail, setAndereMail] = useState('');
@@ -120,7 +123,18 @@ export function SummaryStep({ draft, packages, framework, contracting, summary, 
   // Ohne Rahmenvertrag folgt die Unterschrift. Steht er schon, wird die Position nur beauftragt.
   const fragtUnterzeichner = !framework;
   const andererOk = selbst || !fragtUnterzeichner || (andererName.trim().length >= 3 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(andereMail.trim()));
-  const canSubmit = consent && signer.trim().length >= 3 && andererOk && !busy && !firmaOffen && !firmaLaeuft;
+  // Ohne Haken bleibt der Button klickbar und zeigt auf die Bestätigung.
+  const bereitOhneHaken = signer.trim().length >= 3 && andererOk && !busy && !firmaOffen && !firmaLaeuft;
+  const canSubmit = consent && bereitOhneHaken;
+  const absenden = () => {
+    if (!consent) {
+      setMahnen(true);
+      consentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      consentRef.current?.querySelector<HTMLButtonElement>('button[role="checkbox"]')?.focus({ preventScroll: true });
+      return;
+    }
+    void submit();
+  };
 
   // Stil M3 (26.11.2026): Kopf mittig, graue Liste, graue Hinweise, Wahl als graue Zeilen,
   // „Beauftragung anfragen“ blau über die volle Breite, Weiterleiten als Link darunter.
@@ -229,15 +243,22 @@ export function SummaryStep({ draft, packages, framework, contracting, summary, 
           <p className="mt-1.5 text-[11px] text-muted-foreground">{t('summary.signerHint')}</p>
         </div>
 
-        <label className="flex cursor-pointer items-start gap-3 rounded-[14px] bg-secondary p-4">
+        <label
+          ref={consentRef}
+          className={cn(
+            'flex cursor-pointer items-start gap-3 rounded-[14px] border-2 bg-secondary p-4 transition-colors',
+            // Blau statt Rot: das Formular zeigt bewusst keine Ampel (intake-m3.css).
+            consent ? 'border-transparent' : mahnen ? 'border-klick ring-4 ring-klick/20' : 'border-klick/50',
+          )}
+        >
           <Checkbox
             checked={consent}
-            onCheckedChange={(v) => setConsent(v === true)}
-            className="mt-0.5"
+            onCheckedChange={(v) => { setConsent(v === true); if (v === true) setMahnen(false); }}
+            className="mt-0.5 h-5 w-5 rounded-md border-2 border-klick data-[state=checked]:border-primary"
             aria-describedby="consent-text"
+            aria-invalid={mahnen || undefined}
           />
-          <span id="consent-text" className="space-y-1.5 text-xs leading-relaxed text-foreground/90">
-            {contracting
+          <span id="consent-text" className="space-y-1.5 text-xs leading-relaxed text-foreground/90">            {contracting
               ? <span className="block">{CONTRACTING_ZUSTIMMUNG}</span>
               : consentLines.map((line) => <span key={line} className="block">{line}</span>)}
           </span>
@@ -285,7 +306,18 @@ export function SummaryStep({ draft, packages, framework, contracting, summary, 
         )}
 
         <div className="space-y-3 pt-1 text-center">
-          <Button size="lg" onClick={submit} disabled={!canSubmit} className="w-full gap-2 rounded-full">
+          {!consent && bereitOhneHaken && (
+            <p className={cn('text-xs font-medium', mahnen ? 'text-klick' : 'text-muted-foreground')} aria-live="polite">
+              {t('summary.consentHint')}
+            </p>
+          )}
+          <Button
+            size="lg"
+            onClick={absenden}
+            disabled={!bereitOhneHaken}
+            aria-disabled={!canSubmit || undefined}
+            className={cn('w-full gap-2 rounded-full', !consent && 'opacity-60')}
+          >
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             {framework && !contracting ? t('summary.order') : t('summary.request')}
           </Button>

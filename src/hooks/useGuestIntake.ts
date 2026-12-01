@@ -10,10 +10,11 @@ import i18n, { currentLanguage } from '@/i18n';
  * anon-Policy auf intake_links/intake_drafts. Das ausgelieferte Bundle enthält
  * den anon-Key; ein clientseitiger Filter schützt nichts.
  *
- * Der Entwurfs-Token liegt in localStorage, damit ein Reload oder ein
- * versehentlich geschlossener Tab die Arbeit nicht verliert. Er steht nie in
- * der URL-Query — dort landet er in Browserverläufen, Referrer-Headern und
- * Server-Logs.
+ * Der Entwurfs-Token liegt in sessionStorage: Ein Reload verliert nichts, ein
+ * neuer Tab oder der nächste Besucher am selben Rechner beginnt frisch. Wer
+ * später weitermachen will, nimmt „Später fortsetzen“ (Link per Mail, dann Code).
+ * Er steht nie in der URL-Query — dort landet er in Browserverläufen,
+ * Referrer-Headern und Server-Logs.
  */
 
 const STORAGE_PREFIX = 'matchunt.intake.';
@@ -223,12 +224,22 @@ function anonymousId(): string {
 
 const tokenKey = (linkToken: string) => `${STORAGE_PREFIX}draft.${linkToken.slice(0, 12)}`;
 
+// Nur dieser Tab (27.11.2026, Marko: „jeder Besucher bekommt immer einen frischen Link“). Neuladen behält den Stand,
+// ein neuer Tab oder der nächste Besucher am selben Rechner beginnt eine neue Anfrage.
 const readStored = (key: string): string | null => {
-  try { return localStorage.getItem(key); } catch { return null; }
+  try { return sessionStorage.getItem(key); } catch { return null; }
 };
 const writeStored = (key: string, value: string) => {
-  try { localStorage.setItem(key, value); } catch { /* privates Fenster */ }
+  try { sessionStorage.setItem(key, value); } catch { /* privates Fenster */ }
 };
+// Bis 27.11.2026 lagen Entwurf und Marke im Speicher des ganzen Browsers. Einmal wegräumen, damit niemand
+// mehr in einer fremden Anfrage landet.
+try {
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const key = localStorage.key(i);
+    if (key && (key.startsWith(`${STORAGE_PREFIX}draft.`) || key.startsWith(`${STORAGE_PREFIX}ticket.`))) localStorage.removeItem(key);
+  }
+} catch { /* ohne Speicher nichts zu räumen */ }
 
 /** Mitarbeit an einer Aufnahme (26.11.2026): wer bin ich, wen habe ich eingeladen, der Echtzeit-Kanal. */
 export interface Mitarbeit {
@@ -432,7 +443,7 @@ export function useGuestIntake(linkToken?: string, resumeToken?: string) {
         'intake-verify-email', { action: 'confirm', code });
       if (!isFailure(res) && res.draft) setState((s) => ({ ...s, draft: res.draft!, mitarbeit: res.mitarbeit ?? s.mitarbeit }));
       if (!isFailure(res) && res.session_ticket) {
-        try { localStorage.setItem(ticketKey(tokenRef.current), res.session_ticket); } catch { /* dann geht der Zugang per Mail */ }
+        writeStored(ticketKey(tokenRef.current), res.session_ticket);
       }
       return res;
     },
@@ -448,9 +459,8 @@ export function useGuestIntake(linkToken?: string, resumeToken?: string) {
   const openSession = useCallback(async (contactEmail: string | null | undefined): Promise<boolean> => {
     const { data } = await supabase.auth.getSession();
     if (data.session) return !!contactEmail && data.session.user.email?.toLowerCase() === contactEmail.toLowerCase();
-    let ticket: string | null = null;
-    try { ticket = localStorage.getItem(ticketKey(tokenRef.current)); } catch { /* unten: kein Zugang ohne Marke */ }
-    if (!ticket) return false;
+    const ticket = readStored(ticketKey(tokenRef.current));
+    if (!ticket) return false; // ohne Marke (anderer Tab, privates Fenster): Der Zugang kommt per Mail.
     const res = await withToken<{ session: { access_token: string; refresh_token: string } | null }>('client-login', { action: 'draft-session', ticket });
     if (isFailure(res) || !res.session) return false;
     const { error } = await supabase.auth.setSession(res.session);

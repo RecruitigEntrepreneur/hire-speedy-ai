@@ -13,8 +13,9 @@ import notizen from "./notizen";
 import aufgaben from "./aufgaben";
 import fragen from "./fragen";
 import karriere from "./karriere";
+import startseiteNeu from "./startseite-neu";
 
-const TEILE: Woerterbuch[] = [einstieg, logos, klammer, satzweg, bahnen, preis, plattform, notizen, aufgaben, fragen, karriere];
+const TEILE: Woerterbuch[] = [einstieg, logos, klammer, satzweg, bahnen, preis, plattform, notizen, aufgaben, fragen, karriere, startseiteNeu];
 
 const zusammen = (sprache: keyof Woerterbuch) => Object.assign({}, ...TEILE.map((t) => t[sprache])) as Record<string, string>;
 

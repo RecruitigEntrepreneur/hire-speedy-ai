@@ -289,6 +289,7 @@ const de = {
     consent1: 'Ich bin berechtigt, für das genannte Unternehmen eine Beauftragung anzufragen.',
     consent2: 'Ich habe die dargestellten Konditionen und die Allgemeinen Geschäftsbedingungen zur Kenntnis genommen und stimme ihnen zu.',
     consent3: 'Mir ist bekannt, dass mit dieser Anfrage noch kein Vertrag zustande kommt: Matchunt prüft die Anfrage und nimmt sie gesondert an.',
+    consentHint: 'Bitte haken Sie oben die Bestätigung an.',
     order: 'Stelle beauftragen',
     request: 'Beauftragung anfragen',
     forward: 'An Entscheider weiterleiten',

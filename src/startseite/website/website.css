@@ -168,3 +168,18 @@
 .mw-abschluss-knopf.mu-knopf { background: var(--mu-feld-tx); color: var(--mu-feld); }
 .mw-abschluss .mu-knopf:focus-visible { outline: 2px solid var(--mu-feld-tx); outline-offset: 3px; }
 @media (max-width: 640px) { .mw-abschluss { width: calc(100% - 16px); border-radius: 32px; } }
+
+/* Fuß als blaue Fläche mit runden Ecken (30.11.2026, Marko: Fassung B) – dieselbe Form wie die blaue Fläche im
+   Einstieg (k1-tafel), damit die Seite gleich beginnt und endet. Farben ausdrücklich je Teil gesetzt, damit die
+   aufklappende Sprachliste ihre normalen Farben behält. */
+.mw-fuss { width: calc(100% - 32px); max-width: 1232px; margin: 0 auto 16px; border-top: 0; border-radius: 64px; background: var(--mu-feld); color: color-mix(in srgb, var(--mu-feld-tx) 78%, transparent); }
+.mw-fuss .mw-fuss-marke, .mw-fuss .mw-fuss-erste .mw-fuss-marke, .mw-fuss .mw-fuss-spalte b { color: var(--mu-feld-tx); }
+.mw-fuss .mw-fuss-erste p, .mw-fuss .mw-fuss-spalte a, .mw-fuss .mw-fuss-spalte button { color: color-mix(in srgb, var(--mu-feld-tx) 78%, transparent); }
+.mw-fuss .mw-fuss-spalte a:hover, .mw-fuss .mw-fuss-spalte button:hover { color: var(--mu-feld-tx); }
+.mw-fuss .mw-fuss-unten { border-top-color: color-mix(in srgb, var(--mu-feld-tx) 25%, transparent); }
+.mw-fuss .mw-sprache-knopf { border-color: color-mix(in srgb, var(--mu-feld-tx) 35%, transparent); color: var(--mu-feld-tx); }
+.mw-fuss .mw-sprache-knopf svg { color: inherit; }
+.mw-fuss .mw-sprache-knopf:hover, .mw-fuss .mw-sprache-knopf[aria-expanded="true"] { background: color-mix(in srgb, var(--mu-feld-tx) 12%, transparent); }
+.mw .mw-fuss :is(a, button):focus-visible { outline-color: var(--mu-feld-tx); }
+.mw .mw-fuss .mw-sprache-liste a:focus-visible { outline-color: var(--mu-ak); }
+@media (max-width: 640px) { .mw-fuss { width: calc(100% - 16px); margin-bottom: 8px; border-radius: 32px; } }

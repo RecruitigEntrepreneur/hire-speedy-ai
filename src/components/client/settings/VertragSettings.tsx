@@ -30,15 +30,18 @@ export function useVertragStand() {
     queryKey: ['client-vertrag', user?.id],
     enabled: !!user?.id,
     queryFn: async () => {
-      const [rv] = await Promise.all([
+      const [rv, inPruefung] = await Promise.all([
         supabase.from('client_framework_agreements')
           .select('agreement_number,status,customer_signed_at,countersigned_at,signed_document_path')
           .not('status', 'in', '(superseded,voided)')
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle(),
+        // Stelle schon angefragt, Vertrag noch nicht sichtbar (hängt an der Firma, kommt mit der Gegenzeichnung).
+        supabase.from('jobs').select('id', { count: 'exact', head: true })
+          .eq('client_id', user!.id).eq('status', 'pending_approval'),
       ]);
-      return { agreement: (rv.data as Agreement | null) ?? null };
+      return { agreement: (rv.data as Agreement | null) ?? null, mitStelle: (inPruefung.count ?? 0) > 0 };
     },
   });
 }
@@ -80,7 +83,7 @@ export function VertragSettings({ billingEmail, onBack }: { billingEmail: string
                 {a.signed_document_path && <Button variant="outline" size="sm" onClick={() => void openPdf()}><Download className="h-4 w-4" />{t('vertrag.openPdf')}</Button>}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">{t('vertrag.none')}</p>
+              <p className="text-sm text-muted-foreground">{t(data?.mitStelle ? 'vertrag.withPosition' : 'vertrag.none')}</p>
             )}
           </SettingsBlock>
 

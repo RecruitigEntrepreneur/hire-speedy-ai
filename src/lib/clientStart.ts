@@ -74,6 +74,11 @@ export function clientStartSteps(input: {
     ? { id: 'contract', label: t('contract'), state: 'open', detail: t('contractWaitsForYou'), action: t('contractSignNow') }
     : waiting && rv?.status === 'sent'
     ? { id: 'contract', label: t('contract'), state: 'waiting', detail: waiting.signerEmail ? t('contractWithSigner', { email: waiting.signerEmail }) : t('contractWithSignerUnknown') }
+    // Stelle in Prüfung, aber (noch) kein Vertrag sichtbar: Der Vertrag hängt an der Firma und
+    // wird mit der Gegenzeichnung für dieses Konto sichtbar (framework-activate.ts). Nicht „entsteht
+    // mit Ihrer ersten Stelle“ -- die ist schon da (Live-Test 30.11.2026).
+    : !rv && jobs.some((j) => j.status === 'pending_approval')
+    ? { id: 'contract', label: t('contract'), state: 'waiting', detail: t('contractWithPosition') }
     : !rv
     ? { id: 'contract', label: t('contract'), state: 'open', detail: t('contractNone') }
     : rv.status === 'active'
