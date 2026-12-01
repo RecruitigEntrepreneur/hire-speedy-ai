@@ -17826,6 +17826,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      nutzung_akademie_kurse: {
+        Args: { p_nutzer: string[]; p_von: string }
+        Returns: {
+          begonnen_at: string
+          fertig_at: string
+          user_id: string
+        }[]
+      }
       nutzung_aktive_tage_erfassen: {
         Args: { p_tag?: string }
         Returns: number
