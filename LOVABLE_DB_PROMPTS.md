@@ -2072,3 +2072,23 @@ Migrationen würden „selektiv und außer der Reihe" angewandt.
 
 **Konsequenz für jede neue Migration:** erst pushen, dann hier einen Prompt dafür anlegen
 und ihn in Lovable ausführen. Ohne den zweiten Schritt passiert nichts.
+
+## 73 — Nutzung & Verhalten: Admin-Auswertung, Herkunft der Anfragen, Einwilligung und PostHog für Website und Aufnahme (01.12.2026)
+
+Commit siehe `git log` („Nutzung & Verhalten …“, „Heatmap vorgezogen …“, „PostHog EU eingerichtet …“). Nach Nr. 72.
+Neu im Admin: „Nutzung & Verhalten“ (Übersicht, Weg, Kunden, Headhunter, Seiten mit Heatmap, Personen,
+Aufzeichnungen) aus Server-Daten; „Website & Besucher“ mit Herkunft der Anfragen und Auswertung der Einwilligungen.
+Aufnahme: freiwillige Frage „Wie sind Sie auf uns gekommen?“. Website: neue Einwilligung (erste Frage + Einstellungen),
+gilt auch für die Aufnahme; erst danach lädt PostHog (EU, Frankfurt), alles geschwärzt. Datenschutzerklärung 9, 9a, 9b.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Diese Migrationen in genau dieser Reihenfolge ausführen und keine anderen:
+>    `20261124120000_herkunft_anfragen.sql`, `20261130180000_nutzung_etappe1.sql`, `20261201090000_nutzung_einwilligung.sql`.
+>    Die zweite legt einen täglichen Lauf `nutzung-aktive-tage` an (einmal pro Nacht, 01:15 UTC).
+> 3. Edge Functions deployen: `intake-draft`, `intake-start`, `intake-resume`, `intake-verify-email`, `intake-submit`
+>    (geändert: `_shared/intake-core.ts`), neu: `nutzung-posthog` (verify_jwt = true, prüft die Admin-Rolle selbst).
+> 4. Secret `POSTHOG_PERSONAL_API_KEY` anlegen. Den Wert gibt Marko selbst ein. Keine anderen Secrets ändern.
+> 5. Abhängigkeiten aus `package.json` installieren (neu: `posthog-js`, `fflate`), dann Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Migrationen angewendet (Journal-Nummern), Functions deployt, Secret gesetzt, Publish durch.
+
+---

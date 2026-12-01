@@ -119,6 +119,9 @@ const Datenschutz = () => {
             <li><strong>Stripe</strong> – Zahlungsabwicklung und Auszahlungen.</li>
             <li><strong>OpenRouteService, OpenStreetMap/Nominatim</strong> – Geokodierung und
               Routenberechnung (Pendelzeiten).</li>
+            <li><strong>PostHog</strong> – Analyse der Nutzung von Website und Jobaufnahme (Seitenaufrufe,
+              Klicks, Heatmaps, Sitzungsaufzeichnungen mit geschwärzten Inhalten), Datenhaltung in Frankfurt
+              am Main; nur mit Ihrer Einwilligung (Ziffer 9a).</li>
           </ul>
           <p>
             Darüber hinaus geben wir Daten an Empfänger weiter, soweit dies zur Vertragserfüllung
@@ -169,11 +172,65 @@ const Datenschutz = () => {
           <h2>9. Cookies und Einwilligungen</h2>
           <p>
             Wir verwenden technisch notwendige Cookies, die für den Betrieb erforderlich sind (z. B. zur
-            Aufrechterhaltung der Login-Sitzung). Nicht notwendige Cookies und vergleichbare Technologien
-            (z. B. zur Reichweitenmessung) setzen wir nur mit Ihrer Einwilligung gemäß § 25 Abs. 1 TDDDG
-            und Art. 6 Abs. 1 lit. a DSGVO ein, die Sie über unseren Cookie-Banner erteilen. Ihre Auswahl
-            können Sie jederzeit mit Wirkung für die Zukunft über die Cookie-Einstellungen ändern oder
-            widerrufen.
+            Aufrechterhaltung der Login-Sitzung, zur Speicherung Ihrer Sprache und Ihrer Auswahl zu Cookies).
+            Nicht notwendige Cookies und vergleichbare Technologien (z. B. zur Reichweitenmessung) setzen wir
+            nur mit Ihrer Einwilligung gemäß § 25 Abs. 1 TDDDG und Art. 6 Abs. 1 lit. a DSGVO ein. Auf der
+            Website fragen wir beim ersten Besuch nach Ihrer Einwilligung; die Auswahl gilt auch für die
+            Jobaufnahme. Ihre Auswahl können Sie jederzeit mit Wirkung für die Zukunft über
+            „Cookie-Einstellungen“ unten auf jeder Seite ändern oder widerrufen.
+          </p>
+          <p>
+            Zum Nachweis Ihrer Auswahl speichern wir eine zufällige Einwilligungs-ID (auch in einem Cookie in
+            Ihrem Browser), die Fassung des Hinweistextes, die gewählten Zwecke, den Ort (Website oder
+            Jobaufnahme), die Sprache und den Zeitpunkt – ohne Namen und ohne IP-Adresse (Art. 6 Abs. 1
+            lit. c i. V. m. Art. 7 Abs. 1 DSGVO). Das Cookie mit Ihrer Auswahl wird nach 12 Monaten gelöscht.
+          </p>
+        </section>
+        <section>
+          <h2>9a. Nutzungsanalyse mit PostHog (nur mit Einwilligung)</h2>
+          <p>
+            Wenn Sie eingewilligt haben, nutzen wir auf der Website und in der Jobaufnahme den Dienst PostHog
+            (PostHog, Inc., 2261 Market St., San Francisco, CA 94114, USA), dessen Daten in Rechenzentren in
+            Frankfurt am Main gespeichert werden. Mit PostHog besteht ein Vertrag zur Auftragsverarbeitung
+            nach Art. 28 DSGVO.
+          </p>
+          <ul>
+            <li><strong>Statistik:</strong> Seitenaufrufe, Klicks, Scrolltiefe, Verweildauer sowie technische
+              Angaben wie Gerätetyp, Bildschirmgröße und Browser, um Wege und Abbrüche zu verstehen.</li>
+            <li><strong>Seite verbessern:</strong> zusätzlich Heatmaps (Klicks, Mausbewegungen, Scrollen) und
+              Aufzeichnungen Ihrer Sitzung. Alle Eingaben und alle Texte der Seite werden dabei bereits in
+              Ihrem Browser geschwärzt; aufgezeichnet werden Aufbau der Seite, Mausbewegungen und Klicks.
+              Netzwerkinhalte und Konsolenausgaben werden nicht aufgezeichnet.</li>
+          </ul>
+          <p>
+            Wir verknüpfen diese Daten nicht mit Ihrem Namen oder Ihrer E-Mail-Adresse. IP-Adressen werden
+            nicht gespeichert. Zugangsschlüssel in Adressen (etwa in Links zur Jobaufnahme) werden vor der
+            Übermittlung entfernt. Website und Jobaufnahme verwenden getrennte Kennungen. PostHog setzt dafür
+            Cookies bzw. nutzt den lokalen Speicher Ihres Browsers.
+          </p>
+          <p>
+            Rechtsgrundlage ist Ihre Einwilligung (§ 25 Abs. 1 TDDDG, Art. 6 Abs. 1 lit. a DSGVO), die Sie
+            jederzeit über „Cookie-Einstellungen“ widerrufen können; danach werden keine Daten mehr erfasst.
+            Sitzungsaufzeichnungen werden nach 30 Tagen gelöscht, übrige Nutzungsdaten spätestens nach
+            12 Monaten. Soweit PostHog als US-Unternehmen auf Daten zugreifen kann, gilt Ziffer 7.
+          </p>
+        </section>
+        <section>
+          <h2>9b. Auswertung der Plattformnutzung</h2>
+          <p>
+            Um die Plattform zu verbessern und Sie bei laufenden Besetzungen gut zu betreuen, werten wir aus,
+            was auf unseren Servern ohnehin anfällt: etwa an welchen Tagen ein Konto aktiv war, welche Schritte
+            der Jobaufnahme und des Onboardings abgeschlossen wurden, wann eine Stelle veröffentlicht, eine
+            Einreichung geöffnet oder ein Interview vereinbart wurde. Daraus ergeben sich zum Beispiel Hinweise
+            auf noch nicht angesehene Bewerbungen oder auf Schritte, an denen Nutzer häufig stehen bleiben.
+            Hierfür wird in Ihrem Browser nichts zusätzlich gespeichert oder ausgelesen.
+          </p>
+          <p>
+            Die Auswertung ist nur für Mitarbeitende von Matchunt sichtbar. Sie dient nicht der Leistungs-
+            oder Verhaltenskontrolle; Nutzungsdaten fließen weder in Ranglisten noch in Partnerstufen oder
+            Vergütungen ein. Rechtsgrundlage ist unser berechtigtes Interesse an einem funktionierenden und
+            weiterentwickelten Dienst (Art. 6 Abs. 1 lit. f DSGVO); Sie können dem jederzeit widersprechen
+            (Ziffer 19). Angaben zu aktiven Tagen werden nach 25 Monaten gelöscht.
           </p>
         </section>
 
