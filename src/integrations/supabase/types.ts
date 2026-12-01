@@ -6301,8 +6301,6 @@ export type Database = {
           estimate_basis_cents: number | null
           flexibility: Json | null
           freelance: Json | null
-          herkunft: string | null
-          herkunft_von: string | null
           id: string
           identity_state: string
           intake_payload: Json | null
@@ -6320,7 +6318,6 @@ export type Database = {
           owner_user_id: string | null
           package_selected_at: string | null
           purge_after: string
-          quelle: string | null
           rejected_at: string | null
           rejected_by: string | null
           rejection_reason: string | null
@@ -6373,8 +6370,6 @@ export type Database = {
           estimate_basis_cents?: number | null
           flexibility?: Json | null
           freelance?: Json | null
-          herkunft?: string | null
-          herkunft_von?: string | null
           id?: string
           identity_state?: string
           intake_payload?: Json | null
@@ -6392,7 +6387,6 @@ export type Database = {
           owner_user_id?: string | null
           package_selected_at?: string | null
           purge_after?: string
-          quelle?: string | null
           rejected_at?: string | null
           rejected_by?: string | null
           rejection_reason?: string | null
@@ -6445,8 +6439,6 @@ export type Database = {
           estimate_basis_cents?: number | null
           flexibility?: Json | null
           freelance?: Json | null
-          herkunft?: string | null
-          herkunft_von?: string | null
           id?: string
           identity_state?: string
           intake_payload?: Json | null
@@ -6464,7 +6456,6 @@ export type Database = {
           owner_user_id?: string | null
           package_selected_at?: string | null
           purge_after?: string
-          quelle?: string | null
           rejected_at?: string | null
           rejected_by?: string | null
           rejection_reason?: string | null
