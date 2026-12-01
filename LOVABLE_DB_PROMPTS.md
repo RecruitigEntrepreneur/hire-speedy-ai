@@ -2076,6 +2076,22 @@ Startseite um; unbekannte Adressen sagen Google „nicht aufnehmen“; Bestätig
 
 ---
 
+## 76 — Website: Symbole vervollständigt (PNG, Manifest, iPhone-Name), Seitenkopf ohne Fremdnamen (01.12.2026)
+
+Commits siehe `git log` („Website: Symbole vervollständigt …“, „Website: Hinweis auf alte Symbole im Seitenkopf ohne
+Fremdnamen“). Nach Nr. 75. Ein Symbol-Prüfer meldete fehlendes PNG-Symbol und fehlendes Web-App-Manifest; dazu der
+Name unter dem Symbol auf dem iPhone-Home-Bildschirm. Alles nur Dateien in `public/` und Angaben in `index.html`.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish. Danach müssen erreichbar sein: https://matchunt.ai/site.webmanifest, https://matchunt.ai/favicon-96x96.png,
+>    https://matchunt.ai/icon-192.png, https://matchunt.ai/icon-512.png.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
 ## Wichtig: wie Migrationen bei diesem Projekt überhaupt laufen
 
 Lovable führt Migrationen **nicht per Dateiscan** aus, sondern nur die, die explizit über
