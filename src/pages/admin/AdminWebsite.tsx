@@ -17,6 +17,7 @@ import { EinwilligungenAuswertung } from '@/components/admin/website/Einwilligun
 import { BesucherHerkunft } from '@/components/admin/website/BesucherHerkunft';
 import { ChatsAdmin } from '@/components/admin/website/ChatsAdmin';
 import { SucheUndLinkedIn, WerbungAdmin } from '@/components/admin/website/SucheUndWerbung';
+import { TestsAdmin } from '@/components/admin/website/TestsAdmin';
 
 /**
  * Website & Besucher (24.11.2026).
@@ -128,6 +129,7 @@ export default function AdminWebsite() {
             <TabsTrigger value="kampagnen">Kampagnen-Links</TabsTrigger>
             <TabsTrigger value="suche">Suche &amp; LinkedIn</TabsTrigger>
             <TabsTrigger value="werbung">Werbung</TabsTrigger>
+            <TabsTrigger value="tests">Tests</TabsTrigger>
             <TabsTrigger value="chat">Chat</TabsTrigger>
             <TabsTrigger value="einwilligungen">Einwilligungen</TabsTrigger>
             <TabsTrigger value="sprachen">Sprachen</TabsTrigger>
@@ -278,6 +280,10 @@ export default function AdminWebsite() {
 
               <TabsContent value="werbung" className="mt-4">
                 <WerbungAdmin tage={tage} />
+              </TabsContent>
+
+              <TabsContent value="tests" className="mt-4">
+                <TestsAdmin />
               </TabsContent>
 
               <TabsContent value="chat" className="mt-4">

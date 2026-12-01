@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
       if (last && Date.now() - Date.parse(String(last.computed_at)) < FORCE_COOLDOWN_MS) force = false;
     }
 
-    const ai: AiCaller = (call) => aiChat(call);
+    const ai: AiCaller = (call) => aiChat({ zweck: 'Matching', ...call });
 
     // 2. Kandidat verstehen.
     const [{ data: experiences }, { data: skills }, { data: languages }, { data: notesRows }] = await Promise.all([

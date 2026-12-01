@@ -262,6 +262,63 @@ serve(async (req) => {
       });
     }
 
+    // ------------------------------------------------------------------ fehler
+    // Technik › Fehler (Etappe F): JavaScript-Fehler aus Website und Aufnahme (und Plattform mit App-Einwilligung).
+    if (action === 'fehler') {
+      const tage = ganzeZahl(body?.tage, 30, 1, 90);
+      const zeilen = await gemerkt(`fehler:${tage}`, 5, () => hogql(`
+        SELECT properties.$exception_fingerprint AS fp, any(properties.$exception_types), any(properties.$exception_values),
+               any(properties.$pathname), any(properties.bereich), count() AS n, uniq($session_id), any(properties.$browser),
+               min(timestamp), max(timestamp), arraySlice(groupUniqArray($session_id), 1, 3)
+          FROM events WHERE event = '$exception' AND timestamp >= now() - INTERVAL ${tage} DAY ${HOST_FILTER} ${OHNE_INTERN}
+         GROUP BY fp ORDER BY n DESC LIMIT 100`));
+      const text = (v: unknown) => {
+        if (Array.isArray(v)) return v.map(String).join(', ');
+        const s = String(v ?? '');
+        try { const j = JSON.parse(s); return Array.isArray(j) ? j.map(String).join(', ') : s; } catch { return s; }
+      };
+      return json({
+        verbunden: true,
+        fehler: zeilen.map((r) => ({
+          fingerabdruck: String(r[0] ?? ''), art: text(r[1]).slice(0, 80), meldung: text(r[2]).slice(0, 240),
+          pfad: String(r[3] ?? ''), bereich: String(r[4] ?? ''), anzahl: zahl(r[5]), besuche: zahl(r[6]), browser: String(r[7] ?? ''),
+          erst: String(r[8] ?? ''), zuletzt: String(r[9] ?? ''), sitzungen: Array.isArray(r[10]) ? (r[10] as unknown[]).map(String) : [],
+        })),
+      });
+    }
+
+    // ------------------------------------------------------------------- tests
+    // Website › Tests (Etappe F): je Fassung Besuche und erreichte Ziele, dazu die Sicherheit (Zwei-Anteile-Test).
+    if (action === 'tests') {
+      const tests = (Array.isArray(body?.tests) ? body.tests : []).slice(0, 10)
+        .filter((t: { flag?: string; ziel?: string }) => /^[a-z0-9_-]{3,60}$/.test(String(t?.flag)) && /^[a-z_]{2,40}$/.test(String(t?.ziel)));
+      const ergebnisse = await Promise.all(tests.map(async (t: { flag: string; ziel: string }) => {
+        const rows = await hogql(`
+          SELECT properties.\`$feature/${t.flag}\` AS v, uniq($session_id),
+                 uniqIf($session_id, event = 'ziel_klick' AND properties.ziel = '${t.ziel}')
+            FROM events WHERE timestamp >= now() - INTERVAL 90 DAY AND properties.\`$feature/${t.flag}\` IS NOT NULL
+             ${HOST_FILTER} ${OHNE_INTERN}
+           GROUP BY v`).catch(() => [] as unknown[][]);
+        const fassungen = rows.map((r) => ({ fassung: String(r[0]), besuche: zahl(r[1]), ziele: zahl(r[2]) }));
+        // Sicherheit, dass die beste Fassung wirklich besser ist als die schwächste (normal genähert).
+        let sicherheit: number | null = null;
+        if (fassungen.length >= 2) {
+          const s2 = [...fassungen].sort((a, b) => b.ziele / Math.max(1, b.besuche) - a.ziele / Math.max(1, a.besuche));
+          const [a, b] = [s2[0], s2[s2.length - 1]];
+          const p1 = a.ziele / Math.max(1, a.besuche), p2 = b.ziele / Math.max(1, b.besuche);
+          const p = (a.ziele + b.ziele) / Math.max(1, a.besuche + b.besuche);
+          const se = Math.sqrt(p * (1 - p) * (1 / Math.max(1, a.besuche) + 1 / Math.max(1, b.besuche)));
+          if (se > 0) {
+            const z = (p1 - p2) / se;
+            const phi = (x: number) => 0.5 * (1 + Math.sign(x) * Math.sqrt(1 - Math.exp(-2 * x * x / Math.PI)));
+            sicherheit = Math.round(phi(z) * 1000) / 10;
+          }
+        }
+        return { flag: t.flag, fassungen, sicherheit };
+      }));
+      return json({ verbunden: true, ergebnisse });
+    }
+
     // --------------------------------------------------------------- verbrauch
     // Steuern › Verbrauch und Kosten: Nutzung dieses Monats gegen die Freimengen (ohne Abrechnungs-Schnittstelle).
     if (action === 'verbrauch') {

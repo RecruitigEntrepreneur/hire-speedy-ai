@@ -46,7 +46,7 @@ export function Einwilligung({ ort, ersteFrage }: { ort: Ort; ersteFrage?: boole
   // Dienste folgen der gespeicherten Wahl: zustimmen startet, widerrufen stoppt.
   useEffect(() => {
     if (!geladen || werkzeuge === null) return;
-    if (gespeichert?.zwecke.statistik || gespeichert?.zwecke.verbessern) void startePostHog(ort, gespeichert.zwecke, { umfragen: Boolean(werkzeuge.umfragen) });
+    if (gespeichert?.zwecke.statistik || gespeichert?.zwecke.verbessern) void startePostHog(ort, gespeichert.zwecke, { umfragen: Boolean(werkzeuge.umfragen), texteSichtbar: Boolean(werkzeuge.texte_sichtbar), konsole: Boolean(werkzeuge.konsole) });
     else stoppePostHog();
     // Fremde Werkzeuge nur auf der Website; nach einem Widerruf neu laden, damit nichts weiterläuft.
     if (ort === 'website') {

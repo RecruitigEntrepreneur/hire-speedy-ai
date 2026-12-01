@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
 
     const notes = typeof body?.notes === 'string' ? body.notes.slice(0, 8000) : '';
     const prepared = prepareCvText(raw, hints);
-    const result = await aiChat({
+    const result = await aiChat({ zweck: 'Lebenslauf lesen',
       system: buildCvSystemPrompt(),
       user: buildCvUserPrompt(prepared.redacted, notes),
       tool: CV_TOOL,

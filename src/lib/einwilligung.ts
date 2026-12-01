@@ -125,6 +125,8 @@ export interface Werkzeuge {
   plattform?: Record<string, never>;
   mails?: Record<string, never>;
   ohne_einwilligung?: Record<string, never>;
+  texte_sichtbar?: Record<string, never>;
+  konsole?: Record<string, never>;
 }
 
 let werkzeugeLaden: Promise<Werkzeuge> | null = null;

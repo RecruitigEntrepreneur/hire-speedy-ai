@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
     const leaks = assertNoLeak(redacted, { nameTokens: names, companyTokens, cityTokens: [] }).filter((l) => l !== 'city');
     if (leaks.length) return fail('internal_error', 'Die Schwärzung war nicht vollständig, deshalb wurde nichts an die KI geschickt.', { leaks });
 
-    const result = await aiChat({
+    const result = await aiChat({ zweck: 'Live-Interview',
       system: SYSTEM,
       user: `Frage im Gespräch: „${side === 'gefällt' ? 'Was gefällt Ihnen heute besonders gut?' : side === 'stört' ? 'Was stört Sie?' : 'Was wollen Sie in Ihrer Karriere ultimativ erreichen?'}“\n\nKnöpfe:\n${labels.map((l) => `- ${l}`).join('\n')}\n\nAussage:\n${redacted}`,
       temperature: 0,

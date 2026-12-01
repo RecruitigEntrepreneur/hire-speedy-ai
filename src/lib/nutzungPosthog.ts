@@ -206,3 +206,66 @@ export const sekundenText = (s: number | null | undefined) => {
   const r = Math.round(s % 60);
   return `${m}:${String(r).padStart(2, '0')}`;
 };
+
+// ---------------------------------------------------------------------------
+// Abspieler: Konsole, Netzwerk, Zusammenfassung (Etappe F, 01.12.2026)
+// ---------------------------------------------------------------------------
+
+export interface KonsolenEintrag { sekunde: number; stufe: string; text: string }
+export interface NetzwerkEintrag { sekunde: number; methode: string; pfad: string; status: number | null; dauer: number | null }
+
+/** Konsolen-Meldungen aus der Aufzeichnung (nur Website, nur mit Schalter „Konsole und Netzwerk“). */
+export function konsolenEintraege(ereignisse: RrwebEreignis[]): KonsolenEintrag[] {
+  const start = ereignisse[0]?.timestamp ?? 0;
+  return ereignisse
+    .filter((e) => e.type === 6 && e.data?.plugin === 'rrweb/console@1')
+    .map((e) => ({
+      sekunde: Math.round((e.timestamp - start) / 1000),
+      stufe: String(e.data?.payload?.level ?? 'log'),
+      text: (Array.isArray(e.data?.payload?.payload) ? e.data.payload.payload : []).map((x: unknown) => String(x)).join(' ').slice(0, 300),
+    }));
+}
+
+/** Netzwerk-Anfragen aus der Aufzeichnung: nur Adresse (ohne Token), Methode, Status, Dauer – nie Inhalte. */
+export function netzwerkEintraege(ereignisse: RrwebEreignis[]): NetzwerkEintrag[] {
+  const start = ereignisse[0]?.timestamp ?? 0;
+  const liste: NetzwerkEintrag[] = [];
+  for (const e of ereignisse) {
+    if (e.type !== 6 || e.data?.plugin !== 'rrweb/network@1') continue;
+    for (const r of (e.data?.payload?.requests ?? []) as Record<string, unknown>[]) {
+      let pfad = String(r.name ?? '');
+      try { const u = new URL(pfad); pfad = `${u.host}${u.pathname}`; } catch { /* bleibt */ }
+      liste.push({
+        sekunde: Math.round(((Number(r.timestamp) || e.timestamp) - start) / 1000),
+        methode: String(r.method ?? 'GET'), pfad: pfad.slice(0, 120),
+        status: Number(r.responseStatus ?? r.status) || null, dauer: Number(r.duration) ? Math.round(Number(r.duration)) : null,
+      });
+    }
+  }
+  return liste;
+}
+
+/** Zusammenfassung ohne KI: Wege, Zeit je Seite, Klicks, Wutklicks, Fehler, wo der Besuch endete. */
+export function zusammenfassung(ereignisse: RrwebEreignis[]): string[] {
+  if (ereignisse.length < 2) return [];
+  const gesamt = (ereignisse[ereignisse.length - 1].timestamp - ereignisse[0].timestamp) / 1000;
+  const wechsel = seitenwechsel(ereignisse);
+  const klicks = ereignisse.filter((e) => e.type === 3 && e.data?.source === 2 && e.data?.type === 2).length;
+  const wut = wutklicks(ereignisse).length;
+  const fehler = konsolenEintraege(ereignisse).filter((k) => k.stufe === 'error').length;
+  const netzFehler = netzwerkEintraege(ereignisse).filter((n) => (n.status ?? 0) >= 400).length;
+  const saetze: string[] = [];
+  if (wechsel.length > 0) {
+    const teile = wechsel.map((w, i) => {
+      const bis = i + 1 < wechsel.length ? wechsel[i + 1].sekunde : gesamt;
+      return `${seitenName(w.pfad)} (${sekundenText(Math.max(0, bis - w.sekunde))})`;
+    });
+    saetze.push(`Weg: ${teile.join(' → ')}.`);
+    saetze.push(`Endete auf „${seitenName(wechsel[wechsel.length - 1].pfad)}“ nach ${sekundenText(gesamt)}.`);
+  } else {
+    saetze.push(`Ein Besuch von ${sekundenText(gesamt)} auf einer Seite.`);
+  }
+  saetze.push(`${klicks} Klick${klicks === 1 ? '' : 's'}${wut ? `, davon ${wut}× Wutklicks` : ''}.`);
+  if (fehler || netzFehler) saetze.push(`Technik: ${fehler ? `${fehler} Fehlermeldung${fehler === 1 ? '' : 'en'}` : ''}${fehler && netzFehler ? ', ' : ''}${netzFehler ? `${netzFehler} fehlgeschlagene Anfrage${netzFehler === 1 ? '' : 'n'}` : ''}.`);
+  return saetze;
+}

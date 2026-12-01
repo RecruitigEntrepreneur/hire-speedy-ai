@@ -6,7 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
  */
 
 export interface Werkzeug { an: boolean; kennung?: string | null; google_ads?: string | null; meta_pixel?: string | null }
-export type WerkzeugName = 'clarity' | 'ga4' | 'linkedin' | 'werbung' | 'umfragen' | 'chat' | 'plattform' | 'mails' | 'ohne_einwilligung';
+export type WerkzeugName = 'clarity' | 'ga4' | 'linkedin' | 'werbung' | 'umfragen' | 'chat' | 'plattform' | 'mails' | 'ohne_einwilligung' | 'texte_sichtbar' | 'konsole';
 export interface Alarm { art: 'abbruch_aufnahme' | 'besuche_einbruch' | 'neuer_fehler'; an: boolean; schwelle: number }
 export interface Schalter {
   werkzeuge: Record<WerkzeugName, Werkzeug>;
@@ -70,6 +70,8 @@ export const WERKZEUG_TEXT: Record<WerkzeugName, { name: string; was: string; br
   plattform: { name: 'Plattform-Messung', was: 'Klickwege und Aufzeichnungen von Kunden und Headhuntern', braucht: 'App-Einwilligung, Anwalt' },
   mails: { name: 'Mail-Wirkung', was: 'Öffnungen und Klicks unserer Mails', braucht: 'Einwilligung in der App, Anwalt' },
   ohne_einwilligung: { name: 'Zählen ohne Einwilligung', was: 'Grobe Zählung aller Besuche ohne Cookies', braucht: 'erst nach Freigabe durch den Anwalt' },
+  texte_sichtbar: { name: 'Texte in Aufzeichnungen sichtbar', was: 'Website-Texte in Aufzeichnungen lesbar (Eingaben bleiben geschwärzt; Aufnahme und Plattform immer geschwärzt)', braucht: 'geänderter Datenschutztext' },
+  konsole: { name: 'Konsole und Netzwerk in Aufzeichnungen', was: 'Technische Meldungen und Anfragen der Website in der Aufzeichnung (ohne Inhalte)', braucht: 'nur Website' },
 };
 
 export const ALARM_TEXT: Record<Alarm['art'], { name: string; einheit: string }> = {

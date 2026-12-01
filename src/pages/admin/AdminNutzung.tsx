@@ -1,4 +1,5 @@
 import { SteuernReiter } from '@/components/admin/nutzung/Steuern';
+import { TechnikReiter } from '@/components/admin/nutzung/Technik';
 import { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -35,6 +36,7 @@ const REITER: { key: Reiter; name: string; spaeter?: boolean }[] = [
   { key: 'seiten', name: 'Seiten' },
   { key: 'personen', name: 'Personen' },
   { key: 'aufzeichnungen', name: 'Aufzeichnungen' },
+  { key: 'technik', name: 'Technik' },
   { key: 'steuern', name: 'Steuern' },
 ];
 
@@ -122,6 +124,9 @@ export default function AdminNutzung() {
           </TabsContent>
           <TabsContent value="aufzeichnungen" className="mt-4">
             {reiter === 'aufzeichnungen' && <AufzeichnungenReiter tage={tage} />}
+          </TabsContent>
+          <TabsContent value="technik" className="mt-4">
+            {reiter === 'technik' && <TechnikReiter tage={tage} />}
           </TabsContent>
           <TabsContent value="steuern" className="mt-4">
             {reiter === 'steuern' && <SteuernReiter />}

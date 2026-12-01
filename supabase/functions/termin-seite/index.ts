@@ -441,7 +441,7 @@ async function lebenslaufAnhaengen(db: SupabaseClient, recruiterId: string, cand
 async function akteVorbefuellen(db: SupabaseClient, candidateId: string, roh: string, hinweise: any) {
   if (!roh || roh.trim().length < 40) return;
   const prepared = prepareCvText(roh, hinweise ?? {});
-  const result = await aiChat({ system: buildCvSystemPrompt(), user: buildCvUserPrompt(prepared.redacted, ''), tool: CV_TOOL, temperature: 0 });
+  const result = await aiChat({ zweck: 'Lebenslauf lesen (Terminseite)', system: buildCvSystemPrompt(), user: buildCvUserPrompt(prepared.redacted, ''), tool: CV_TOOL, temperature: 0 });
   const now = new Date();
   const cv = validateCv(result.toolArguments, prepared, '', `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`);
   const { data: c } = await db.from('candidates').select('job_title, company, experience_years, city, cv_ai_summary').eq('id', candidateId).maybeSingle();

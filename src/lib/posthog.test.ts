@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gzipSync, strFromU8, strToU8 } from 'fflate';
 import { adresseOhneToken } from './posthog';
-import { abbruchAnteil, aufzeichnungLesen, aufnahmeAdresse, ladezeitUrteil, seitenName, wutklicks } from './nutzungPosthog';
+import { abbruchAnteil, aufzeichnungLesen, aufnahmeAdresse, konsolenEintraege, ladezeitUrteil, netzwerkEintraege, seitenName, wutklicks, zusammenfassung } from './nutzungPosthog';
 import { deuten } from './einwilligung';
 
 describe('adresseOhneToken – kein Zugangs-Token verlässt den Browser', () => {
@@ -90,5 +90,28 @@ describe('Ladezeit-Urteil (Google-Grenzen)', () => {
   it('ohne Messung kein Urteil', () => {
     expect(ladezeitUrteil(null)).toBeNull();
     expect(ladezeitUrteil({ lcp: 1000, inp: null, cls: null, n: 0 })).toBeNull();
+  });
+});
+
+describe('Abspieler: Zusammenfassung, Konsole, Netzwerk', () => {
+  const t0 = 1_000_000;
+  const ereignisse = [
+    { type: 4, timestamp: t0, data: { href: 'https://matchunt.ai/' } },
+    { type: 3, timestamp: t0 + 2000, data: { source: 2, type: 2 } },
+    { type: 4, timestamp: t0 + 10_000, data: { href: 'https://matchunt.ai/headhunter' } },
+    { type: 6, timestamp: t0 + 12_000, data: { plugin: 'rrweb/console@1', payload: { level: 'error', payload: ['Boom'] } } },
+    { type: 6, timestamp: t0 + 13_000, data: { plugin: 'rrweb/network@1', payload: { requests: [{ name: 'https://x.supabase.co/functions/v1/demo', method: 'POST', responseStatus: 500, duration: 120 }] } } },
+    { type: 3, timestamp: t0 + 30_000, data: { source: 1 } },
+  ];
+  it('liest Konsole und Netzwerk ohne Inhalte', () => {
+    expect(konsolenEintraege(ereignisse)).toEqual([{ sekunde: 12, stufe: 'error', text: 'Boom' }]);
+    expect(netzwerkEintraege(ereignisse)[0]).toMatchObject({ methode: 'POST', pfad: 'x.supabase.co/functions/v1/demo', status: 500, dauer: 120 });
+  });
+  it('fasst Weg, Klicks und Technik zusammen', () => {
+    const s = zusammenfassung(ereignisse);
+    expect(s[0]).toBe('Weg: Startseite (0:10) → Für Headhunter (0:20).');
+    expect(s[1]).toContain('Für Headhunter');
+    expect(s.join(' ')).toContain('1 Klick');
+    expect(s.join(' ')).toContain('1 Fehlermeldung');
   });
 });

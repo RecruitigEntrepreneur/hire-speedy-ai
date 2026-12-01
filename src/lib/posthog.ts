@@ -76,6 +76,12 @@ function saeubern<T extends { event?: string; properties?: Record<string, unknow
       }
       p.$heatmap_data = neu;
     }
+    // Fehlermeldungen und Stapel können Adressen mit Zugangsschlüssel enthalten.
+    for (const k of ['$exception_list', '$exception_values', '$exception_message'] as const) {
+      if (p[k] === undefined) continue;
+      const roh = JSON.stringify(p[k]).replace(/\/(start|aufnahme|t|unterschrift|angebot|vertrag)\/[A-Za-z0-9_-]{12,}/g, '/$1/[token]');
+      try { p[k] = JSON.parse(roh); } catch { /* bleibt */ }
+    }
     if (typeof p.$elements_chain === 'string') {
       p.$elements_chain = p.$elements_chain.replace(/attr__href="[^"]*"/g, (m) => `attr__href="${adresseOhneToken(m.slice(12, -1))}"`);
     }
@@ -90,12 +96,16 @@ async function holen(): Promise<PostHog | null> {
 }
 
 /** Nach Zustimmung starten bzw. an die geänderte Wahl anpassen. */
-export async function startePostHog(ort: Ort, zwecke: Auswahl, optionen: { umfragen?: boolean } = {}) {
+export async function startePostHog(ort: Ort, zwecke: Auswahl, optionen: { umfragen?: boolean; texteSichtbar?: boolean; konsole?: boolean } = {}) {
   const posthog = await holen();
   if (!posthog) return;
   const verbessern = zwecke.verbessern;
   // Umfragen (Website: „Wie haben Sie von uns erfahren?“) nur mit „Seite verbessern“ und eingeschaltetem Schalter.
   const umfragen = Boolean(optionen.umfragen && verbessern && ort === 'website');
+  // Nur auf der Website (Schalter unter Steuern): Texte in Aufzeichnungen sichtbar, Konsole und Netzwerk mitschneiden.
+  // In Aufnahme und Plattform bleibt alles geschwärzt, dort stehen Eingaben und Kandidatendaten.
+  const texteSichtbar = Boolean(optionen.texteSichtbar && ort === 'website');
+  const konsole = Boolean(optionen.konsole && ort === 'website');
   if (!ph) {
     aktuellerOrt = ort;
     posthog.init(SCHLUESSEL, {
@@ -114,7 +124,10 @@ export async function startePostHog(ort: Ort, zwecke: Auswahl, optionen: { umfra
       capture_heatmaps: verbessern,
       capture_dead_clicks: verbessern,
       // Ladezeit nach Google-Maß (LCP, INP, CLS, FCP); Netzwerk-Zeiten bleiben aus.
-      capture_performance: { web_vitals: true, network_timing: false },
+      capture_performance: { web_vitals: true, network_timing: konsole },
+      // Fehler-Erfassung (Etappe F): JavaScript-Fehler mit Seite und Browser; Adressen werden wie alles andere bereinigt.
+      capture_exceptions: true,
+      enable_recording_console_log: konsole,
       disable_session_recording: !verbessern,
       disable_surveys: !umfragen,
       disable_product_tours: true,
@@ -122,7 +135,7 @@ export async function startePostHog(ort: Ort, zwecke: Auswahl, optionen: { umfra
       advanced_disable_toolbar_metrics: true,
       session_recording: {
         maskAllInputs: true,
-        maskTextSelector: '*',
+        maskTextSelector: texteSichtbar ? '.ph-mask, [data-ph-mask]' : '*',
         recordHeaders: false,
         recordBody: false,
         // Nie null zurückgeben, sonst fehlt der Seitenwechsel in der Aufzeichnung.
@@ -199,4 +212,14 @@ function zieleBeobachten() {
 /** Ziel ohne Klick melden, z. B. nach einer gebuchten Demo. Sendet nur mit Einwilligung. */
 export function zielMelden(ziel: string) {
   if (ph && /^[a-z_]{2,40}$/.test(ziel)) ph.capture('ziel_klick', { ziel });
+}
+
+/**
+ * A/B-Tests (Etappe F): Fassung eines laufenden Tests für diesen Besucher. Ohne Einwilligung oder ohne Test
+ * immer „control“ (die bisherige Fassung). Website nutzt: const f = testFassung('startseite-ueberschrift').
+ */
+export function testFassung(flag: string): string {
+  if (!ph) return 'control';
+  const v = ph.getFeatureFlag(flag);
+  return typeof v === 'string' ? v : v === true ? 'test' : 'control';
 }
