@@ -622,6 +622,9 @@ Bewertet aus Sicht von Matchunt: Was hilft uns, mehr Kunden und Headhunter zu ge
 und Aufnahme besser zu machen, ohne unsere Leitplanken zu verletzen (keine Erkennung einzelner Besucher,
 Kandidatendaten nie, Nutzungsdaten nie für Liga/Status/Honorar, Browser-Daten nur mit Einwilligung).
 
+> Hinweis 01.12.: Marko will nichts vorab ausgeschlossen sehen. Die vollständige Liste aller Möglichkeiten,
+> nach Aufwand sortiert und ohne „nein“, steht in Abschnitt 18; die Bewertungen hier sind nur meine Einschätzung.
+
 Bewertung: **hoch** = jetzt angehen · **mittel** = bald, wenn Stufe davor steht · **später** = erst mit mehr
 Besuchern oder mit der Plattform-Einwilligung (Etappe 3) · **nein** = passt nicht oder verletzt eine Leitplanke.
 
@@ -771,3 +774,74 @@ Mobile Replay, Business Knowledge, Data Quality.
 - Mit Stufe 4: Umfragen (freiwillig, Zweck, Speicherdauer).
 - Mit Stufe 3: keine Besucherdaten, keine Änderung nötig (Anwalt kurz bestätigen lassen).
 - Alles als Entwurf; Anwalt prüft (Fragen 12.x).
+
+## 18. Alles, was möglich ist – nach Aufwand, das Aufwendigste zuerst (01.12.2026)
+
+Aufwand = Arbeitstage für Bau inkl. Admin-Ansicht, geschätzt. „Bedingung“ nennt, was rechtlich oder
+organisatorisch dazugehört; nichts davon ist ausgeschlossen, die Entscheidung trifft Marko.
+
+### Groß (ab 4 Tagen)
+
+| Nr. | Möglichkeit | Was ihr davon habt | Aufwand | Kosten | Bedingung |
+|---|---|---|---|---|---|
+| 1 | Plattform voll in PostHog: Kunden und Headhunter als Personen, Firmen als Gruppen, Trichter je Rolle, Aufzeichnungen und Heatmaps der Plattform | Wie jeder Kunde und Headhunter die Plattform nutzt, bis auf Klick und Firma | 8–12 T | frei; Firmen-Gruppen kostenpflichtiger Zusatz* | App-Einwilligung, Datenschutztext, Kandidatenbereiche geschwärzt/ausgenommen, bisherige Leitplanke (Nutzung nicht für Liga/Honorar) neu entscheiden |
+| 2 | Firmenerkennung auf der Website (Leadfeeder/Dealfront, Leadinfo, Snitcher o. Ä.), Admin-Reiter „Firmen auf der Website“, Abgleich mit Kunden und Anfragen, Hinweis in Teams („Firma X ist gerade auf der Headhunter-Seite“) | Welche Firmen sich umsehen, bevor sie anfragen; Vertrieb kann gezielt nachfassen | 5–7 T | laut Anbietern ab ca. 49–99 €/Monat, steigt mit Zahl erkannter Firmen* | eigener Einwilligungszweck, Anwalt, AV-Vertrag, Datenschutztext; erkennt nur Firmennetze (Homeoffice und Handy meist nicht); IP muss dafür beim Anbieter ankommen |
+| 3 | Ein Faden vom ersten Website-Besuch bis zur Besetzung: Besuch, Aufnahme, Anfrage, Kunde, Besetzung über eine Kennung verbunden | Welcher Kanal am Ende Umsatz bringt, nicht nur Klicks | 5–6 T | frei | Einwilligung, Datenschutztext (heute: „getrennte Kennungen“) |
+| 4 | Werbung voll messen: Google/LinkedIn/Meta Ads anbinden, Kosten pro Anfrage, Rückmeldung an die Werbenetze, Einwilligung um „Marketing“ erweitern | Werbegeld dorthin, wo Anfragen entstehen; Netze lernen, wen sie zeigen sollen | 4–6 T | Werbebudget | Einwilligung „Marketing“, Datenschutztext, US-Anbieter (Datenschutzrahmen) |
+
+### Mittel (2–4 Tage)
+
+| Nr. | Möglichkeit | Was ihr davon habt | Aufwand | Kosten | Bedingung |
+|---|---|---|---|---|---|
+| 5 | Fehler-Erfassung für Website, Aufnahme und Plattform (Etappe 2) | Fehler sehen, bevor Kunden sie melden | 3–4 T | frei bis 100.000/Monat | für Besucher ohne Einwilligung Anwalt (DSK Rn. 90) |
+| 6 | Zählen ohne Einwilligung (PostHog ohne Cookies oder eigener Zähler) | Alle Besucher grob zählen, nicht nur die mit Einwilligung | 2–3 T | frei | Anwalt (DSK Rn. 24) |
+| 7 | Google Search Console + LinkedIn-Seite + Bing anbinden, Admin-Reiter „Suche & LinkedIn“ | Suchbegriff → Besuch → Anfrage; welche Beiträge Besucher bringen | 2–3 T | frei | Zugänge durch Marko |
+| 8 | Erinnerungs-Mail an Aufnahme-Abbrecher (E-Mail ist ab dem ersten Schritt bekannt) | Abgebrochene Anfragen zurückholen | 2–3 T | frei | Anwalt (Werbe-Mail-Regeln), Abmeldelink |
+| 9 | A/B-Tests (Überschriften, Knöpfe, Reihenfolge) | Belegt, welche Fassung mehr Anfragen bringt | 2 T + 0,5 T je Test | frei | aussagekräftig ab ~1.000 Besuchen/Woche |
+| 10 | Herkunft im Admin (Variante B + Filter aus C) | Länder, Städte, Kanäle, Geräte, Zeiten im eigenen Admin | 2 T | frei | Datenschutztext (Ort, Herkunftsseite) |
+| 11 | KI-Aufrufe der Plattform messen | Kosten, Dauer, Fehler je KI-Funktion | 2 T | frei bis 100.000/Monat | mit Inhalten: Kandidatendaten bei PostHog; ohne Inhalte unkritisch |
+| 12 | Öffnungen und Klicks unserer Mails messen | Welche Mails wirken (Einladungen, Angebote, Erinnerungen) | 2 T | frei | Einwilligung/Anwalt |
+| 13 | Umsatz je Kanal (Rechnungen in PostHog) | Euro je Kanal und Kampagne | 2 T | frei | setzt Nr. 3 voraus |
+
+### Klein (etwa 1 Tag)
+
+| Nr. | Möglichkeit | Was ihr davon habt | Aufwand | Kosten | Bedingung |
+|---|---|---|---|---|---|
+| 14 | Benannte Klicks, Trichter, Ziele je Kanal | Welche Knöpfe ziehen; wo Interessenten aussteigen | 1–2 T | frei | – |
+| 15 | LinkedIn Insight Tag (Website Demographics) | Firmen, Branchen, Jobtitel, Hierarchie, Firmengröße der Besucher als Anteile | 1 T | frei (LinkedIn-Werbekonto ohne Budget) | Einwilligung „Marketing“; sichtbar ab 300 LinkedIn-Mitgliedern; nur eingeloggte LinkedIn-Nutzer |
+| 16 | Umfragen „Was hat gefehlt?“ (Aufnahme) und „Wie erfahren?“ (Website) | Gründe statt nur Zahlen | 1 T | frei bis 1.500 Antworten | Datenschutztext |
+| 17 | Eigener Weg über matchunt.ai (Reverse Proxy) | Werbeblocker verschlucken weniger (oft 10–30 %) | 1 T | Preis prüfen* | Datenschutztext kurz |
+| 18 | Supabase-Daten in PostHog spiegeln | Alles an einem Ort auswerten | 1 T | frei bis 1 Mio. Zeilen | Personendaten (auch Kandidaten) bei PostHog, Anwalt |
+| 19 | Personio, DocuSign, Calendly, Outlook als Quellen | Vertrags- und Termindaten neben den Besuchen | je 0,5–1 T | frei | Personendaten bei PostHog |
+| 20 | Support-Chat auf der Website | Fragen direkt beantworten | 1 T | frei* | Datenschutztext |
+| 21 | Microsoft Clarity zusätzlich | Heatmaps und Aufzeichnungen ohne Seitenbegrenzung, gratis | 0,5–1 T | frei | Einwilligung, US-Anbieter |
+| 22 | Google Analytics 4 zusätzlich | Vergleich, Anbindung an Google Ads | 0,5–1 T | frei | Einwilligung, US-Anbieter |
+
+### Sehr klein (unter 1 Tag)
+
+| Nr. | Möglichkeit | Was ihr davon habt | Aufwand | Kosten | Bedingung |
+|---|---|---|---|---|---|
+| 23 | Live-Zahl im Admin | „Gerade 3 Besucher, 1 in der Aufnahme“ | 0,5 T | frei | – |
+| 24 | Hinweis in Teams in Echtzeit | Demo-Knopf geklickt, Aufnahme begonnen | 0,5 T | frei | – |
+| 25 | Wochenbericht per Mail, Alarme, Notizen im Verlauf | Zahlen kommen zu euch | 0,5 T | frei | – |
+| 26 | Eigene Besuche ausblenden | Saubere Zahlen | 0,5 T | frei | – |
+| 27 | KI von PostHog: Fragen in Alltagssprache, Replay Vision fasst Aufzeichnungen zusammen | „Warum brechen Handy-Nutzer ab?“ fragen | 0,5 T | 500 bzw. 2.500 Credits frei | KI-Unteranbieter, Anwalt |
+| 28 | Aufzeichnungen mit sichtbaren Texten und Bildern (nur Eingaben geschwärzt) | Sehen, welchen Text jemand liest | 0,5 T | frei | Datenschutztext ändern |
+| 29 | Konsole und Netzwerk in Aufzeichnungen | Technische Fehler direkt in der Aufzeichnung | 0,5 T | frei | Tokens vorher entfernen |
+| 30 | Einstellungen (Zeitzone, EUR, Domains, PLZ/Koordinaten weg, Roboter, Ladezeit, Kanal-Regel) | Grundlage für alles | 1 Std. | frei | – |
+
+### Nur Geld, kein Aufwand
+
+| Nr. | Möglichkeit | Kosten |
+|---|---|---|
+| 31 | Heatmaps für mehr als 3 Seiten | nach Verbrauch |
+| 32 | Längere Aufbewahrung (Aufzeichnungen 90 Tage/1 Jahr, Ereignisse > 1 Jahr) | Aufpreis |
+| 33 | Höhere Freimengen (mehr Aufzeichnungen, Umfragen) | nach Verbrauch |
+
+### Nicht verfügbar
+
+Den Namen einer einzelnen Person hinter einem anonymen Besuch gibt es für Besucher aus der EU bei keinem
+seriösen Anbieter (Werkzeuge wie RB2B arbeiten nur mit US-Besuchern). Firmen (Nr. 2) und Anteile nach
+Jobtitel (Nr. 15) sind das Tiefste, was verfügbar ist.
+
+\* Preis oder Verfügbarkeit vor Entscheidung beim Anbieter prüfen.
