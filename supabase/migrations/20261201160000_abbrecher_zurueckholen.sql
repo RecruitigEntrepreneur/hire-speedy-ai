@@ -20,11 +20,11 @@ CREATE TABLE IF NOT EXISTS public.intake_followups (
 CREATE INDEX IF NOT EXISTS intake_followups_draft_idx ON public.intake_followups (draft_id, created_at DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS intake_followups_erkannt_einmal ON public.intake_followups (draft_id) WHERE art = 'erkannt';
 
-ALTER TABLE public.intake_followups ENABLE ROW LEVEL SECURITY;
-
 -- Schreiben nur über die Funktionen unten bzw. die Function abbrecher-mail (Service-Rolle).
 GRANT ALL ON TABLE public.intake_followups TO service_role;
 GRANT SELECT ON TABLE public.intake_followups TO authenticated;
+
+ALTER TABLE public.intake_followups ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Admins lesen Abbrecher-Vermerke" ON public.intake_followups;
 CREATE POLICY "Admins lesen Abbrecher-Vermerke" ON public.intake_followups
