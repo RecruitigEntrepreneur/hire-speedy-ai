@@ -7,8 +7,10 @@ import { requireAdmin } from '../_shared/admin-auth.ts';
  * nutzung-posthog — Seiten, Heatmaps und Aufzeichnungen aus PostHog (EU) für „Nutzung & Verhalten“.
  *
  * Nur für Admins. Der persönliche PostHog-Schlüssel (nur lesend; zum Löschen mit Schreibrecht) liegt
- * ausschließlich hier als Secret: POSTHOG_PERSONAL_API_KEY, POSTHOG_PROJECT_ID, optional POSTHOG_HOST
- * (Standard https://eu.posthog.com). Ohne Schlüssel antwortet die Function mit { verbunden: false }.
+ * ausschließlich hier als Secret: POSTHOG_PERSONAL_API_KEY. Optional: POSTHOG_PROJECT_ID (Standard 376600,
+ * Projekt „Matchunt“ in PostHog EU), POSTHOG_HOST (Standard https://eu.posthog.com), POSTHOG_HOSTS (Adressen,
+ * deren Daten zählen; Standard matchunt.ai – lokale Testklicks bleiben draußen).
+ * Ohne Schlüssel antwortet die Function mit { verbunden: false }.
  *
  * Alles, was PostHog bekommt, ist schon im Browser bereinigt (src/lib/posthog.ts): keine Tokens in
  * Adressen, Texte und Eingaben geschwärzt, kein identify. Erfasst werden nur Website und Aufnahme.
@@ -19,7 +21,10 @@ import { requireAdmin } from '../_shared/admin-auth.ts';
 
 const HOST = (Deno.env.get('POSTHOG_HOST') ?? 'https://eu.posthog.com').replace(/\/$/, '');
 const KEY = Deno.env.get('POSTHOG_PERSONAL_API_KEY') ?? '';
-const PROJEKT = Deno.env.get('POSTHOG_PROJECT_ID') ?? '';
+const PROJEKT = Deno.env.get('POSTHOG_PROJECT_ID') || '376600';
+const HOSTS = (Deno.env.get('POSTHOG_HOSTS') || 'matchunt.ai,www.matchunt.ai')
+  .split(',').map((h) => h.trim()).filter((h) => /^[a-z0-9.-]+(:[0-9]+)?$/i.test(h));
+const HOST_FILTER = HOSTS.length ? `AND properties.$host IN (${HOSTS.map((h) => `'${h}'`).join(', ')})` : '';
 
 const speicher = new Map<string, { bis: number; wert: unknown }>();
 async function gemerkt<T>(schluessel: string, minuten: number, holen: () => Promise<T>): Promise<T> {
@@ -94,6 +99,7 @@ serve(async (req) => {
              WHERE timestamp >= now() - INTERVAL ${tage} DAY
                AND event IN ('$pageview', '$rageclick', '$dead_click')
                AND properties.bereich IN ('website', 'aufnahme')
+               ${HOST_FILTER}
              GROUP BY url ORDER BY besuche DESC LIMIT 300`),
           hogql(`
             SELECT properties.$prev_pageview_pathname AS pfad, count() AS n,
@@ -104,6 +110,7 @@ serve(async (req) => {
                AND event IN ('$pageview', '$pageleave')
                AND properties.bereich IN ('website', 'aufnahme')
                AND properties.$prev_pageview_pathname IS NOT NULL
+               ${HOST_FILTER}
              GROUP BY pfad LIMIT 300`),
           hogql(`
             SELECT $exit_pathname AS pfad, count() AS n

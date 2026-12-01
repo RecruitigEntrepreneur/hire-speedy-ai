@@ -17,11 +17,10 @@ export function NichtVerbunden({ grund }: { grund?: string }) {
   return (
     <Kasten titel="PostHog ist noch nicht verbunden">
       <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-        <li>Konto auf eu.posthog.com (Region EU, Frankfurt), Projekt „Matchunt“.</li>
-        <li>AV-Vertrag über posthog.com/dpa anfordern.</li>
-        <li>Projekt-Schlüssel (phc_…) als <code>VITE_POSTHOG_KEY</code> für Website und Aufnahme.</li>
-        <li>Persönlicher Schlüssel (Rechte: query:read, heatmap:read, session_recording:read, zum Löschen session_recording:write) und die Projekt-Nummer als Secrets <code>POSTHOG_PERSONAL_API_KEY</code> und <code>POSTHOG_PROJECT_ID</code> in Supabase.</li>
-        <li>Für Heatmaps aller Seiten: Tarif „nach Verbrauch“ mit Ausgabengrenze (im Gratis-Tarif nur 3 Seiten).</li>
+        <li>PostHog EU, Projekt 376600: eingerichtet (01.12.2026), Projekt-Schlüssel steht in <code>.env</code>.</li>
+        <li>Persönlicher Schlüssel (Rechte: query:read, heatmap:read, session_recording:read, zum Löschen session_recording:write) als Secret <code>POSTHOG_PERSONAL_API_KEY</code> für die Functions.</li>
+        <li>Function <code>nutzung-posthog</code> ausrollen.</li>
+        <li>Für Heatmaps aller Seiten: Tarif „nach Verbrauch“ mit Ausgabengrenze (im Gratis-Tarif 3 Seiten).</li>
       </ol>
       {grund && <p className="mt-2 text-xs text-muted-foreground">Meldung: {grund}</p>}
     </Kasten>

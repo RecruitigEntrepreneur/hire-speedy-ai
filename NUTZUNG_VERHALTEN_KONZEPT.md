@@ -583,3 +583,33 @@ Lokal ist die Seitenleiste leer, weil das lokale Admin-Testkonto zwei Rollen hat
 - Pakete installieren, dann Publish
 
 **Datenschutzerklärung:** Abschnitt zu PostHog (Zweck, Frankfurt, Fristen, Widerruf) vor dem Livegang ergänzen. Das ist Anwaltsthema, siehe Abschnitt 12.
+
+### 16.1 PostHog eingerichtet (01.12.2026)
+
+**Konto:** Marko hat sich auf eu.posthog.com angemeldet. Projekt 376600, Region EU Cloud, Tarif Free.
+
+**Eingestellt:**
+- KI-Funktionen mit externen Diensten aus; KI-Training aus.
+- IP-Adressen werden verworfen (Projekt und Standard).
+- Aufzeichnungen:
+  - an, Schwärzung „Total privacy“, Aufbewahrung 30 Tage
+  - Konsolen-Logs, Netzwerk, Header und Inhalte aus
+- Autocapture an, Web Vitals aus, Klicks ins Leere an.
+- Heatmaps an. Gratis-Tarif, 3 Adressen: `https://matchunt.ai/aufnahme/*`, `https://matchunt.ai/`, `https://matchunt.ai/headhunter`. Die Grenze erzwingt PostHog laut eigener Angabe noch nicht.
+- Datenquellen bewusst nicht angebunden: keine Personendaten aus Supabase zu PostHog.
+
+**Projekt-Schlüssel:** `VITE_POSTHOG_KEY` in `.env` (öffentlich, „safe to use in public apps“). Projekt-Nummer als Standard in der Function.
+
+**Lokal echt getestet:**
+- Website-Seitenaufruf kam an als `…/?quelle=test-lokal`.
+- Klick in der Aufnahme kam an als `…/aufnahme/stelle`, ohne Token.
+- Website und Aufnahme laufen mit getrennten Kennungen.
+- In der Aufzeichnung sind alle Texte als Sternchen geschwärzt.
+- Die lokalen Testdaten (Adresse nutzung.localhost) zählen in der Function nicht mit (`POSTHOG_HOSTS`, Standard matchunt.ai).
+
+**AV-Vertrag:** unter Organisation › Legal documents vorbereitet (Bluewater & Bridge GmbH, Adlzreiterstraße 2, 80337 München; Fassung „Drab and dull“). Offen sind die E-Mail des Unterzeichners, „Send for signature“ und die Unterschrift durch Marko (PandaDoc).
+
+**Offen bei Marko:**
+1. Den AV-Vertrag absenden und unterschreiben.
+2. Einen persönlichen API-Schlüssel anlegen (Settings › User › Personal API keys) mit den Rechten query:read, heatmap:read, session_recording:read und session_recording:write. Er wird beim Lovable-Auftrag als Secret `POSTHOG_PERSONAL_API_KEY` eingetragen, nicht im Chat.
+3. Optional: Tarif „nach Verbrauch“ mit Ausgabengrenze, für Heatmaps aller Seiten.
