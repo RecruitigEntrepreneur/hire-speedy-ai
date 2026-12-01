@@ -59,6 +59,7 @@ serve(withIntakeLang(async (req) => {
     const body = await req.json().catch(() => ({}));
     const action = body?.action === 'patch' ? 'patch'
       : body?.action === 'recheck_company' ? 'recheck_company'
+      : body?.action === 'grund' ? 'grund'
       : 'get';
 
     const supabase = serviceClient();
@@ -72,6 +73,20 @@ serve(withIntakeLang(async (req) => {
 
     // Ein abgeschlossener Vorgang wird nicht mehr bearbeitet.
     const locked = ['pending_admin', 'accepted', 'rejected'].includes(draft.review_state);
+
+    // ---- „Was hat gefehlt?“ (01.12.2026) -----------------------------------
+    // Freiwillige Antwort beim Verlassen; erscheint im Admin beim Abbrecher. Zählt nicht als Aktivität.
+    if (action === 'grund') {
+      const GRUENDE = ['intern_klaeren', 'kosten_unklar', 'zu_viele_fragen', 'spaeter', 'anderes'];
+      const grund = String(body?.grund ?? '');
+      const text = String(body?.text ?? '').trim().slice(0, 300);
+      if (!locked && GRUENDE.includes(grund)) {
+        await supabase.from('intake_drafts')
+          .update({ abbruch_grund: text ? `${grund}: ${text}` : grund, abbruch_grund_at: new Date().toISOString() })
+          .eq('id', draft.id);
+      }
+      return json({ ok: true });
+    }
 
     // ---- Begleitdaten (Link + Konditionen) --------------------------------
     let link: Record<string, any> | null = null;

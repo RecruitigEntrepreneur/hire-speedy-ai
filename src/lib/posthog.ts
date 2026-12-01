@@ -90,10 +90,12 @@ async function holen(): Promise<PostHog | null> {
 }
 
 /** Nach Zustimmung starten bzw. an die geänderte Wahl anpassen. */
-export async function startePostHog(ort: Ort, zwecke: Auswahl) {
+export async function startePostHog(ort: Ort, zwecke: Auswahl, optionen: { umfragen?: boolean } = {}) {
   const posthog = await holen();
   if (!posthog) return;
   const verbessern = zwecke.verbessern;
+  // Umfragen (Website: „Wie haben Sie von uns erfahren?“) nur mit „Seite verbessern“ und eingeschaltetem Schalter.
+  const umfragen = Boolean(optionen.umfragen && verbessern && ort === 'website');
   if (!ph) {
     aktuellerOrt = ort;
     posthog.init(SCHLUESSEL, {
@@ -114,7 +116,7 @@ export async function startePostHog(ort: Ort, zwecke: Auswahl) {
       // Ladezeit nach Google-Maß (LCP, INP, CLS, FCP); Netzwerk-Zeiten bleiben aus.
       capture_performance: { web_vitals: true, network_timing: false },
       disable_session_recording: !verbessern,
-      disable_surveys: true,
+      disable_surveys: !umfragen,
       disable_product_tours: true,
       disable_conversations: true,
       advanced_disable_toolbar_metrics: true,

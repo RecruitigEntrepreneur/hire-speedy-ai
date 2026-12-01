@@ -195,8 +195,11 @@ const Datenschutz = () => {
             nach Art. 28 DSGVO.
           </p>
           <ul>
-            <li><strong>Statistik:</strong> Seitenaufrufe, Klicks, Scrolltiefe, Verweildauer sowie technische
-              Angaben wie Gerätetyp, Bildschirmgröße und Browser, um Wege und Abbrüche zu verstehen.</li>
+            <li><strong>Statistik:</strong> Seitenaufrufe, Klicks auf unsere Schaltflächen, Scrolltiefe, Verweildauer, Ladezeiten
+              der Seiten sowie technische Angaben wie Gerätetyp, Bildschirmgröße, Browser und Spracheinstellung; außerdem die
+              Seite, von der Sie kamen (z. B. Google oder LinkedIn), eine Kampagnen-Kennung im Link und Ihr ungefährer Ort
+              (Land, Region, Stadt). Den Ort ermittelt PostHog aus der IP-Adresse; die IP-Adresse selbst, Postleitzahl und
+              Koordinaten werden nicht gespeichert. So verstehen wir Wege, Abbrüche und welche Kanäle Besucher bringen.</li>
             <li><strong>Seite verbessern:</strong> zusätzlich Heatmaps (Klicks, Mausbewegungen, Scrollen) und
               Aufzeichnungen Ihrer Sitzung. Alle Eingaben und alle Texte der Seite werden dabei bereits in
               Ihrem Browser geschwärzt; aufgezeichnet werden Aufbau der Seite, Mausbewegungen und Klicks.

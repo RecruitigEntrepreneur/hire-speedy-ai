@@ -135,6 +135,12 @@ export function BesucherHerkunft({ tage }: { tage: number }) {
           <Balken zeilen={(d.einstieg ?? []).map((x) => ({ name: seitenName(x.pfad), wert: x.besuche }))} />
         </Kasten>
       </div>
+      {(d.wie_erfahren ?? []).length > 0 && (
+        <Kasten titel="„Wie haben Sie von uns erfahren?“">
+          <Balken zeilen={(d.wie_erfahren ?? []).map((x) => ({ name: x.antwort, wert: x.anzahl }))} />
+          <p className="mt-2 text-xs text-muted-foreground">Umfrage auf der Website, freiwillig; nur mit „Seite verbessern“ und Schalter „Umfragen“.</p>
+        </Kasten>
+      )}
       <p className="text-xs text-muted-foreground">Nur Besuche mit Einwilligung „Statistik“ auf matchunt.ai; eigene Besuche ausgeblendet; Ort ungefähr aus der IP-Adresse (ohne Postleitzahl und Koordinaten).</p>
     </div>
   );

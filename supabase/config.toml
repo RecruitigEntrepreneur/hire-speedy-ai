@@ -496,3 +496,6 @@ verify_jwt = true
 
 [functions.nutzung-bericht]
 verify_jwt = false
+
+[functions.website-chat]
+verify_jwt = false

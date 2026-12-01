@@ -31,6 +31,7 @@ export interface Herkunft {
   einstieg: { pfad: string; besuche: number }[];
   ziele: { ziel: string; kanal: string; besuche: number }[];
   trichter: { besuche: number; weiter: number; demo: number; anfragen: number };
+  wie_erfahren?: { antwort: string; anzahl: number }[];
 }
 
 /** Ladezeit-Urteil nach Google-Grenzen (LCP 2,5 s / 4 s, INP 200 / 500 ms, CLS 0,1 / 0,25). */

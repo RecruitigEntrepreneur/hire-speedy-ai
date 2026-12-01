@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/lib/auth';
 import { Einwilligung } from '@/components/einwilligung/Einwilligung';
+import { WebsiteChat } from '@/components/website/WebsiteChat';
 import { ALTE_SEITEN } from './websitePfade';
 
 /**
@@ -51,6 +52,8 @@ export default function WebsiteApp() {
         </Suspense>
         {/* Einwilligung aus dem Labor (24.11. gewählt): erste Frage + Einstellungen, eine Wahl für Website und Aufnahme */}
         <Einwilligung ort="website" ersteFrage />
+        {/* Chat (01.12.2026): nur wenn unter Nutzung & Verhalten › Steuern eingeschaltet */}
+        <WebsiteChat />
       </BrowserRouter>
     </AuthProvider>
   );

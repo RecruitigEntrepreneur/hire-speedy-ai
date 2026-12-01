@@ -52,6 +52,10 @@ function filterAus(b: Record<string, unknown> | null | undefined): { sql: string
   return { sql: `${teile.join(' ')} ${HOST_FILTER} ${OHNE_INTERN}`, schluessel: `${land}|${kanal}|${geraet}|${bereich}` };
 }
 
+// PostHog-Umfrage „Wie haben Sie von uns erfahren? (Website)“, angelegt am 01.12.2026.
+const UMFRAGE_ID = Deno.env.get('POSTHOG_UMFRAGE_ERFAHREN') || '01a232c5-60bf-0000-a167-3d4a21f29bc6';
+const UMFRAGE_FRAGE = '615ea04a-a3f7-47a2-a1e6-4dcb86035adb';
+
 const zahl = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const oderNull = (v: unknown) => { const n = Number(v); return v === null || v === undefined || !Number.isFinite(n) ? null : n; };
 
@@ -160,7 +164,7 @@ serve(async (req) => {
       const f = filterAus({ ...body, bereich: body?.bereich ?? 'website' });
       const W = `timestamp >= now() - INTERVAL ${tage} DAY ${f.sql}`;
       const daten = await gemerkt(`herkunft:${tage}:${f.schluessel}`, 10, async () => {
-        const [kopf, kanaele, laender, staedte, geraete, sprachen, zeiten, einstieg, ziele, trichter, wieder] = await Promise.all([
+        const [kopf, kanaele, laender, staedte, geraete, sprachen, zeiten, einstieg, ziele, trichter, wieder, erfahren] = await Promise.all([
           hogql(`SELECT uniq(distinct_id), uniq(sid), avg(d), avg(b) FROM (
                    SELECT distinct_id, $session_id AS sid, any(session.$session_duration) AS d, any(toFloat(session.$is_bounce)) AS b
                      FROM events WHERE event = '$pageview' AND ${W} GROUP BY distinct_id, sid)`).catch(() =>
@@ -180,8 +184,12 @@ serve(async (req) => {
                    FROM events WHERE event IN ('$pageview', 'ziel_klick') AND ${W}`).catch(() => [] as unknown[][]),
           hogql(`SELECT uniqIf(distinct_id, c > 1) / greatest(uniq(distinct_id), 1) FROM (
                    SELECT distinct_id, uniq($session_id) AS c FROM events WHERE event = '$pageview' AND ${W} GROUP BY distinct_id)`).catch(() => [] as unknown[][]),
+          // Umfrage „Wie haben Sie von uns erfahren?“ (PostHog-Umfrage, nur mit Schalter „Umfragen“).
+          hogql(`SELECT coalesce(properties.\`$survey_response_${UMFRAGE_FRAGE}\`, properties.$survey_response) AS a, uniq(distinct_id)
+                   FROM events WHERE event = 'survey sent' AND properties.$survey_id = '${UMFRAGE_ID}'
+                    AND timestamp >= now() - INTERVAL ${tage} DAY ${HOST_FILTER} ${OHNE_INTERN} GROUP BY a ORDER BY 2 DESC`).catch(() => [] as unknown[][]),
         ]);
-        return { kopf, kanaele, laender, staedte, geraete, sprachen, zeiten, einstieg, ziele, trichter, wieder };
+        return { kopf, kanaele, laender, staedte, geraete, sprachen, zeiten, einstieg, ziele, trichter, wieder, erfahren };
       });
       const k = daten.kopf[0] ?? [];
       const t = daten.trichter[0] ?? [];
@@ -200,6 +208,7 @@ serve(async (req) => {
         einstieg: daten.einstieg.map((r) => ({ pfad: String(r[0] ?? '/'), besuche: zahl(r[1]) })),
         ziele: daten.ziele.map((r) => ({ ziel: String(r[0] ?? ''), kanal: String(r[1] ?? 'Unbekannt'), besuche: zahl(r[2]) })),
         trichter: { besuche: zahl(t[0]), weiter: zahl(t[1]), demo: zahl(t[2]), anfragen: zahl(t[3]) },
+        wie_erfahren: daten.erfahren.map((r) => ({ antwort: String(r[0] ?? '?'), anzahl: zahl(r[1]) })),
       });
     }
 

@@ -26,6 +26,7 @@ import { completeness as katalogCompleteness, knownFromForm } from '@/lib/briefC
 import { useGuestIntake, isFailure } from '@/hooks/useGuestIntake';
 import { RETURN_CHECKS_MS } from '@/lib/recruiterSignatureReturn';
 import { setzeAufnahmeSchritt } from '@/lib/posthog';
+import { AbbruchFrage } from '@/components/intake/guest/AbbruchFrage';
 import { toast } from 'sonner';
 
 /**
@@ -931,6 +932,8 @@ export default function GuestIntake() {
         defaultEmail={draft.contact_email}
         verified={draft.states.identity === 'email_verified'}
       />
+      {/* „Was hat gefehlt?“ (01.12.2026): einmal je Anfrage, nur wenn unter Steuern „Umfragen“ an ist */}
+      <AbbruchFrage draftToken={state.draftToken} gesperrt={state.locked} />
     </IntakeShell>
   );
 }

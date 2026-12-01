@@ -15,14 +15,17 @@ import { supabase } from '@/integrations/supabase/client';
  * Fremde Dienste (PostHog) starten nur über `lib/posthog.ts`, und nur mit gespeicherter Zustimmung.
  */
 
-export const ZWECKE = ['statistik', 'verbessern'] as const;
+export const ZWECKE = ['statistik', 'verbessern', 'marketing'] as const;
 export type Zweck = (typeof ZWECKE)[number];
 export type Auswahl = Record<Zweck, boolean>;
-export type Ort = 'website' | 'aufnahme';
+export type Ort = 'website' | 'aufnahme' | 'plattform';
 export type Aktion = 'alle' | 'keine' | 'auswahl';
 
-/** Bei neuen Diensten oder geänderten Texten erhöhen: dann wird jeder Besucher neu gefragt. */
-export const FASSUNG = 1;
+/**
+ * Fassung 2 (01.12.2026): dritter Zweck „Marketing“. Eine Wahl aus Fassung 1 bleibt für Statistik und
+ * „Seite verbessern“ gültig; nach Marketing wird einmal nachgefragt, und nur, wenn ein Marketing-Werkzeug an ist.
+ */
+export const FASSUNG = 2;
 export const COOKIE = 'mu_einwilligung';
 const EREIGNIS = 'mu-einwilligung';
 const EREIGNIS_ZENTRALE = 'mu-zentrale-oeffnen';
@@ -30,8 +33,9 @@ const LAUFZEIT = 60 * 60 * 24 * 365;
 
 export interface Einwilligung { id: string; fassung: number; zeit: string; zwecke: Auswahl }
 
-export const nichts = (): Auswahl => ({ statistik: false, verbessern: false });
-export const alles = (): Auswahl => ({ statistik: true, verbessern: true });
+export const nichts = (): Auswahl => ({ statistik: false, verbessern: false, marketing: false });
+/** „Alle akzeptieren“: Marketing nur, wenn es überhaupt ein Marketing-Werkzeug gibt. */
+export const alles = (w: Werkzeuge = {}): Auswahl => ({ statistik: true, verbessern: true, marketing: marketingAktiv(w) });
 
 function rohCookie(): string {
   if (typeof document === 'undefined') return '';
@@ -44,8 +48,8 @@ export function deuten(roh: string): Einwilligung | null {
   if (!roh) return null;
   try {
     const e = JSON.parse(decodeURIComponent(roh)) as Einwilligung;
-    if (e?.fassung !== FASSUNG || typeof e.id !== 'string' || !e.zwecke) return null;
-    return { ...e, zwecke: { statistik: Boolean(e.zwecke.statistik), verbessern: Boolean(e.zwecke.verbessern) } };
+    if ((e?.fassung !== FASSUNG && e?.fassung !== 1) || typeof e.id !== 'string' || !e.zwecke) return null;
+    return { ...e, zwecke: { statistik: Boolean(e.zwecke.statistik), verbessern: Boolean(e.zwecke.verbessern), marketing: Boolean(e.zwecke.marketing) } };
   } catch {
     return null;
   }
@@ -83,7 +87,7 @@ export function speichern(zwecke: Auswahl, ort: Ort, sprache: string, aktion: Ak
   try {
     void Promise.resolve((supabase.rpc as unknown as (f: string, a: Record<string, unknown>) => PromiseLike<unknown>)('nutzung_einwilligung_speichern', {
       p_id: e.id, p_fassung: FASSUNG, p_statistik: zwecke.statistik, p_verbessern: zwecke.verbessern,
-      p_aktion: aktion, p_ort: ort, p_sprache: sprache.slice(0, 8),
+      p_aktion: aktion, p_ort: ort, p_sprache: sprache.slice(0, 8), p_marketing: zwecke.marketing,
     })).catch(() => undefined);
   } catch { /* ebenso */ }
   window.dispatchEvent(new Event(EREIGNIS));
@@ -106,3 +110,29 @@ export function seitenSprache(): 'de' | 'en' | 'sv' | 'nb' {
   if (lang.startsWith('nb') || lang.startsWith('no') || lang.startsWith('nn')) return 'nb';
   return 'de';
 }
+
+/**
+ * Eingeschaltete Werkzeuge (Nutzung & Verhalten › Steuern) mit ihren öffentlichen Kennungen.
+ * Einmal je Seitenaufruf vom Server; ohne Antwort gilt: nichts Zusätzliches.
+ */
+export interface Werkzeuge {
+  clarity?: { kennung?: string | null };
+  ga4?: { kennung?: string | null };
+  linkedin?: { kennung?: string | null };
+  werbung?: { google_ads?: string | null; meta_pixel?: string | null };
+  umfragen?: Record<string, never>;
+  chat?: Record<string, never>;
+  plattform?: Record<string, never>;
+  mails?: Record<string, never>;
+  ohne_einwilligung?: Record<string, never>;
+}
+
+let werkzeugeLaden: Promise<Werkzeuge> | null = null;
+export function ladeWerkzeuge(): Promise<Werkzeuge> {
+  werkzeugeLaden ??= Promise.resolve((supabase.rpc as unknown as (f: string) => PromiseLike<{ data: unknown }>)('nutzung_werkzeuge_oeffentlich'))
+    .then((r) => (r?.data ?? {}) as Werkzeuge)
+    .catch(() => ({}));
+  return werkzeugeLaden;
+}
+
+export const marketingAktiv = (w: Werkzeuge) => Boolean(w.linkedin?.kennung || w.werbung?.google_ads || w.werbung?.meta_pixel);

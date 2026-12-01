@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import {
-  FASSUNG, ZWECKE, aktuelle, alles, beimOeffnen, deuten, nichts, seitenSprache, speichern, useEinwilligungRoh,
-  type Aktion, type Auswahl, type Ort, type Zweck,
+  FASSUNG, ZWECKE, aktuelle, alles, beimOeffnen, deuten, ladeWerkzeuge, marketingAktiv, nichts, seitenSprache, speichern,
+  useEinwilligungRoh, type Aktion, type Auswahl, type Ort, type Werkzeuge, type Zweck,
 } from '@/lib/einwilligung';
-import { EINWILLIGUNG_TEXTE, fuellen } from '@/lib/einwilligungTexte';
+import { EINWILLIGUNG_TEXTE, fuellen, type ZweckText } from '@/lib/einwilligungTexte';
+import { ZUSATZ_TEXTE } from '@/lib/einwilligungZusatz';
 import { startePostHog, stoppePostHog } from '@/lib/posthog';
+import { zusatzLaeuft, zusatzStarten } from '@/lib/zusatzWerkzeuge';
 
 /**
  * Einwilligung in zwei Ebenen (Design aus dem Website-Labor, 24.11.2026):
@@ -27,6 +29,15 @@ export function Einwilligung({ ort, ersteFrage }: { ort: Ort; ersteFrage?: boole
   const titel = useId();
   const sprache = seitenSprache();
   const t = EINWILLIGUNG_TEXTE[sprache];
+  const zt = ZUSATZ_TEXTE[sprache];
+  // Eingeschaltete Werkzeuge (Steuern); bestimmen, ob „Marketing“ überhaupt gefragt wird (Fassung 2, 01.12.2026).
+  const [werkzeuge, setWerkzeuge] = useState<Werkzeuge | null>(null);
+  useEffect(() => { void ladeWerkzeuge().then(setWerkzeuge); }, []);
+  const mitMarketing = werkzeuge ? marketingAktiv(werkzeuge) : false;
+  const zusatzNamen = werkzeuge ? [
+    werkzeuge.ga4?.kennung && zt.dienste.ga4, werkzeuge.clarity?.kennung && zt.dienste.clarity, werkzeuge.linkedin?.kennung && zt.dienste.linkedin,
+    werkzeuge.werbung?.google_ads && zt.dienste.googleAds, werkzeuge.werbung?.meta_pixel && zt.dienste.meta,
+  ].filter((x): x is string => Boolean(x)) : [];
 
   // Erst im Browser entscheiden (kein Aufblitzen vor dem Lesen des Cookies).
   useEffect(() => { setGeladen(true); }, []);
@@ -34,13 +45,23 @@ export function Einwilligung({ ort, ersteFrage }: { ort: Ort; ersteFrage?: boole
 
   // Dienste folgen der gespeicherten Wahl: zustimmen startet, widerrufen stoppt.
   useEffect(() => {
-    if (!geladen) return;
-    if (gespeichert?.zwecke.statistik || gespeichert?.zwecke.verbessern) void startePostHog(ort, gespeichert.zwecke);
+    if (!geladen || werkzeuge === null) return;
+    if (gespeichert?.zwecke.statistik || gespeichert?.zwecke.verbessern) void startePostHog(ort, gespeichert.zwecke, { umfragen: Boolean(werkzeuge.umfragen) });
     else stoppePostHog();
-  }, [geladen, roh, ort]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Fremde Werkzeuge nur auf der Website; nach einem Widerruf neu laden, damit nichts weiterläuft.
+    if (ort === 'website') {
+      const z = gespeichert?.zwecke ?? nichts();
+      const laeuftSchon = zusatzLaeuft();
+      const laeuftJetzt = zusatzStarten(z, werkzeuge);
+      if (laeuftSchon && !z.statistik && !z.verbessern && !z.marketing) window.location.reload();
+      void laeuftJetzt;
+    }
+  }, [geladen, roh, ort, werkzeuge]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ebene1 = Boolean(ersteFrage) && geladen && gespeichert === null && !zentrale;
-  const sichtbar = ebene1 || Boolean(zentrale);
+  // Einmalige Nachfrage: Wahl aus Fassung 1, inzwischen gibt es ein Marketing-Werkzeug.
+  const nachfrage = Boolean(ersteFrage) && geladen && !zentrale && mitMarketing && gespeichert !== null && gespeichert.fassung === 1;
+  const sichtbar = ebene1 || nachfrage || Boolean(zentrale);
 
   useEffect(() => {
     if (!sichtbar) return;
@@ -48,7 +69,7 @@ export function Einwilligung({ ort, ersteFrage }: { ort: Ort; ersteFrage?: boole
     const vorher = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = vorher; };
-  }, [sichtbar, ebene1]);
+  }, [sichtbar, ebene1, nachfrage]);
 
   useEffect(() => {
     if (!zentrale) return;
@@ -70,17 +91,30 @@ export function Einwilligung({ ort, ersteFrage }: { ort: Ort; ersteFrage?: boole
 
   return (
     <div className="fixed inset-0 z-[200] flex items-end justify-center p-3 sm:items-center sm:p-6">
-      <div className="absolute inset-0 bg-neutral-950/45" aria-hidden="true" onClick={ebene1 ? undefined : () => setZentrale(null)} />
+      <div className="absolute inset-0 bg-neutral-950/45" aria-hidden="true" onClick={ebene1 || nachfrage ? undefined : () => setZentrale(null)} />
       <div ref={box} role="dialog" aria-modal="true" aria-labelledby={titel}
         className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-5 text-neutral-900 shadow-xl">
-        {ebene1 ? (
+        {nachfrage && gespeichert ? (
+          <>
+            <h2 id={titel} className="text-lg font-semibold tracking-tight">{zt.nachfrage.titel}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-neutral-600">{zt.nachfrage.text}</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button type="button" className={voll} onClick={() => fertig({ ...gespeichert.zwecke, marketing: false }, 'auswahl')}>{zt.nachfrage.nein}</button>
+              <button type="button" className={leer} onClick={() => { setDetails(null); setZentrale(gespeichert.zwecke); }}>{zt.nachfrage.einstellungen}</button>
+              <button type="button" className={voll} onClick={() => fertig({ ...gespeichert.zwecke, marketing: true }, 'auswahl')}>{zt.nachfrage.ja}</button>
+            </div>
+          </>
+        ) : ebene1 ? (
           <>
             <h2 id={titel} className="text-lg font-semibold tracking-tight">{t.e1.titel}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-neutral-600">{t.e1.text}</p>
+            <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+              {t.e1.text}
+              {zusatzNamen.length > 0 && <> {zt.ausserdem} {zusatzNamen.join(', ')}.</>}
+            </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" className={voll} onClick={() => fertig(nichts(), 'keine')}>{t.e1.ablehnen}</button>
               <button type="button" className={leer} onClick={() => { setDetails(null); setZentrale(nichts()); }}>{t.e1.einstellungen}</button>
-              <button type="button" className={voll} onClick={() => fertig(alles(), 'alle')}>{t.e1.akzeptieren}</button>
+              <button type="button" className={voll} onClick={() => fertig(alles(werkzeuge ?? {}), 'alle')}>{t.e1.akzeptieren}</button>
             </div>
             <p className="mt-3 text-xs text-neutral-500">
               <a href="/impressum" className="underline-offset-2 hover:underline">{t.impressum}</a>
@@ -90,7 +124,7 @@ export function Einwilligung({ ort, ersteFrage }: { ort: Ort; ersteFrage?: boole
           </>
         ) : (
           <Zentrale wahl={zentrale!} setWahl={setZentrale} details={details} setDetails={setDetails}
-            titelId={titel} gespeichert={gespeichert} sprache={sprache}
+            titelId={titel} gespeichert={gespeichert} sprache={sprache} werkzeuge={werkzeuge ?? {}}
             schliessen={() => setZentrale(null)} fertig={fertig} voll={voll} leer={leer} />
         )}
       </div>
@@ -98,7 +132,7 @@ export function Einwilligung({ ort, ersteFrage }: { ort: Ort; ersteFrage?: boole
   );
 }
 
-function Zentrale({ wahl, setWahl, details, setDetails, titelId, gespeichert, sprache, schliessen, fertig, voll, leer }: {
+function Zentrale({ wahl, setWahl, details, setDetails, titelId, gespeichert, sprache, werkzeuge, schliessen, fertig, voll, leer }: {
   wahl: Auswahl;
   setWahl: (a: Auswahl) => void;
   details: Zweck | null;
@@ -106,12 +140,25 @@ function Zentrale({ wahl, setWahl, details, setDetails, titelId, gespeichert, sp
   titelId: string;
   gespeichert: ReturnType<typeof deuten>;
   sprache: keyof typeof EINWILLIGUNG_TEXTE;
+  werkzeuge: Werkzeuge;
   schliessen: () => void;
   fertig: (wahl: Auswahl, aktion: Aktion) => void;
   voll: string;
   leer: string;
 }) {
   const z = EINWILLIGUNG_TEXTE[sprache].zentrale;
+  const zu = ZUSATZ_TEXTE[sprache];
+  // Zwecke und Dienste so, wie sie gerade eingeschaltet sind (Steuern).
+  const zwecke = ZWECKE.filter((k) => k !== 'marketing' || marketingAktiv(werkzeuge));
+  const zweckText = (k: Zweck): ZweckText => {
+    const dienste = (basis: string, extra: (string | false | null | undefined)[]) => [basis, ...extra].filter(Boolean).join(' · ');
+    if (k === 'marketing') {
+      return { ...zu.marketing, dienst: dienste('', [werkzeuge.linkedin?.kennung && zu.dienste.linkedin, werkzeuge.werbung?.google_ads && zu.dienste.googleAds, werkzeuge.werbung?.meta_pixel && zu.dienste.meta]).replace(/^ · /, '') };
+    }
+    const basis = z.zwecke[k];
+    if (k === 'statistik') return { ...basis, dienst: dienste(basis.dienst, [werkzeuge.ga4?.kennung && zu.dienste.ga4]) };
+    return { ...basis, dienst: dienste(basis.dienst, [werkzeuge.clarity?.kennung && zu.dienste.clarity, (werkzeuge.umfragen || werkzeuge.chat) && zu.dienste.umfragen]) };
+  };
   const zeit = gespeichert
     ? new Intl.DateTimeFormat(sprache === 'nb' ? 'nb-NO' : sprache, { dateStyle: 'medium' }).format(new Date(gespeichert.zeit))
     : '';
@@ -130,8 +177,8 @@ function Zentrale({ wahl, setWahl, details, setDetails, titelId, gespeichert, sp
           <span><span className="block text-sm font-medium">{z.notwendig}</span><span className="block text-xs text-neutral-500">{z.notwendigText}</span></span>
           <span className="text-xs text-neutral-500">{z.immerAn}</span>
         </li>
-        {ZWECKE.map((k) => {
-          const zt = z.zwecke[k];
+        {zwecke.map((k) => {
+          const zt = zweckText(k);
           const auf = details === k;
           return (
             <li key={k} className="py-3">
@@ -154,7 +201,7 @@ function Zentrale({ wahl, setWahl, details, setDetails, titelId, gespeichert, sp
                   <dt className="text-neutral-500">{z.dienst}</dt><dd>{zt.dienst}</dd>
                   <dt className="text-neutral-500">{z.zweck}</dt><dd>{zt.zweck}</dd>
                   <dt className="text-neutral-500">{z.dauer}</dt><dd>{zt.dauer}</dd>
-                  <dt className="text-neutral-500">{z.empfaenger}</dt><dd>{z.empfaengerWert}</dd>
+                  <dt className="text-neutral-500">{z.empfaenger}</dt><dd>{k === 'marketing' || zt.dienst !== z.zwecke[k as 'statistik' | 'verbessern']?.dienst ? zt.dienst : z.empfaengerWert}</dd>
                 </dl>
               )}
             </li>
@@ -168,7 +215,7 @@ function Zentrale({ wahl, setWahl, details, setDetails, titelId, gespeichert, sp
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" className={voll} onClick={() => fertig(nichts(), 'keine')}>{z.ablehnen}</button>
         <button type="button" className={leer} onClick={() => fertig(wahl, 'auswahl')}>{z.speichern}</button>
-        <button type="button" className={voll} onClick={() => fertig(alles(), 'alle')}>{z.akzeptieren}</button>
+        <button type="button" className={voll} onClick={() => fertig(alles(werkzeuge), 'alle')}>{z.akzeptieren}</button>
       </div>
     </>
   );

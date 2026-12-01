@@ -61,7 +61,7 @@ describe('Namen und Adressen', () => {
 describe('Einwilligung lesen', () => {
   it('nimmt nur die aktuelle Fassung', () => {
     const roh = encodeURIComponent(JSON.stringify({ id: 'AB12-CD34', fassung: 1, zeit: '2026-12-01T10:00:00Z', zwecke: { statistik: true } }));
-    expect(deuten(roh)?.zwecke).toEqual({ statistik: true, verbessern: false });
+    expect(deuten(roh)?.zwecke).toEqual({ statistik: true, verbessern: false, marketing: false });
     expect(deuten(encodeURIComponent(JSON.stringify({ id: 'X', fassung: 99, zeit: '', zwecke: {} })))).toBeNull();
     expect(deuten('kaputt')).toBeNull();
   });

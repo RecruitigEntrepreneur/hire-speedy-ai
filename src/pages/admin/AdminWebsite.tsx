@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -15,6 +15,7 @@ import { useKampagnenLinks, useWebsiteDaten, type WebsiteZeile } from '@/hooks/u
 import { HERKUNFT_WERTE, HERKUNFT_NAME, herkunftText, type LinkKurz } from '@/lib/herkunft';
 import { EinwilligungenAuswertung } from '@/components/admin/website/EinwilligungenAuswertung';
 import { BesucherHerkunft } from '@/components/admin/website/BesucherHerkunft';
+import { ChatsAdmin } from '@/components/admin/website/ChatsAdmin';
 
 /**
  * Website & Besucher (24.11.2026).
@@ -61,6 +62,9 @@ function Spaeter({ titel, text }: { titel: string; text: string }) {
 
 export default function AdminWebsite() {
   const navigate = useNavigate();
+  // Links aus Teams und Mails springen direkt in einen Reiter (?reiter=chat).
+  const [adresse] = useSearchParams();
+  const reiterAusAdresse = adresse.get('reiter') ?? 'uebersicht';
   const [tage, setTage] = useState<(typeof ZEITRAEUME)[number]>(30);
   const { data, isLoading, error } = useWebsiteDaten(tage);
   const kampagnen = useKampagnenLinks();
@@ -115,12 +119,13 @@ export default function AdminWebsite() {
           </Alert>
         )}
 
-        <Tabs defaultValue="uebersicht">
+        <Tabs defaultValue={reiterAusAdresse}>
           <TabsList className="flex h-auto flex-wrap justify-start">
             <TabsTrigger value="uebersicht">Übersicht</TabsTrigger>
             <TabsTrigger value="besucher">Besucher</TabsTrigger>
             <TabsTrigger value="firmen">Firmen</TabsTrigger>
             <TabsTrigger value="kampagnen">Kampagnen-Links</TabsTrigger>
+            <TabsTrigger value="chat">Chat</TabsTrigger>
             <TabsTrigger value="einwilligungen">Einwilligungen</TabsTrigger>
             <TabsTrigger value="sprachen">Sprachen</TabsTrigger>
           </TabsList>
@@ -262,6 +267,10 @@ export default function AdminWebsite() {
                   Website-Links mit Quelle (z. B. matchunt.ai/?quelle=messe-herbst) brauchen keinen eigenen Aufnahme-Link: die Quelle
                   wandert bis in die Aufnahme und steht in der Übersicht unter „Quellen aus Website-Links“.
                 </p>
+              </TabsContent>
+
+              <TabsContent value="chat" className="mt-4">
+                <ChatsAdmin />
               </TabsContent>
 
               <TabsContent value="einwilligungen" className="mt-4">

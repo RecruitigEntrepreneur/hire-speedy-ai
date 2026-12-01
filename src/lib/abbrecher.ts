@@ -75,6 +75,18 @@ export async function mailSenden(draftId: string, betreff: string, text: string)
   return { gesendet: Boolean(data?.gesendet), fehler: data?.fehler ?? null };
 }
 
+/** Freiwillige Antwort auf „Was hat gefehlt?“ (Aufnahme, 01.12.2026). */
+export async function ladeGrund(draftId: string): Promise<string | null> {
+  const { data, error } = await rpc('abbrecher_grund', { p_draft: draftId });
+  if (error) return null;
+  return (data as string | null) ?? null;
+}
+
+export const GRUND_NAME: Record<string, string> = {
+  intern_klaeren: 'Muss erst intern klären', kosten_unklar: 'Kosten unklar', zu_viele_fragen: 'Zu viele Fragen',
+  spaeter: 'Macht später weiter', anderes: 'Anderes',
+};
+
 export const SCHRITT_NAME: Record<string, string> = {
   start: 'Start', code: 'Code', stelle: 'Stelle', kontakt: 'Kontakt', paket: 'Paket', anfragen: 'Anfragen', rueckfrage: 'Rückfrage offen',
 };

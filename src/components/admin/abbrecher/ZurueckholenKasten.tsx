@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogD
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth';
 import {
-  ladeAbbrecher, ladeVerlauf, mailSenden, vermerken, vorlagen, QUELLE_KURZ, SCHRITTE_REIHE, SCHRITT_NAME, STATUS_NAME,
+  GRUND_NAME, ladeAbbrecher, ladeGrund, ladeVerlauf, mailSenden, vermerken, vorlagen, QUELLE_KURZ, SCHRITTE_REIHE, SCHRITT_NAME, STATUS_NAME,
   type AbbrecherStatus, type Vermerk,
 } from '@/lib/abbrecher';
 
@@ -34,6 +34,7 @@ export function ZurueckholenKasten({ draftId }: { draftId: string }) {
   const absender = (user?.user_metadata?.full_name as string | undefined) ?? 'Ihr Matchunt-Team';
   const liste = useQuery({ queryKey: ['abbrecher', 'liste'], queryFn: () => ladeAbbrecher(90), staleTime: 30_000 });
   const verlauf = useQuery({ queryKey: ['abbrecher', 'verlauf', draftId], queryFn: () => ladeVerlauf(draftId) });
+  const grund = useQuery({ queryKey: ['abbrecher', 'grund', draftId], queryFn: () => ladeGrund(draftId) });
   const a = liste.data?.find((x) => x.id === draftId);
 
   const [anruf, setAnruf] = useState(false);
@@ -80,6 +81,14 @@ export function ZurueckholenKasten({ draftId }: { draftId: string }) {
               </div>
             ))}
           </div>
+        )}
+
+        {grund.data && (
+          <p className="rounded-md bg-muted px-3 py-2 text-sm">
+            <span className="text-muted-foreground">Antwort auf „Was hat gefehlt?“: </span>
+            {GRUND_NAME[grund.data.split(':')[0]] ?? grund.data.split(':')[0]}
+            {grund.data.includes(':') && <> – „{grund.data.slice(grund.data.indexOf(':') + 1).trim()}“</>}
+          </p>
         )}
 
         <div className="flex flex-wrap gap-1.5">
