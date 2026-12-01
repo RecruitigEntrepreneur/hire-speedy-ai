@@ -22,6 +22,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS intake_followups_erkannt_einmal ON public.inta
 
 ALTER TABLE public.intake_followups ENABLE ROW LEVEL SECURITY;
 
+-- Schreiben nur über die Funktionen unten bzw. die Function abbrecher-mail (Service-Rolle).
+GRANT ALL ON TABLE public.intake_followups TO service_role;
+GRANT SELECT ON TABLE public.intake_followups TO authenticated;
+
 DROP POLICY IF EXISTS "Admins lesen Abbrecher-Vermerke" ON public.intake_followups;
 CREATE POLICY "Admins lesen Abbrecher-Vermerke" ON public.intake_followups
   FOR SELECT TO authenticated USING (public.has_role(auth.uid(), 'admin'));
