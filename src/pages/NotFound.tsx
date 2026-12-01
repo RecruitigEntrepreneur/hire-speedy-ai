@@ -10,6 +10,21 @@ const NotFound = () => {
     console.error("404 Error: User attempted to access non-existent route:", location.pathname);
   }, [location.pathname]);
 
+  // Unbekannte Adresse, z. B. alte Seiten wie /about oder /press (01.12.2026): Der Server antwortet bei jeder
+  // Adresse mit „ok“, darum sagt die Seite Google selbst, dass sie nicht in die Suche gehört.
+  useEffect(() => {
+    const meta = document.createElement("meta");
+    meta.name = "robots";
+    meta.content = "noindex";
+    document.head.appendChild(meta);
+    const vorher = document.title;
+    document.title = "Seite nicht gefunden · Matchunt";
+    return () => {
+      meta.remove();
+      document.title = vorher;
+    };
+  }, []);
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted">
       <div className="text-center">

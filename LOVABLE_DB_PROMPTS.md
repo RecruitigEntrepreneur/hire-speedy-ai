@@ -2059,6 +2059,23 @@ Bestätigung steht unter „Teams beitreten“ nur noch „Button funktioniert n
 
 ---
 
+## 74 — Website: Matchunt-Symbole statt Lovable-Herz, alte Seiten weiterleiten, Google-Bestätigung (01.12.2026)
+
+Commit siehe `git log` („Website: Matchunt-Symbole statt Lovable-Herz, alte Seiten sauber weiterleiten“). Nach Nr. 73.
+Google zeigte bei matchunt.ai das Herz-Symbol von Lovable und alte Texte („KI-gestütztes Recruiting“) von /press und
+/about. Neu: Matchunt-Zeichen als favicon.ico, favicon.svg und apple-touch-icon; alte Adressen leiten richtig auf die
+Startseite um; unbekannte Adressen sagen Google „nicht aufnehmen“; Bestätigungsdatei für die Google Search Console.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish. Danach müssen diese Adressen erreichbar sein: https://matchunt.ai/googlec0b5920e7f7a7c13.html,
+>    https://matchunt.ai/apple-touch-icon.png, https://matchunt.ai/favicon.ico (Matchunt-Zeichen, nicht mehr das Herz).
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
 ## Wichtig: wie Migrationen bei diesem Projekt überhaupt laufen
 
 Lovable führt Migrationen **nicht per Dateiscan** aus, sondern nur die, die explizit über
