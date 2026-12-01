@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gzipSync, strFromU8, strToU8 } from 'fflate';
 import { adresseOhneToken } from './posthog';
-import { aufzeichnungLesen, aufnahmeAdresse, seitenName, wutklicks } from './nutzungPosthog';
+import { abbruchAnteil, aufzeichnungLesen, aufnahmeAdresse, seitenName, wutklicks } from './nutzungPosthog';
 import { deuten } from './einwilligung';
 
 describe('adresseOhneToken – kein Zugangs-Token verlässt den Browser', () => {
@@ -64,5 +64,18 @@ describe('Einwilligung lesen', () => {
     expect(deuten(roh)?.zwecke).toEqual({ statistik: true, verbessern: false });
     expect(deuten(encodeURIComponent(JSON.stringify({ id: 'X', fassung: 99, zeit: '', zwecke: {} })))).toBeNull();
     expect(deuten('kaputt')).toBeNull();
+  });
+});
+
+describe('Abbruch-Anteil', () => {
+  it('teilt Abbrüche durch Sitzungen, nie über 100 %', () => {
+    expect(abbruchAnteil({ ausgaenge: 1, sitzungen: 4 })).toBe(25);
+    expect(abbruchAnteil({ ausgaenge: 2, sitzungen: 1 })).toBe(100);
+    expect(abbruchAnteil({ ausgaenge: 0, sitzungen: 3 })).toBe(0);
+  });
+  it('ohne gleich gezählte Sitzungen kein Wert (alte Antwort oder Abfrage fehlgeschlagen)', () => {
+    expect(abbruchAnteil({ ausgaenge: 2 })).toBeNull();
+    expect(abbruchAnteil({ ausgaenge: null, sitzungen: 3 })).toBeNull();
+    expect(abbruchAnteil({ ausgaenge: 1, sitzungen: 0 })).toBeNull();
   });
 });

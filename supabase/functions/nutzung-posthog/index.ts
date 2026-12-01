@@ -90,7 +90,7 @@ serve(async (req) => {
     if (action === 'seiten') {
       const tage = ganzeZahl(body?.tage, 30, 1, 365);
       const daten = await gemerkt(`seiten:${tage}`, 10, async () => {
-        const [seiten, tiefe, ausgaenge] = await Promise.all([
+        const [seiten, tiefe, ausgaenge, sitzungen] = await Promise.all([
           hogql(`
             SELECT cutQueryString(properties.$current_url) AS url, any(properties.bereich) AS bereich,
                    countIf(event = '$pageview') AS besuche, uniqIf(distinct_id, event = '$pageview') AS besucher,
@@ -112,16 +112,33 @@ serve(async (req) => {
                AND properties.$prev_pageview_pathname IS NOT NULL
                ${HOST_FILTER}
              GROUP BY pfad LIMIT 300`),
+          // Abbruch: Sitzungen, deren letzte Seite diese war – gleiche Grundmenge wie „sitzungen“ (nur unsere Adressen).
           hogql(`
-            SELECT $exit_pathname AS pfad, count() AS n
-              FROM sessions
-             WHERE $start_timestamp >= now() - INTERVAL ${tage} DAY
-             GROUP BY pfad LIMIT 300`).catch(() => [] as unknown[][]),
+            SELECT url, count() AS n FROM (
+              SELECT properties.$session_id AS sitzung, argMax(cutQueryString(properties.$current_url), timestamp) AS url
+                FROM events
+               WHERE timestamp >= now() - INTERVAL ${tage} DAY
+                 AND event = '$pageview'
+                 AND properties.bereich IN ('website', 'aufnahme')
+                 AND properties.$session_id IS NOT NULL
+                 ${HOST_FILTER}
+               GROUP BY sitzung)
+             GROUP BY url LIMIT 300`).catch(() => [] as unknown[][]),
+          hogql(`
+            SELECT cutQueryString(properties.$current_url) AS url, uniq(properties.$session_id) AS n
+              FROM events
+             WHERE timestamp >= now() - INTERVAL ${tage} DAY
+               AND event = '$pageview'
+               AND properties.bereich IN ('website', 'aufnahme')
+               AND properties.$session_id IS NOT NULL
+               ${HOST_FILTER}
+             GROUP BY url LIMIT 300`).catch(() => [] as unknown[][]),
         ]);
-        return { seiten, tiefe, ausgaenge };
+        return { seiten, tiefe, ausgaenge, sitzungen };
       });
       const tiefeJe = new Map(daten.tiefe.map((r) => [String(r[0]), { scroll: Number(r[2]), sekunden: Number(r[3]) }]));
       const ausgangJe = new Map(daten.ausgaenge.map((r) => [String(r[0]), Number(r[1])]));
+      const sitzungJe = new Map(daten.sitzungen.map((r) => [String(r[0]), Number(r[1])]));
       const zeilen = daten.seiten.map((r) => {
         const url = String(r[0]);
         let pfad = url;
@@ -132,7 +149,9 @@ serve(async (req) => {
           wut: Number(r[4]), leer: Number(r[5]),
           scroll_pct: t && Number.isFinite(t.scroll) ? t.scroll : null,
           aktiv_sekunden: t && Number.isFinite(t.sekunden) ? t.sekunden : null,
-          ausgaenge: ausgangJe.get(pfad) ?? null,
+          // Ohne Sitzungszahl kein Anteil (sonst wären Zähler und Nenner verschieden gezählt).
+          sitzungen: sitzungJe.get(url) ?? null,
+          ausgaenge: sitzungJe.has(url) ? (ausgangJe.get(url) ?? 0) : null,
         };
       });
       return json({ verbunden: true, zeilen });

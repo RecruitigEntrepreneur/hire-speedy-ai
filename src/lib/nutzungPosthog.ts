@@ -11,6 +11,14 @@ export interface SeitenZeile {
   url: string; pfad: string; bereich: 'website' | 'aufnahme' | string;
   besuche: number; besucher: number; wut: number; leer: number;
   scroll_pct: number | null; aktiv_sekunden: number | null; ausgaenge: number | null;
+  /** Sitzungen mit dieser Seite (Nenner für „Abbruch“); fehlt bei älteren Antworten. */
+  sitzungen?: number | null;
+}
+
+/** Anteil der Sitzungen, die auf dieser Seite enden, in Prozent (0–100); null ohne gleich gezählten Nenner. */
+export function abbruchAnteil(z: Pick<SeitenZeile, 'ausgaenge' | 'sitzungen'>): number | null {
+  if (z.ausgaenge == null || !z.sitzungen || z.sitzungen <= 0) return null;
+  return Math.min(100, Math.round((z.ausgaenge / z.sitzungen) * 100));
 }
 
 export interface HeatPunkt { count: number; pointer_relative_x: number; pointer_y: number; pointer_target_fixed?: boolean }

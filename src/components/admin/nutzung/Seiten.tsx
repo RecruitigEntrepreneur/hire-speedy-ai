@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import {
-  aufzeichnungLesen, ladeAufzeichnung, ladeAufzeichnungen, ladeHeatmap, ladeSeiten, seitenName, sekundenText,
+  abbruchAnteil, aufzeichnungLesen, ladeAufzeichnung, ladeAufzeichnungen, ladeHeatmap, ladeSeiten, seitenName, sekundenText,
   type HeatPunkt, type HeatTyp, type ScrollStufe, type SeitenZeile,
 } from '@/lib/nutzungPosthog';
 import { cn } from '@/lib/utils';
@@ -93,8 +93,8 @@ function FragmentZeilen({ name, liste, waehle }: { name: string; liste: SeitenZe
     <>
       <tr><td colSpan={6} className="pt-3 text-xs text-muted-foreground">{name}</td></tr>
       {liste.map((z) => {
-        const abbruch = z.bereich === 'aufnahme' && z.ausgaenge != null && z.besucher > 0
-          ? `${Math.round((z.ausgaenge / z.besucher) * 100)} % Abbruch` : null;
+        const anteil = z.bereich === 'aufnahme' ? abbruchAnteil(z) : null;
+        const abbruch = anteil != null ? `${anteil} % Abbruch` : null;
         return (
           <tr key={z.url} className="cursor-pointer border-t hover:bg-muted/50" onClick={() => waehle(z.url)}>
             <td className="py-2 pr-3 underline-offset-2 hover:underline">{seitenName(z.pfad)}</td>
@@ -128,7 +128,7 @@ function SeiteMitHeatmap({ zeile, tage, onZurueck }: { zeile: SeitenZeile; tage:
 
   if (abspielen) return <Abspieler id={abspielen} titel={`Besucher · ${name}`} onZurueck={() => setAbspielen(null)} />;
 
-  const abbruch = zeile.ausgaenge != null && zeile.besucher > 0 ? Math.round((zeile.ausgaenge / zeile.besucher) * 100) : null;
+  const abbruch = abbruchAnteil(zeile);
   const fold = heat.data?.fold;
 
   return (
