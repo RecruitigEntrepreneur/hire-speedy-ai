@@ -498,6 +498,13 @@
       "when": 1796091465865,
       "tag": "0070_nutzung_einwilligung",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1796130673188,
+      "tag": "0071_nutzung_akademie_optional",
+      "breakpoints": true
     }
   ]
 }
