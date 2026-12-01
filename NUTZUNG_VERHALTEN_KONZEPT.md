@@ -613,3 +613,161 @@ Lokal ist die Seitenleiste leer, weil das lokale Admin-Testkonto zwei Rollen hat
 1. Den AV-Vertrag absenden und unterschreiben.
 2. Einen persönlichen API-Schlüssel anlegen (Settings › User › Personal API keys) mit den Rechten query:read, heatmap:read, session_recording:read und session_recording:write. Er wird beim Lovable-Auftrag als Secret `POSTHOG_PERSONAL_API_KEY` eingetragen, nicht im Chat.
 3. Optional: Tarif „nach Verbrauch“ mit Ausgabengrenze, für Heatmaps aller Seiten.
+
+## 17. PostHog vollständig durchgesehen: was es noch liefern könnte (01.12.2026)
+
+Geprüft im Konto (Projekt 376600, EU, Gratis-Tarif): alle Bausteine der Navigation, alle Einstellungsseiten,
+die Freimengen laut Abrechnung, die Vorlagen für Umwandlungen und Weitergaben, die Liste der Fremdquellen.
+Bewertet aus Sicht von Matchunt: Was hilft uns, mehr Kunden und Headhunter zu gewinnen und die Website
+und Aufnahme besser zu machen, ohne unsere Leitplanken zu verletzen (keine Erkennung einzelner Besucher,
+Kandidatendaten nie, Nutzungsdaten nie für Liga/Status/Honorar, Browser-Daten nur mit Einwilligung).
+
+Bewertung: **hoch** = jetzt angehen · **mittel** = bald, wenn Stufe davor steht · **später** = erst mit mehr
+Besuchern oder mit der Plattform-Einwilligung (Etappe 3) · **nein** = passt nicht oder verletzt eine Leitplanke.
+
+### 17.1 Was heute läuft
+
+| Baustein | Stand |
+|---|---|
+| Seitenaufrufe, Verlassen, Sitzungen (Website + Aufnahme getrennt) | an, nur mit Einwilligung „Statistik“ |
+| Ort aus IP (Land, Bundesland, Stadt, PLZ, Koordinaten) | kommt an, IP selbst verworfen; im Admin nicht gezeigt |
+| Herkunftsseite, Einstiegsseite, Kampagnen-Parameter | kommt an; im Admin nicht gezeigt |
+| Gerät, Browser, System, Bildschirm, Sprache, Zeitzone | kommt an; im Admin nicht gezeigt |
+| Klicks automatisch (Autocapture) | an, aber Beschriftung geschwärzt → Knöpfe nicht unterscheidbar |
+| Heatmaps, Klicks ins Leere, Wutklicks | an bei „Seite verbessern“; Admin › Seiten |
+| Aufzeichnungen (alles geschwärzt, 30 Tage) | an bei „Seite verbessern“; Admin › Aufzeichnungen |
+| KI-Funktionen von PostHog | aus (Datenfreigabe für KI nicht erteilt) |
+| Projekt-Zeitzone / Währung | UTC / USD (sollte Europe/Berlin / EUR sein) |
+| Freigegebene Domains (für Toolbar und Domain-Filter) | keine eingetragen |
+| Interne Besuche ausfiltern | nur Standard-Filter für angemeldete PostHog-Nutzer; unsere Website-Besuche zählen voll mit (7 von 8 Sitzungen am 01.12. = Zagreb, also wir) |
+
+### 17.2 Alle Bausteine, nach Zweck geordnet
+
+**A. Besucher und Herkunft (Web analytics)**
+
+| Baustein | Was er liefert | Was Matchunt davon hat | Bewertung | Recht | Kosten |
+|---|---|---|---|---|---|
+| Kanäle | Google, LinkedIn, KI-Assistent, E-Mail, Direkt, bezahlt … automatisch eingeordnet | Wo wir posten und schreiben sollen, belegt statt geschätzt; KI-Kanal passt zur SEO-/KI-Strategie | hoch | Statistik | frei |
+| Eigene Kanal-Regeln | z. B. `?quelle=…` als „Kampagnen-Link“, Partner-Seiten als „Empfehlung“ | Unsere Kampagnen-Links tauchen sauber als eigener Kanal auf | hoch | – | frei |
+| Geografie | Weltkarte, Länder, Bundesländer, Städte | DACH-Verteilung, Städte für Messen/Veranstaltungen, Sprachseiten (sv/nb) rechtfertigen | hoch | Statistik; Datenschutztext ergänzen | frei |
+| Geräte, Browser, System, Bildschirm | Anteile | Ob Website/Aufnahme vor allem am Handy laufen | hoch | Statistik | frei |
+| Sprache, Zeitzone | Anteile | Welche Sprachfassungen sich lohnen | mittel | Statistik | frei |
+| Pfade | Wege durch die Website, Einstieg und Ausstieg | Wo Besucher hängen bleiben, bevor sie zur Aufnahme kommen | hoch | Statistik | frei |
+| Aktive Stunden | Wochentag × Uhrzeit | Wann LinkedIn-Beiträge und Mails rausgehen sollten | mittel | Statistik | frei |
+| Wiederkehrer (Retention) | Kommen Besucher in Woche 2, 3 wieder? | Wie lange Firmen „überlegen“, bevor sie anfragen | mittel | Statistik | frei |
+| Live | Wer gerade auf der Seite ist (Zahl, Seite, Land) | „Gerade 3 Besucher“ während eines LinkedIn-Beitrags | mittel | Statistik | frei |
+| Seitenbericht (Page reports) | Alles zu einer Seite: Quellen, Geräte, Weiterklicks | Je Seite entscheiden, was weg kann | mittel | Statistik | frei |
+| Frustrierende Seiten | Seiten mit Wutklicks, Klicks ins Leere, Fehlern | Haben wir in „Seiten“; Liste ergänzt | mittel | Seite verbessern | frei |
+| Ladezeit (Web Vitals: LCP, INP, CLS, FCP) | Wie schnell Seiten laden und reagieren, je Seite/Gerät | Langsame Handy-Seiten kosten Anfragen; auch für Google wichtig | hoch | Statistik | frei |
+| Ziele (Conversions) | „Demo gebucht“, „Aufnahme begonnen“ als Ziel je Kanal/Land | Welcher Kanal bringt Anfragen, nicht nur Besuche | hoch | Statistik | frei |
+| Absprung-Dauer | ab wann ein Besuch kein Absprung ist (Standard 10 s) | auf 10 s lassen | – | – | – |
+
+**B. Verhalten auf den Seiten**
+
+| Baustein | Was er liefert | Was Matchunt davon hat | Bewertung | Recht | Kosten |
+|---|---|---|---|---|---|
+| Benannte Klicks (`data-attr` + Aktionen) | Knöpfe trotz Schwärzung unterscheidbar: „Demo buchen“, „Für Headhunter“, „Stelle anfragen“ | Welche Knöpfe ziehen, je Kanal und Land | hoch | Statistik | frei |
+| Trichter (Funnels) | Startseite → Für Headhunter → Demo buchen → gebucht, mit Abbruch je Schritt | Genau sehen, wo Interessenten aussteigen | hoch | Statistik | frei |
+| Toolbar | Heatmap direkt über der echten Seite, im eigenen Browser | Schneller als Admin-Ansicht beim Durchklicken | mittel | nur für uns | frei |
+| Aufzeichnung nur bei Bedarf (Auslöser) | z. B. nur Sitzungen, die die Aufnahme erreichen oder Wutklicks haben; Mindestdauer | Spart Freimenge (5.000/Monat), weniger Datenmenge | mittel | Seite verbessern | frei |
+| Konsole/Netzwerk in Aufzeichnungen | technische Fehler zur Aufzeichnung | bewusst aus (könnte Tokens/Daten enthalten) | nein | – | – |
+| Leinwand (Canvas) aufzeichnen | Zeichnungen/Diagramme | brauchen wir nicht | nein | – | – |
+| Kohorten | Gruppen wie „kam 3× wieder“ | Website: wenig Nutzen; Plattform später | später | – | frei |
+| Lebenszyklus / Klebrigkeit | neu, wiederkehrend, eingeschlafen | Plattform (Etappe 3); haben wir serverseitig | später | – | frei |
+
+**C. Besucher fragen (Surveys, 1.500 Antworten/Monat frei)**
+
+| Umfrage | Wo | Was Matchunt davon hat | Bewertung | Recht |
+|---|---|---|---|---|
+| „Wie haben Sie von uns erfahren?“ | Website, nach 30 s oder beim Verlassen | Herkunft auch ohne Link; ergänzt die Frage in der Aufnahme | mittel | Seite verbessern; freiwillig |
+| „Was hat gefehlt?“ | Aufnahme, wenn jemand abbricht | Grund für Abbruch statt nur die Zahl | hoch | Seite verbessern; freiwillig, kein Freitext-Zwang |
+| Zufriedenheit nach Demo / nach Besetzung | Plattform | Kunden- und Headhunter-Stimmung | später (Etappe 3) | App-Einwilligung |
+
+**D. Testen und Steuern**
+
+| Baustein | Was er liefert | Bewertung | Warum |
+|---|---|---|---|
+| A/B-Tests (Experiments) | Zwei Fassungen einer Überschrift/eines Knopfs gegeneinander | später | Bei heute ~10 Besuchen/Tag nicht aussagekräftig; ab ~1.000 Besuchen/Woche |
+| Funktions-Schalter (Feature flags) | Neue Funktion erst für einen Teil der Nutzer | später/nein | Entschieden: Schalter bauen wir selbst (Abschnitt 11) |
+| Frühzugang (Early access) | Headhunter melden sich für Neues an | später | Plattform |
+
+**E. Fehler und Technik**
+
+| Baustein | Was er liefert | Bewertung | Warum |
+|---|---|---|---|
+| Fehler-Erfassung (Error tracking, 100.000/Monat frei) | JavaScript-Fehler mit Seite, Browser, Häufigkeit | mittel | Etappe 2 (Fehler-Melder). Über PostHog nur bei Besuchern mit Einwilligung; für alle Besucher eigener Melder (Anwalt, DSK Rn. 90) |
+| CSP-Berichte | Wenn der Browser ein fremdes Skript blockiert | mittel | Technische Sicherheit; keine Personendaten außer Seite/Browser |
+| KI-Aufrufe beobachten (AI observability) | Kosten, Dauer, Fehler unserer KI-Funktionen | später | Nur ohne Inhalte (Kandidatendaten nie); eher eigene Messung in Supabase |
+| Logs, Tracing, Metrics | Server-Protokolle | nein | Supabase hat eigene Protokolle |
+
+**F. Fremddaten einbinden (Sources, 1 Mio. Zeilen/Monat frei)**
+
+| Quelle | Was sie liefert | Bewertung | Recht |
+|---|---|---|---|
+| Google Search Console | Suchbegriffe, Einblendungen, Klicks, Position je Seite | hoch | keine Besucherdaten, nur Summen; passt zur SEO-Landkarte |
+| LinkedIn Pages | Follower, Reichweite und Klicks der Matchunt-Seite und Beiträge | hoch | Summen der eigenen Seite |
+| Bing Webmaster Tools | wie Search Console, für Bing (auch Quelle für ChatGPT-Suche) | mittel | Summen |
+| Google Ads / LinkedIn Ads / Meta Ads | Kosten je Kampagne → „Kosten pro Anfrage“ (Marketing analytics) | später | erst wenn wir Werbung schalten |
+| Ahrefs, Semrush | SEO-Daten | nein | kein Budget (siehe SEO-Notiz) |
+| Supabase / Postgres, Personio, DocuSign, Calendly | unsere eigenen Datenbanken und Werkzeuge | **nein** | würde Kunden-, Headhunter- und Kandidatendaten zu PostHog kopieren; Auswertung der Plattform bleibt in Supabase |
+
+**G. Weitergeben (Destinations, 10.000 Auslöser/Monat frei)**
+
+| Ziel | Wofür | Bewertung | Recht |
+|---|---|---|---|
+| Microsoft Teams / Slack | Hinweis „Demo-Knopf auf der Website geklickt, LinkedIn, Bayern“ in Echtzeit | mittel | anonym, nur Summen-Angaben; kein Namensbezug |
+| Webhook an unsere Function | Kennzahlen täglich in Supabase spiegeln | später | nur Summen |
+| Werbe-Rückmeldungen (Google/LinkedIn/Meta Ads Conversions) | Werbenetz lernt, wer anfragt | nein | bräuchte eigene Einwilligung „Marketing“, die wir nicht haben |
+| Clearbit und ähnliche (Firmen-Erkennung) | Firma hinter dem Besuch | **nein** | rote Linie |
+
+**H. Auswerten und Berichten**
+
+| Baustein | Was er liefert | Bewertung |
+|---|---|---|
+| Berichte per Mail (Subscriptions) | Montags die Website-Zahlen im Postfach | hoch |
+| Alarme (Alerts) | Mail, wenn z. B. Aufnahme-Abbrüche über 70 % steigen oder Besuche einbrechen | mittel |
+| Notizen im Verlauf (Annotations) | „03.12. LinkedIn-Beitrag“, „Website-Umbau“ – erklärt Ausschläge | hoch |
+| Dashboards, Notebooks, SQL-Editor | eigene Auswertungen in PostHog | mittel (für uns; der Admin bleibt die Hauptansicht) |
+| Endpoints | feste Abfragen als Schnittstelle | mittel (macht unsere Function stabiler) |
+
+**I. Datenschutz und Datenqualität**
+
+| Baustein | Was er tut | Bewertung |
+|---|---|---|
+| Umwandlung „Filter Properties“ | PLZ und Koordinaten vor dem Speichern verwerfen | hoch |
+| Umwandlung „Filter Bot Events“ | Roboter-Besuche raus | hoch |
+| Umwandlung „URL Parameter Masking“ | zweite Sicherung gegen Tokens in Adressen (erste: unser `before_send`) | mittel |
+| Interne Besuche kennzeichnen | Besuche aus dem Admin-Browser bekommen `intern`, Filter blendet sie aus | hoch |
+| Projekt: Zeitzone Europe/Berlin, Währung EUR, Woche ab Montag | Zahlen nach deutscher Zeit | hoch |
+| Freigegebene Domains (matchunt.ai, www) | Toolbar und Domain-Filter funktionieren | hoch |
+| Eigener Weg über matchunt.ai (Reverse Proxy) | Werbeblocker verschlucken weniger Daten (oft 10–30 %) | mittel – Preis/Verfügbarkeit im Gratis-Tarif prüfen*; Datenschutztext ändert sich kaum |
+| Zählen ohne Cookies (Cookieless) | Besucher ohne Einwilligung grob zählen | nur nach Anwalt (DSK Rn. 24: auch ohne Cookie einwilligungspflichtig) |
+| Aufbewahrung | Ereignisse 1 Jahr, Aufzeichnungen 30 Tage | so lassen |
+
+**J. KI-Funktionen von PostHog** – PostHog AI (Fragen in Alltagssprache), Replay Vision (KI schaut
+Aufzeichnungen an), Self-driving Inbox: **nein** für jetzt. Würde Daten an KI-Unteranbieter geben;
+entschieden war „KI aus“. Neu prüfen, wenn der Anwalt den Rest gesehen hat.
+
+**K. Nicht relevant** – Workflows/Broadcasts/Transaktions-Mails (eigener Mailversand), Support-Chat,
+Produkt-Touren (eigene Rundgänge), Web-Skripte, Umsatz-Auswertung (eigene Rechnungen), Gruppen-Analyse
+(kostenpflichtig, Plattform läuft über Supabase), MCP-Analytics, Prompts/Evaluations, ELT, Migrationen,
+Mobile Replay, Business Knowledge, Data Quality.
+
+### 17.3 Empfehlung in Stufen
+
+| Stufe | Inhalt | Aufwand | Braucht |
+|---|---|---|---|
+| **1 Einstellungen** | Zeitzone/Währung/Woche, Domains freigeben, PLZ+Koordinaten verwerfen, Roboter filtern, Ladezeit (Web Vitals) an, Kanal-Regel für `?quelle=` | ~1 Std., kein Code | Markos OK (Kontoeinstellungen) |
+| **2 Admin + Messpunkte** | `intern`-Kennung; benannte Klicks (Demo buchen, Für Headhunter, Stelle anfragen, Aufnahme beginnen); Herkunft im Admin (Variante B + Filter); Ziele je Kanal; Ladezeit je Seite; Live-Zahl | 1–2 Tage | Wireframes freigeben, Datenschutztext ergänzen (Ort, Herkunftsseite, Ladezeit) |
+| **3 Suche und LinkedIn** | Search Console + LinkedIn-Seite (+ Bing) anbinden; Admin-Reiter „Suche & LinkedIn“: Suchbegriffe → Besuche → Anfragen | 1 Tag | Zugänge durch Marko, Wireframes |
+| **4 Fragen und Berichte** | Umfrage „Was hat gefehlt?“ in der Aufnahme, „Wie erfahren?“ auf der Website; Wochenbericht per Mail; Alarme; Notizen | 1 Tag | Texte freigeben, Datenschutztext (Umfragen) |
+| **5 Später** | A/B-Tests (ab mehr Besuchern), Fehler-Erfassung (Etappe 2), Plattform (Etappe 3), eigener Weg über matchunt.ai | – | – |
+
+### 17.4 Datenschutzerklärung: was ergänzt werden muss
+
+- Schon heute nötig: ungefährer Ort (Land, Region, Stadt) aus der IP-Adresse, die danach verworfen wird;
+  Herkunftsseite und Kampagnen-Kennung.
+- Mit Stufe 1–2: Ladezeit-Messung; benannte Klicks fallen unter „Klicks“ (schon genannt).
+- Mit Stufe 4: Umfragen (freiwillig, Zweck, Speicherdauer).
+- Mit Stufe 3: keine Besucherdaten, keine Änderung nötig (Anwalt kurz bestätigen lassen).
+- Alles als Entwurf; Anwalt prüft (Fragen 12.x).
