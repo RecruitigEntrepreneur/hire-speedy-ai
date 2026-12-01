@@ -1,6 +1,7 @@
 // Mails der Demo-Buchung (30.11.2026, Marko: Fassung A „klassisch“, ohne Foto, professionell).
 //
 //   demoKunde       Bestätigung an die Firma: Termin, Teams-Knopf, Kalenderdatei im Anhang, Gruß vom Gründer
+//   demoAbsage      Absage an die Firma (Admin › „Absagen“), mit Knopf zur neuen Buchung
 //   demoGastgeber   Benachrichtigung an den Gastgeber (Marko): wer, welche Firma, welche Stelle, Link zum Admin
 //   demoTerminHtml  Beschreibung des Termins im Kalender des Gastgebers (nur er sieht ihn; die Firma steht
 //                   nicht als Teilnehmerin darin, sie bekommt die Bestätigung oben)
@@ -92,7 +93,9 @@ export function demoKunde(d: DemoDaten, l: Lang | null | undefined): MailInhalt 
   const marke = L({ de: 'eine Marke der', en: 'a brand of', sv: 'ett varumärke från', nb: 'et merke fra' });
   const imp = L({ de: 'Impressum', en: 'Legal notice', sv: 'Juridisk information', nb: 'Juridisk informasjon' });
   const ds = L({ de: 'Datenschutz', en: 'Privacy', sv: 'Integritet', nb: 'Personvern' });
-  const linkZeile = L({ de: 'Link zum Gespräch', en: 'Meeting link', sv: 'Länk till mötet', nb: 'Lenke til møtet' });
+  // Kurzer Ersatz unter dem Knopf statt der langen Teams-Adresse (30.11.2026, Marko: Variante A)
+  const geht = L({ de: 'Button funktioniert nicht?', en: 'Button not working?', sv: 'Fungerar inte knappen?', nb: 'Fungerer ikke knappen?' });
+  const oeffnen = L({ de: 'Link im Browser öffnen', en: 'Open the link in your browser', sv: 'Öppna länken i webbläsaren', nb: 'Åpne lenken i nettleseren' });
 
   const p = (t: string, extra = '') => `<p style="margin:0 0 14px 0;${extra}">${t}</p>`;
   const kasten = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINIE};border-radius:10px;margin:4px 0 20px 0;">
@@ -101,7 +104,7 @@ export function demoKunde(d: DemoDaten, l: Lang | null | undefined): MailInhalt 
     </td></tr></table>`;
   const knopfHtml = d.joinUrl
     ? `<p style="margin:0 0 6px 0;"><a href="${esc(d.joinUrl)}" style="display:inline-block;background:${BLAU};color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:999px;font-size:15px;font-weight:600;">${esc(knopf)}</a></p>
-       <p style="margin:0 0 20px 0;font-size:12px;color:${LEISE};word-break:break-all;">${esc(linkZeile)}: ${esc(d.joinUrl)}</p>`
+       <p style="margin:0 0 20px 0;font-size:12px;color:${LEISE};">${esc(geht)} <a href="${esc(d.joinUrl)}" style="color:${BLAU};">${esc(oeffnen)}</a></p>`
     : '';
 
   const html = `<!doctype html>
@@ -180,6 +183,92 @@ export function demoIcsDatei(d: DemoDaten, l: Lang | null | undefined, uid: stri
     'END:VEVENT', 'END:VCALENDAR',
   ];
   return zeilen.map(foldLine).join('\r\n') + '\r\n';
+}
+
+// ---------------------------------------------------------------------------
+// Absage an die Firma (30.11.2026, Marko: Admin › Demo-Termine › „Absagen“, Variante A)
+// ---------------------------------------------------------------------------
+
+/** Absage im Stil der Bestätigung, mit optionaler Nachricht des Gastgebers und Knopf zur Demo-Buchung. */
+export function demoAbsage(d: DemoDaten, l: Lang | null | undefined, nachricht: string | null, buchenUrl: string): MailInhalt {
+  const L = langOf(l);
+  const tag = formatBerlinDateLong(d.startIso, l);
+  const von = formatBerlinTime(d.startIso, l);
+  const kt = kurzTag(d.startIso, l);
+  const subject = L({
+    de: m`Ihre Matchunt-Demo am ${kt}, ${von} Uhr entfällt`,
+    en: m`Your Matchunt demo on ${kt}, ${von} is cancelled`,
+    sv: m`Din Matchunt-demo ${kt} kl. ${von} är inställd`,
+    nb: m`Din Matchunt-demo ${kt} kl. ${von} er avlyst`,
+  });
+  const preheader = L({
+    de: 'Wählen Sie gern eine neue Zeit, die Ihnen passt.',
+    en: 'Feel free to pick a new time that suits you.',
+    sv: 'Välj gärna en ny tid som passar dig.',
+    nb: 'Velg gjerne et nytt tidspunkt som passer deg.',
+  });
+  const anrede = L({ de: m`Guten Tag ${d.name},`, en: m`Dear ${d.name},`, sv: m`Hej ${d.name},`, nb: m`Hei ${d.name},` });
+  const leider = L({
+    de: m`leider müssen wir Ihre Demo am ${tag}, ${von} Uhr absagen. Bitte entschuldigen Sie die Umstände.`,
+    en: m`Unfortunately we have to cancel your demo on ${tag} at ${von}. We apologise for the inconvenience.`,
+    sv: m`tyvärr måste vi ställa in din demo ${tag} kl. ${von}. Vi ber om ursäkt för besväret.`,
+    nb: m`dessverre må vi avlyse demoen din ${tag} kl. ${von}. Vi beklager ulempen.`,
+  });
+  const neueZeit = L({
+    de: 'Wählen Sie gern eine neue Zeit, die Ihnen passt:',
+    en: 'Feel free to pick a new time that suits you:',
+    sv: 'Välj gärna en ny tid som passar dig:',
+    nb: 'Velg gjerne et nytt tidspunkt som passer deg:',
+  });
+  const knopf = L({ de: 'Neuen Termin wählen', en: 'Choose a new time', sv: 'Välj en ny tid', nb: 'Velg et nytt tidspunkt' });
+  const gruss = L({ de: 'Mit freundlichen Grüßen', en: 'Kind regards', sv: 'Med vänliga hälsningar', nb: 'Med vennlig hilsen' });
+  const rolle = L({ de: 'Gründer, Matchunt', en: 'Founder, Matchunt', sv: 'Grundare, Matchunt', nb: 'Gründer, Matchunt' });
+  const fragen = L({ de: 'Fragen? Antworten Sie gern auf diese E-Mail.', en: 'Questions? Simply reply to this email.', sv: 'Frågor? Svara gärna på det här mejlet.', nb: 'Spørsmål? Svar gjerne på denne e-posten.' });
+  const marke = L({ de: 'eine Marke der', en: 'a brand of', sv: 'ett varumärke från', nb: 'et merke fra' });
+  const imp = L({ de: 'Impressum', en: 'Legal notice', sv: 'Juridisk information', nb: 'Juridisk informasjon' });
+  const ds = L({ de: 'Datenschutz', en: 'Privacy', sv: 'Integritet', nb: 'Personvern' });
+  const notiz = nachricht?.trim() ? nachricht.trim() : null;
+
+  const p = (t: string) => `<p style="margin:0 0 14px 0;">${t}</p>`;
+  const html = `<!doctype html>
+<html lang="${l ?? 'de'}"><body style="margin:0;padding:0;background:#f5f5f7;">
+<span style="display:none;font-size:1px;color:#f5f5f7;">${esc(preheader)}</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f7;padding:32px 12px;">
+<tr><td align="center">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;">
+    <tr><td style="padding:28px 32px 4px 32px;font-family:${SCHRIFT};">
+      <div style="font-size:16px;font-weight:700;letter-spacing:-0.01em;color:${TINTE};">Matchunt</div>
+    </td></tr>
+    <tr><td style="padding:20px 32px 8px 32px;font-family:${SCHRIFT};font-size:15px;line-height:1.6;color:${TINTE};">
+      ${p(esc(anrede))}
+      ${p(esc(leider))}
+      ${notiz ? `<p style="margin:0 0 14px 0;padding-left:12px;border-left:3px solid ${LINIE};color:${LEISE};">${esc(notiz).replace(/\n/g, '<br>')}</p>` : ''}
+      ${p(esc(neueZeit))}
+      <p style="margin:0 0 22px 0;"><a href="${esc(buchenUrl)}" style="display:inline-block;background:${BLAU};color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:999px;font-size:15px;font-weight:600;">${esc(knopf)}</a></p>
+      <p style="margin:0;">${esc(gruss)}<br>${esc(d.gastgeber)}<br><span style="color:${LEISE};">${esc(rolle)}</span></p>
+    </td></tr>
+    <tr><td style="padding:24px 32px 28px 32px;font-family:${SCHRIFT};">
+      <div style="font-size:12px;line-height:1.7;color:${LEISE};border-top:1px solid ${LINIE};padding-top:16px;">
+        ${esc(fragen)}<br>
+        Matchunt · ${esc(marke)} Bluewater &amp; Bridge GmbH · München ·
+        <a href="${RECHT.impressum}" style="color:${LEISE};">${esc(imp)}</a> ·
+        <a href="${RECHT.datenschutz}" style="color:${LEISE};">${esc(ds)}</a>
+      </div>
+    </td></tr>
+  </table>
+</td></tr></table>
+</body></html>`;
+
+  const text = [
+    anrede, '',
+    leider, '',
+    ...(notiz ? [notiz, ''] : []),
+    `${neueZeit} ${buchenUrl}`, '',
+    gruss, d.gastgeber, rolle, '',
+    fragen,
+    `Matchunt · ${marke} Bluewater & Bridge GmbH · München · ${RECHT.impressum}`,
+  ].join('\n');
+  return { subject, html, text: text.trim() + '\n' };
 }
 
 // ---------------------------------------------------------------------------

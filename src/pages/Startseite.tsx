@@ -38,8 +38,9 @@ const TITEL: Record<string, string> = {
   nb: 'Matchunt · Den beste personen for stillingen din',
 };
 
-/** Sprungmarken der Kopfzeile („Ablauf“, „Honorar“), auch von den Unterseiten aus (/#ablauf). */
-const ANKER: Record<string, string> = { 'le:0@4': 'ablauf', 'un:4@4': 'honorar' };
+/** Sprungmarken der Kopfzeile („Ablauf“, „Honorar“), auch von den Unterseiten aus (/#ablauf). „demo“: Knopf
+ *  „Neuen Termin wählen“ in der Absage-Mail einer Demo (/w/de#demo). */
+const ANKER: Record<string, string> = { 'le:0@4': 'ablauf', 'un:4@4': 'honorar', 'neu:dt4': 'demo' };
 
 export default function Startseite() {
   const { sprache } = useParams<{ sprache?: string }>();

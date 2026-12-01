@@ -10,6 +10,11 @@
  * Aktionen (body.action):
  *   zeiten  {}                                                    → { verbunden, dauer, tage: [{ tag, zeiten: [iso] }] }
  *   buchen  { start, name, firma, email, telefon?, stelle?, website, lang? }
+ *   absagen { id, benachrichtigen, nachricht? }       nur Admin → Termin raus aus dem Kalender, auf Wunsch Mail an die Firma
+ *   abgleich {}                                       nur Admin → Demos, die im Kalender gelöscht wurden, gelten als abgesagt
+ *
+ * Löscht der Gastgeber eine Demo direkt in Outlook, ist die Zeit auf der Website wieder frei: Maßgeblich ist der
+ * Kalender; die Buchung selbst sperrt nur die ersten Minuten, bis der Termin im Kalender steht (30.11.2026).
  *
  * Öffentlich (verify_jwt = false). Alles läuft mit Service-Role; geprüft wird hier:
  * Buchung an, Kalender lesbar, Zeit noch frei, Ratenbegrenzung, Bot-Falle.
@@ -18,7 +23,8 @@ import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { clientIp, fail, json, preflight, type FailureReason } from '../_shared/http.ts';
 import { serviceClient } from '../_shared/intake-core.ts';
 import { checkLimits, LIMITS } from '../_shared/intake-limits.ts';
-import { calBusy, calCreate, hubConfig, userCalendar, type UserCalendar } from '../_shared/calendar-hub.ts';
+import { calBusy, calCreate, calDelete, calEvents, hubConfig, userCalendar, type CalProvider, type UserCalendar } from '../_shared/calendar-hub.ts';
+import { requireAdmin } from '../_shared/admin-auth.ts';
 import {
   isSlotStillFree, normalizeRules, scheduleSlots, type Interval, type InterviewHoursRules, type SlotQuery,
 } from '../_shared/interview-availability.ts';
@@ -27,11 +33,13 @@ import { berlinDateKey } from '../_shared/interview-time.ts';
 import { base64Utf8, sendInterviewMail } from '../_shared/interview-mailer.ts';
 import { getPublicAppUrl } from '../_shared/app-url.ts';
 import { normLang } from '../_shared/i18n.ts';
-import { demoGastgeber, demoIcsDatei, demoKunde, demoTerminHtml, type DemoDaten } from '../_shared/demo-mails.ts';
+import { demoAbsage, demoGastgeber, demoIcsDatei, demoKunde, demoTerminHtml, type DemoDaten } from '../_shared/demo-mails.ts';
 
 /** Startzeiten im Halbstundentakt, damit die Auswahl auf der Website übersichtlich bleibt. */
 const SCHRITT = 30;
 const TAG = 86400000;
+/** So lange sperrt eine neue Buchung ihre Zeit selbst; danach zählt nur noch der Kalender. */
+const ANLAUF = 15 * 60000;
 const FROM_EMAIL = () => Deno.env.get('INTERVIEW_FROM_EMAIL') ?? 'termine@matchunt.ai';
 /** Antworten auf die Bestätigung (verschieben, absagen, Fragen) landen hier. */
 const ANTWORT = () => Deno.env.get('DEMO_REPLY_TO') ?? 'kontakt@matchunt.ai';
@@ -61,9 +69,15 @@ async function kalender(db: SupabaseClient, host: string, fromMs: number, toMs: 
   return busy ? { cal, busy } : null;
 }
 
+/**
+ * Buchungen, die ihre Zeit selbst sperren: nur solche, deren Termin noch nicht sicher im Kalender steht (gerade
+ * gebucht oder ohne Kalendertermin). Alle anderen sperrt der Kalender; löscht der Gastgeber sie dort, wird die Zeit frei.
+ */
 async function gebucht(db: SupabaseClient, fromMs: number, toMs: number): Promise<Interval[]> {
+  const anlauf = new Date(Date.now() - ANLAUF).toISOString();
   const { data } = await db.from('demo_bookings').select('starts_at, ends_at').eq('status', 'booked')
-    .gte('ends_at', new Date(fromMs).toISOString()).lte('starts_at', new Date(toMs).toISOString());
+    .gte('ends_at', new Date(fromMs).toISOString()).lte('starts_at', new Date(toMs).toISOString())
+    .or(`calendar_event_id.is.null,created_at.gte.${anlauf}`);
   return (data ?? []).map((b: any) => ({ start: Date.parse(b.starts_at), end: Date.parse(b.ends_at) }));
 }
 
@@ -127,9 +141,18 @@ async function buchen(db: SupabaseClient, body: any, ip: string | null) {
   const vergeben = async () => { throw new Fehler('conflict', 'Diese Zeit wurde eben vergeben.', { tage: (await freieTage(db, e)) ?? [] }); };
   if (!isSlotStillFree(anfrage(e, Date.now(), k.busy, await gebucht(db, startMs - TAG, endMs + TAG)), startIso)) await vergeben();
 
-  const { data: row, error } = await db.from('demo_bookings').insert({
+  const eintragen = () => db.from('demo_bookings').insert({
     starts_at: startIso, ends_at: new Date(endMs).toISOString(), name, company: firma, email, phone: telefon, job_title: stelle, lang, host_user_id: e.host,
   }).select('id').single();
+  let { data: row, error } = await eintragen();
+  if (error?.code === '23505') {
+    // Zur selben Zeit steht noch eine alte Buchung, deren Termin im Kalender gelöscht wurde (der Kalender sagt oben
+    // „frei“): Sie gilt als abgesagt, dann neu eintragen.
+    const { data: alt } = await db.from('demo_bookings').update({ status: 'cancelled' })
+      .eq('starts_at', startIso).eq('status', 'booked').not('calendar_event_id', 'is', null)
+      .lt('created_at', new Date(Date.now() - ANLAUF).toISOString()).select('id');
+    if (alt?.length) ({ data: row, error } = await eintragen());
+  }
   if (error?.code === '23505') await vergeben();
   muss(!error && row, 'internal_error', 'Die Demo konnte nicht gebucht werden.');
 
@@ -177,6 +200,108 @@ async function buchen(db: SupabaseClient, body: any, ip: string | null) {
   return json({ ok: true, termin: { start: startIso, ende: new Date(endMs).toISOString(), join_url: ev.joinUrl, kalender: k.cal.provider } });
 }
 
+// ---------------------------------------------------------------------------
+// Admin: absagen und mit dem Kalender abgleichen
+// ---------------------------------------------------------------------------
+
+async function nurAdmin(db: SupabaseClient, req: Request) {
+  const a = await requireAdmin(req, db);
+  muss(a.ok, 'not_allowed', a.message ?? 'Keine Berechtigung.');
+}
+
+/** Website-Adresse mit der Demo-Sektion in der Sprache der Firma. */
+function buchenUrl(lang: string | null | undefined): string {
+  const slug = lang === 'en' ? 'en' : lang === 'sv' ? 'sv' : lang === 'nb' ? 'no' : 'de';
+  return `${getPublicAppUrl()}/w/${slug}#demo`;
+}
+
+const nichtMehrDa = (err: unknown) => [404, 410].includes(Number((err as { status?: number })?.status));
+
+async function absagen(db: SupabaseClient, req: Request, body: any) {
+  await nurAdmin(db, req);
+  const id = text(body.id, 60);
+  muss(id, 'invalid_request', 'Welche Demo?');
+  const { data: b } = await db.from('demo_bookings')
+    .select('id, starts_at, ends_at, status, name, company, email, phone, job_title, lang, host_user_id, calendar_provider, calendar_event_id, join_url')
+    .eq('id', id).maybeSingle();
+  muss(b, 'not_found', 'Diese Demo gibt es nicht.');
+  if (b.status !== 'booked') return json({ ok: true, kalender: true, mail: false });
+  await db.from('demo_bookings').update({ status: 'cancelled' }).eq('id', id).eq('status', 'booked');
+
+  // Termin aus dem Kalender des Gastgebers entfernen (ohne Teilnehmer, darum löschen statt absagen)
+  let kalender = true;
+  if (b.calendar_event_id && b.host_user_id) {
+    const cal = await userCalendar(db, hubConfig(), b.host_user_id, (b.calendar_provider as CalProvider | null) ?? undefined);
+    if (!cal) kalender = false;
+    else {
+      try {
+        await calDelete(cal, b.calendar_event_id);
+      } catch (err) {
+        if (!nichtMehrDa(err)) {
+          kalender = false;
+          console.error('demo-termin absagen kalender', err instanceof Error ? err.message : err);
+        }
+      }
+    }
+  }
+
+  let mail = false;
+  if (body.benachrichtigen === true) {
+    const nachricht = typeof body.nachricht === 'string' ? body.nachricht.trim().slice(0, 1000) : '';
+    const { data: prof } = await db.from('profiles').select('full_name').eq('user_id', b.host_user_id).maybeSingle();
+    const daten: DemoDaten = {
+      name: b.name, firma: b.company, email: b.email, telefon: b.phone, stelle: b.job_title, startIso: b.starts_at,
+      dauer: Math.round((Date.parse(b.ends_at) - Date.parse(b.starts_at)) / 60000), joinUrl: b.join_url,
+      gastgeber: String(prof?.full_name ?? '').trim() || 'Matchunt',
+    };
+    const lang = normLang(b.lang) ?? 'de';
+    const an = demoAbsage(daten, lang, nachricht || null, buchenUrl(lang));
+    const r = await sendInterviewMail({ fromEmail: FROM_EMAIL(), fromName: 'Matchunt', to: b.email, replyTo: ANTWORT(), subject: an.subject, html: an.html, text: an.text })
+      .catch((err) => ({ sent: false, error: err instanceof Error ? err.message : String(err) }));
+    mail = !!r.sent;
+    if (!r.sent) console.error('demo-termin mail absage', r.error);
+  }
+  return json({ ok: true, kalender, mail });
+}
+
+/** Kommende Demos, deren Termin im Kalender nicht mehr steht (dort gelöscht), als abgesagt markieren. */
+async function abgleich(db: SupabaseClient, req: Request) {
+  await nurAdmin(db, req);
+  const jetzt = Date.now();
+  const { data } = await db.from('demo_bookings').select('id, starts_at, ends_at, host_user_id, calendar_provider, calendar_event_id')
+    .eq('status', 'booked').gte('ends_at', new Date(jetzt).toISOString()).not('calendar_event_id', 'is', null)
+    .lt('created_at', new Date(jetzt - ANLAUF).toISOString()).order('starts_at').limit(100);
+  const liste = (data ?? []) as Array<{ id: string; starts_at: string; ends_at: string; host_user_id: string | null; calendar_provider: string | null; calendar_event_id: string }>;
+  let entfernt = 0;
+  const jeGastgeber = new Map<string, typeof liste>();
+  for (const b of liste) if (b.host_user_id) jeGastgeber.set(b.host_user_id, [...(jeGastgeber.get(b.host_user_id) ?? []), b]);
+  for (const [host, buchungen] of jeGastgeber) {
+    const cal = await userCalendar(db, hubConfig(), host);
+    if (!cal) continue;
+    const eigene = buchungen.filter((b) => !b.calendar_provider || b.calendar_provider === cal.provider);
+    if (!eigene.length) continue;
+    const von = Math.min(...eigene.map((b) => Date.parse(b.starts_at)));
+    const bis = Math.max(...eigene.map((b) => Date.parse(b.ends_at)));
+    // Nur wenn der Kalender sicher gelesen wurde; bei Fehlern bleibt alles, wie es ist.
+    const termine = await calEvents(cal, von - 60000, bis + 60000).catch((err) => {
+      console.error('demo-termin abgleich', err instanceof Error ? err.message : err);
+      return null;
+    });
+    if (!termine) continue;
+    // Noch da: gleiche Kennung, oder zur selben Zeit ein Termin „Matchunt-Demo …“ (falls der Kalender die Kennung
+    // geändert hat). Nur was beides nicht hat, gilt als im Kalender gelöscht.
+    const ids = new Set(termine.map((t) => t.id));
+    const demoZeiten = termine.filter((t) => t.subject.startsWith('Matchunt-Demo')).map((t) => t.startMs);
+    const steht = (b: { starts_at: string; calendar_event_id: string }) =>
+      ids.has(b.calendar_event_id) || demoZeiten.some((ms) => Math.abs(ms - Date.parse(b.starts_at)) < 60000);
+    const weg = eigene.filter((b) => !steht(b)).map((b) => b.id);
+    if (!weg.length) continue;
+    await db.from('demo_bookings').update({ status: 'cancelled' }).in('id', weg).eq('status', 'booked');
+    entfernt += weg.length;
+  }
+  return json({ ok: true, entfernt });
+}
+
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
@@ -190,6 +315,8 @@ Deno.serve(async (req) => {
     switch (String(body?.action ?? '')) {
       case 'zeiten': return await zeiten(db);
       case 'buchen': return await buchen(db, body, ip);
+      case 'absagen': return await absagen(db, req, body);
+      case 'abgleich': return await abgleich(db, req);
       default: return fail('invalid_request', 'Unbekannte Aktion.');
     }
   } catch (e) {

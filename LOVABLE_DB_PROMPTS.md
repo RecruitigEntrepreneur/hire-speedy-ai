@@ -2042,6 +2042,23 @@ jetzt als gewöhnliche Datei an; die Erinnerung lautet „Matchunt-Demo in 15 Mi
 
 ---
 
+## 72 — Demo-Termine: Liste zum Anklicken, Absagen im Admin, Absage-Mail, kurzer Teams-Link (01.12.2026)
+
+Commit siehe `git log` („Demo-Termine: Liste zum Anklicken, Absagen, Absage-Mail, kurzer Teams-Link“). Nach Nr. 71.
+Admin › Demo-Termine zeigt die Demos als ruhige Liste; ein Klick öffnet rechts alle Angaben. Dort steht „Demo absagen“: Der Termin verschwindet aus dem Kalender des Gastgebers, die Firma bekommt
+auf Wunsch eine Absage-Mail mit Knopf „Neuen Termin wählen“ (matchunt.ai/w/de#demo). Löscht der Gastgeber eine Demo
+direkt in Outlook, ist die Zeit auf der Website wieder frei und die Demo verschwindet aus dem Admin. In der
+Bestätigung steht unter „Teams beitreten“ nur noch „Button funktioniert nicht? Link im Browser öffnen“.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Edge Function `demo-termin` neu deployen (verify_jwt = false wie bisher; die Admin-Aktionen prüfen die Anmeldung selbst).
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish (Admin-Seite und Sprungmarke #demo auf der Startseite).
+> 6. Am Code nichts ändern. Am Ende melden: Function deployt, Publish durch.
+
+---
+
 ## Wichtig: wie Migrationen bei diesem Projekt überhaupt laufen
 
 Lovable führt Migrationen **nicht per Dateiscan** aus, sondern nur die, die explizit über

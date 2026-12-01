@@ -8,9 +8,9 @@ import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { decryptToken, encryptToken } from './encryption.ts';
 import type { Interval } from './interview-availability.ts';
 import {
-  cancelEvent as msCancel, createTeamsEvent, deleteEvent as msDelete, getBusy as msBusy, msConfig, userAccessToken, type MsConfig,
+  cancelEvent as msCancel, createTeamsEvent, deleteEvent as msDelete, eventsBetween as msEvents, type KalenderEintrag, getBusy as msBusy, msConfig, userAccessToken, type MsConfig,
 } from './msgraph-calendar.ts';
-import { googleBusy, googleConfig, googleCreateEvent, googleDeleteEvent, googleRefresh, GoogleError, GOOGLE_SCOPES, type GoogleConfig, type GoogleTokens } from './google-calendar.ts';
+import { googleBusy, googleConfig, googleCreateEvent, googleDeleteEvent, googleEventsBetween, googleRefresh, GoogleError, GOOGLE_SCOPES, type GoogleConfig, type GoogleTokens } from './google-calendar.ts';
 import { zoomConfig, zoomCreateMeeting, zoomDeleteMeeting, zoomRefresh, ZoomError, type ZoomConfig, type ZoomTokens } from './zoom-meetings.ts';
 
 export type CalProvider = 'microsoft' | 'google';
@@ -148,5 +148,10 @@ export const calCancel = (cal: UserCalendar, eventId: string, comment: string) =
 /** Termin ohne Eingeladene entfernen (Erstgespräch der Terminseite). */
 export const calDelete = (cal: UserCalendar, eventId: string) =>
   cal.provider === 'google' ? googleDeleteEvent(cal.token, eventId, false) : msDelete(cal.token, eventId);
+
+/** Termine, die zwischen from und to im Kalender stehen (gelöschte fehlen). */
+export type { KalenderEintrag };
+export const calEvents = (cal: UserCalendar, fromMs: number, toMs: number): Promise<KalenderEintrag[]> =>
+  cal.provider === 'google' ? googleEventsBetween(cal.token, fromMs, toMs) : msEvents(cal.token, fromMs, toMs);
 
 export { zoomCreateMeeting, zoomDeleteMeeting };
