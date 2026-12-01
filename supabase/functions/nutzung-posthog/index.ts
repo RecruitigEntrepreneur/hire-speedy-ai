@@ -178,7 +178,12 @@ serve(async (req) => {
         }
         return (await api(`/session_recordings/?${q}`)).json();
       });
-      const zeilen = ((daten as { results?: Record<string, unknown>[] }).results ?? []).map((r) => ({
+      // Nur Aufzeichnungen unserer echten Adressen (lokale Testklicks bleiben draußen, wie bei „seiten“).
+      const echt = (u: unknown) => {
+        if (!HOSTS.length) return true;
+        try { return HOSTS.includes(new URL(String(u ?? '')).host); } catch { return false; }
+      };
+      const zeilen = ((daten as { results?: Record<string, unknown>[] }).results ?? []).filter((r) => echt(r.start_url)).map((r) => ({
         id: r.id, start: r.start_time, dauer: r.recording_duration, aktiv: r.active_seconds,
         start_url: r.start_url, klicks: r.click_count, fehler: r.console_error_count,
       }));
