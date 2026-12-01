@@ -6301,6 +6301,8 @@ export type Database = {
           estimate_basis_cents: number | null
           flexibility: Json | null
           freelance: Json | null
+          herkunft: string | null
+          herkunft_von: string | null
           id: string
           identity_state: string
           intake_payload: Json | null
@@ -6318,6 +6320,7 @@ export type Database = {
           owner_user_id: string | null
           package_selected_at: string | null
           purge_after: string
+          quelle: string | null
           rejected_at: string | null
           rejected_by: string | null
           rejection_reason: string | null
@@ -6370,6 +6373,8 @@ export type Database = {
           estimate_basis_cents?: number | null
           flexibility?: Json | null
           freelance?: Json | null
+          herkunft?: string | null
+          herkunft_von?: string | null
           id?: string
           identity_state?: string
           intake_payload?: Json | null
@@ -6387,6 +6392,7 @@ export type Database = {
           owner_user_id?: string | null
           package_selected_at?: string | null
           purge_after?: string
+          quelle?: string | null
           rejected_at?: string | null
           rejected_by?: string | null
           rejection_reason?: string | null
@@ -6439,6 +6445,8 @@ export type Database = {
           estimate_basis_cents?: number | null
           flexibility?: Json | null
           freelance?: Json | null
+          herkunft?: string | null
+          herkunft_von?: string | null
           id?: string
           identity_state?: string
           intake_payload?: Json | null
@@ -6456,6 +6464,7 @@ export type Database = {
           owner_user_id?: string | null
           package_selected_at?: string | null
           purge_after?: string
+          quelle?: string | null
           rejected_at?: string | null
           rejected_by?: string | null
           rejection_reason?: string | null
@@ -15612,6 +15621,63 @@ export type Database = {
         }
         Relationships: []
       }
+      usage_active_days: {
+        Row: {
+          created_at: string
+          day: string
+          role: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          day: string
+          role?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          role?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      usage_consents: {
+        Row: {
+          aktion: string
+          created_at: string
+          einwilligung_id: string
+          fassung: number
+          id: string
+          ort: string
+          sprache: string | null
+          statistik: boolean
+          verbessern: boolean
+        }
+        Insert: {
+          aktion: string
+          created_at?: string
+          einwilligung_id: string
+          fassung: number
+          id?: string
+          ort: string
+          sprache?: string | null
+          statistik: boolean
+          verbessern: boolean
+        }
+        Update: {
+          aktion?: string
+          created_at?: string
+          einwilligung_id?: string
+          fassung?: number
+          id?: string
+          ort?: string
+          sprache?: string | null
+          statistik?: boolean
+          verbessern?: boolean
+        }
+        Relationships: []
+      }
       user_behavior_scores: {
         Row: {
           avg_response_time_hours: number | null
@@ -16995,6 +17061,31 @@ export type Database = {
           tier: string
         }[]
       }
+      admin_nutzung_einwilligungen: { Args: { p_tage?: number }; Returns: Json }
+      admin_nutzung_headhunter: {
+        Args: { p_mit_test?: boolean; p_tage?: number }
+        Returns: Json
+      }
+      admin_nutzung_kunden: {
+        Args: { p_mit_test?: boolean; p_tage?: number }
+        Returns: Json
+      }
+      admin_nutzung_suche: {
+        Args: { p_mit_test?: boolean; p_text: string }
+        Returns: Json
+      }
+      admin_nutzung_uebersicht: {
+        Args: { p_mit_test?: boolean; p_tage?: number }
+        Returns: Json
+      }
+      admin_nutzung_weg: {
+        Args: { p_mit_test?: boolean; p_rolle?: string; p_tage?: number }
+        Returns: Json
+      }
+      admin_nutzung_zeitleiste: {
+        Args: { p_art: string; p_id: string }
+        Returns: Json
+      }
       admin_partner_tiers: {
         Args: never
         Returns: {
@@ -17496,6 +17587,110 @@ export type Database = {
         }
         Returns: undefined
       }
+      nutzung_aktive_tage_erfassen: {
+        Args: { p_tag?: string }
+        Returns: number
+      }
+      nutzung_aktivitaet: {
+        Args: { p_von: string }
+        Returns: {
+          tag: string
+          user_id: string
+        }[]
+      }
+      nutzung_aufnahme_quelle: {
+        Args: { d: Database["public"]["Tables"]["intake_drafts"]["Row"] }
+        Returns: string
+      }
+      nutzung_aufnahme_schritt: {
+        Args: { d: Database["public"]["Tables"]["intake_drafts"]["Row"] }
+        Returns: string
+      }
+      nutzung_aufnahme_test: {
+        Args: { d: Database["public"]["Tables"]["intake_drafts"]["Row"] }
+        Returns: boolean
+      }
+      nutzung_einwilligung_speichern: {
+        Args: {
+          p_aktion: string
+          p_fassung: number
+          p_id: string
+          p_ort: string
+          p_sprache?: string
+          p_statistik: boolean
+          p_verbessern: boolean
+        }
+        Returns: undefined
+      }
+      nutzung_hat: { Args: { p: Json; p_key: string }; Returns: boolean }
+      nutzung_headhunter_werte: {
+        Args: { p_mit_test: boolean }
+        Returns: {
+          case_aktualisiert_at: string
+          case_angelegt_at: string
+          case_id: string
+          case_state: string
+          eingereicht_at: string
+          einreichung_at: string
+          einreichungen: number
+          einstellung_at: string
+          freigeschaltet_at: string
+          ich_suche_at: string
+          interview_at: string
+          ist_test: boolean
+          kandidat_at: string
+          name: string
+          quelle: string
+          schritt: string
+          user_id: string
+          vertrag_unterschrieben_at: string
+          zuletzt_tag: string
+        }[]
+      }
+      nutzung_hh_schritt: {
+        Args: {
+          c: Database["public"]["Tables"]["recruiter_onboarding_cases"]["Row"]
+          p_freigeschaltet: boolean
+        }
+        Returns: string
+      }
+      nutzung_ist_testtext: { Args: { p: string }; Returns: boolean }
+      nutzung_kunde_personen: { Args: { p_kunde: string }; Returns: string[] }
+      nutzung_kunde_von: { Args: { p_user: string }; Returns: string }
+      nutzung_kunden_stamm: {
+        Args: never
+        Returns: {
+          angelegt_am: string
+          ist_test: boolean
+          kunde_id: string
+          name: string
+        }[]
+      }
+      nutzung_kunden_werte: {
+        Args: { p_mit_test: boolean }
+        Returns: {
+          aeltestes_ungesehen_at: string
+          aktive_tage_30: number
+          angebot_at: string
+          angesehen_at: string
+          einstellung_at: string
+          entscheidung_at: string
+          interview_at: string
+          ist_test: boolean
+          kunde_id: string
+          name: string
+          offene_stellen: number
+          personen: number
+          reaktion_median_std: number
+          stelle_live_at: string
+          ungesehen: number
+          vertrag_at: string
+          zuletzt_tag: string
+        }[]
+      }
+      nutzung_person_test: { Args: { p_user: string }; Returns: boolean }
+      nutzung_rolle: { Args: { p_user: string }; Returns: string }
+      nutzung_tag: { Args: { p: string }; Returns: string }
       org_intake_approval_required: {
         Args: { _org_id: string }
         Returns: boolean
