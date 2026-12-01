@@ -18,6 +18,7 @@ import { BesucherHerkunft } from '@/components/admin/website/BesucherHerkunft';
 import { ChatsAdmin } from '@/components/admin/website/ChatsAdmin';
 import { SucheUndLinkedIn, WerbungAdmin } from '@/components/admin/website/SucheUndWerbung';
 import { TestsAdmin } from '@/components/admin/website/TestsAdmin';
+import { FadenUebersicht } from '@/components/admin/website/FadenUebersicht';
 
 /**
  * Website & Besucher (24.11.2026).
@@ -142,10 +143,12 @@ export default function AdminWebsite() {
           ) : (
             <>
               <TabsContent value="uebersicht" className="mt-4 grid gap-4 lg:grid-cols-2">
+                {/* Faden bis zur Besetzung (Etappe H, 01.12.2026) */}
+                <FadenUebersicht tage={tage} />
                 <Card>
                   <CardHeader>
                     <CardTitle className="text-base">Von der Anfrage zur Besetzung</CardTitle>
-                    <CardDescription>Aufnahmen der letzten {tage === 365 ? '12 Monate' : `${tage} Tage`}. Besuche kommen mit dem Statistik-Werkzeug dazu.</CardDescription>
+                    <CardDescription>Aufnahmen der letzten {tage === 365 ? '12 Monate' : `${tage} Tage`}. Besuche stehen im Reiter „Besucher“.</CardDescription>
                   </CardHeader>
                   <CardContent>
                     {[

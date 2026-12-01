@@ -14,7 +14,7 @@ import {
 } from '@/lib/nutzungSteuern';
 import { Kasten, Laden, Leer } from './teile';
 
-const REIHE: WerkzeugName[] = ['umfragen', 'chat', 'texte_sichtbar', 'konsole', 'clarity', 'ga4', 'linkedin', 'werbung', 'plattform', 'mails', 'ohne_einwilligung'];
+const REIHE: WerkzeugName[] = ['umfragen', 'chat', 'texte_sichtbar', 'konsole', 'faden', 'clarity', 'ga4', 'linkedin', 'werbung', 'plattform', 'mails', 'ohne_einwilligung'];
 
 type Verbrauch = { verbunden?: boolean; ereignisse?: number; aufzeichnungen?: number; umfragen?: number; fehler?: number; intern_geraete?: number; frei?: Record<string, number> };
 

@@ -127,6 +127,7 @@ export interface Werkzeuge {
   ohne_einwilligung?: Record<string, never>;
   texte_sichtbar?: Record<string, never>;
   konsole?: Record<string, never>;
+  faden?: Record<string, never>;
 }
 
 let werkzeugeLaden: Promise<Werkzeuge> | null = null;

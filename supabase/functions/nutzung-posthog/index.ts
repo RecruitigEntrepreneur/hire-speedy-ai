@@ -319,6 +319,26 @@ serve(async (req) => {
       return json({ verbunden: true, ergebnisse });
     }
 
+    // ---------------------------------------------------------- person_besuche
+    // Faden (Etappe H): Website-Besuche einer Kennung vor und um die Anfrage (nur mit Schalter „Faden“ gespeichert).
+    if (action === 'person_besuche') {
+      const kennung = String(body?.kennung ?? '');
+      if (!/^[A-Za-z0-9_-]{8,100}$/.test(kennung)) return fail('invalid_request', 'Ungültige Kennung.');
+      const zeilen = await hogql(`
+        SELECT $session_id, min(timestamp) AS t, any(session.$channel_type), any(session.$entry_referring_domain),
+               uniqIf(properties.$pathname, event = '$pageview'), arraySlice(groupUniqArrayIf(properties.$pathname, event = '$pageview'), 1, 6),
+               any(properties.bereich)
+          FROM events WHERE distinct_id = '${kennung}' AND timestamp >= now() - INTERVAL 365 DAY ${HOST_FILTER}
+         GROUP BY $session_id ORDER BY t ASC LIMIT 30`);
+      return json({
+        verbunden: true,
+        besuche: zeilen.map((r) => ({
+          zeit: String(r[1] ?? ''), kanal: String(r[2] ?? ''), herkunft: String(r[3] ?? ''), seiten: zahl(r[4]),
+          pfade: Array.isArray(r[5]) ? (r[5] as unknown[]).map(String) : [], bereich: String(r[6] ?? ''),
+        })),
+      });
+    }
+
     // --------------------------------------------------------------- verbrauch
     // Steuern › Verbrauch und Kosten: Nutzung dieses Monats gegen die Freimengen (ohne Abrechnungs-Schnittstelle).
     if (action === 'verbrauch') {

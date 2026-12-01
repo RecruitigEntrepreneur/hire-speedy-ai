@@ -60,6 +60,7 @@ serve(withIntakeLang(async (req) => {
     const action = body?.action === 'patch' ? 'patch'
       : body?.action === 'recheck_company' ? 'recheck_company'
       : body?.action === 'grund' ? 'grund'
+      : body?.action === 'kennung' ? 'kennung'
       : 'get';
 
     const supabase = serviceClient();
@@ -73,6 +74,17 @@ serve(withIntakeLang(async (req) => {
 
     // Ein abgeschlossener Vorgang wird nicht mehr bearbeitet.
     const locked = ['pending_admin', 'accepted', 'rejected'].includes(draft.review_state);
+
+    // ---- Faden (01.12.2026) --------------------------------------------------
+    // PostHog-Kennung der Website am Entwurf, nur wenn der Schalter „Faden“ an ist (Einwilligung prüft der Browser).
+    if (action === 'kennung') {
+      const kennung = String(body?.kennung ?? '');
+      if (/^[A-Za-z0-9_-]{8,100}$/.test(kennung) && !draft.ph_kennung) {
+        const { data: an } = await supabase.rpc('nutzung_faden_an');
+        if (an === true) await supabase.from('intake_drafts').update({ ph_kennung: kennung }).eq('id', draft.id);
+      }
+      return json({ ok: true });
+    }
 
     // ---- „Was hat gefehlt?“ (01.12.2026) -----------------------------------
     // Freiwillige Antwort beim Verlassen; erscheint im Admin beim Abbrecher. Zählt nicht als Aktivität.

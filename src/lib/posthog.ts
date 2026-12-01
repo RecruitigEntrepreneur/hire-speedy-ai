@@ -96,7 +96,7 @@ async function holen(): Promise<PostHog | null> {
 }
 
 /** Nach Zustimmung starten bzw. an die geänderte Wahl anpassen. */
-export async function startePostHog(ort: Ort, zwecke: Auswahl, optionen: { umfragen?: boolean; texteSichtbar?: boolean; konsole?: boolean } = {}) {
+export async function startePostHog(ort: Ort, zwecke: Auswahl, optionen: { umfragen?: boolean; texteSichtbar?: boolean; konsole?: boolean; faden?: boolean } = {}) {
   const posthog = await holen();
   if (!posthog) return;
   const verbessern = zwecke.verbessern;
@@ -113,7 +113,9 @@ export async function startePostHog(ort: Ort, zwecke: Auswahl, optionen: { umfra
       ui_host: 'https://eu.posthog.com',
       defaults: '2026-06-25',
       persistence: 'localStorage+cookie',
-      persistence_name: `mu_${ort}`,
+      // Faden (Schalter unter Steuern): Aufnahme nutzt die Kennung der Website, damit Besuch und Anfrage zusammengehören.
+      // Ohne Schalter bleiben Website und Aufnahme getrennt.
+      persistence_name: optionen.faden && ort === 'aufnahme' ? 'mu_website' : `mu_${ort}`,
       cross_subdomain_cookie: false,
       person_profiles: 'identified_only',
       capture_pageview: 'history_change',
@@ -222,4 +224,9 @@ export function testFassung(flag: string): string {
   if (!ph) return 'control';
   const v = ph.getFeatureFlag(flag);
   return typeof v === 'string' ? v : v === true ? 'test' : 'control';
+}
+
+/** PostHog-Kennung dieses Browsers (nur nach Einwilligung, sonst null). Für den Faden bis zur Besetzung. */
+export function phKennung(): string | null {
+  try { return ph ? String(ph.get_distinct_id()) : null; } catch { return null; }
 }

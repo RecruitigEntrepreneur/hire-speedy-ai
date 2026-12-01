@@ -96,3 +96,32 @@ export function AbbruchFrage({ draftToken, gesperrt }: { draftToken: string | nu
     </div>
   );
 }
+
+/**
+ * Faden (Etappe H): schickt die PostHog-Kennung der Website einmal an den Entwurf – nur mit Schalter „Faden“
+ * und nur, wenn PostHog läuft (also mit Einwilligung „Statistik“).
+ */
+export function FadenKennung({ draftToken }: { draftToken: string | null }) {
+  useEffect(() => {
+    if (!draftToken) return;
+    let aus = false;
+    let versuche = 0;
+    const merker = `mu_faden_${draftToken.slice(0, 12)}`;
+    try { if (localStorage.getItem(merker)) return; } catch { /* egal */ }
+    void ladeWerkzeuge().then((w) => {
+      if (!w.faden) return;
+      const takt = window.setInterval(async () => {
+        versuche += 1;
+        const { phKennung } = await import('@/lib/posthog');
+        const kennung = phKennung();
+        if (aus || versuche > 20) { window.clearInterval(takt); return; }
+        if (!kennung) return;
+        window.clearInterval(takt);
+        await supabase.functions.invoke('intake-draft', { body: { action: 'kennung', draft_token: draftToken, kennung } }).catch(() => undefined);
+        try { localStorage.setItem(merker, '1'); } catch { /* egal */ }
+      }, 1500);
+    });
+    return () => { aus = true; };
+  }, [draftToken]);
+  return null;
+}
