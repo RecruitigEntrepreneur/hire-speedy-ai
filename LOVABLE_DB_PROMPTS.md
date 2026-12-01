@@ -2180,9 +2180,10 @@ Admin › Nutzung & Verhalten › Steuern eingeschaltet werden.
 
 ---
 
-## 79 — Seitenleiste scrollbar (Admin, Kunden, Headhunter) (02.12.2026)
+## 79 — Seitenleiste im Admin scrollbar (02.12.2026)
 
-Commit siehe `git log` („Seitenleiste scrollt für sich …“). Nach Nr. 78. Die Seitenleiste war fest angeheftet und
+Commits siehe `git log` („Seitenleiste scrollt für sich …“, „Seitenleiste: Scrollen nur im Admin“). Nach Nr. 78.
+Nur im Admin; Kunden und Headhunter bleiben wie bisher. Die Seitenleiste war fest angeheftet und
 konnte nicht scrollen; im Admin waren auf kleineren Bildschirmen alle Einträge ab „Analytics“ (u. a. „Nutzung &
 Verhalten“, „Website & Besucher“, „Einstellungen“) nicht erreichbar. Eine Zeile in `src/components/layout/DashboardLayout.tsx`.
 

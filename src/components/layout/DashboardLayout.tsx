@@ -347,8 +347,8 @@ export function DashboardLayout({ children, fluid = false, activeHref }: Dashboa
       <div className="flex">
         {/* Sidebar */}
         <aside className="fixed left-0 top-16 z-30 hidden h-[calc(100vh-4rem)] w-64 border-r border-border/40 bg-card md:block">
-          {/* Scrollt für sich, wenn die Liste länger ist als das Fenster (Admin hat ~30 Einträge, 02.12.2026). */}
-          <div className="flex h-full flex-col gap-2 overflow-y-auto overscroll-contain p-4">
+          {/* Nur im Admin scrollt die Leiste für sich (~30 Einträge, 02.12.2026); Kunden und Headhunter bleiben wie bisher. */}
+          <div className={cn('flex h-full flex-col gap-2 p-4', role === 'admin' && 'overflow-y-auto overscroll-contain')}>
             <nav className="flex-1 space-y-1">
               {!role && [72, 56, 80, 64, 60, 48].map((w, i) => (
                 <div key={i} className="flex items-center gap-3 px-3 py-2" aria-hidden="true">
