@@ -838,6 +838,20 @@ organisatorisch dazugehört; nichts davon ist ausgeschlossen, die Entscheidung t
 | 32 | Längere Aufbewahrung (Aufzeichnungen 90 Tage/1 Jahr, Ereignisse > 1 Jahr) | Aufpreis |
 | 33 | Höhere Freimengen (mehr Aufzeichnungen, Umfragen) | nach Verbrauch |
 
+### 18.1 Firmenerkennung kostenlos (geprüft 01.12.2026)
+
+| Weg | Was ihr seht | Grenzen | Kosten | Aufwand | Bedingung |
+|---|---|---|---|---|---|
+| Eigenbau mit RIPE-Daten (Function prüft nach Einwilligung, wem das Netz gehört; IP wird nicht gespeichert) | Firmenname je Besuch im eigenen Admin, mit gelesenen Seiten aus PostHog | nur Firmen mit eigenem Netz (Konzerne, große Mittelständler, Hochschulen, Behörden); Telekom-/Vodafone-Anschlüsse (Homeoffice, Mittelstand) zeigen nur den Anbieter | 0 € | 3–4 T | Einwilligung, Datenschutztext, Anwalt; Abfrage geht an RIPE NCC (NL) oder an eine lokale Kopie der RIPE-Datenbank |
+| LinkedIn Website Demographics (Insight Tag) | Top-Firmen, Branchen, Jobtitel als Anteile | keine Einzelbesuche; erst ab 300 LinkedIn-Mitgliedern; nur eingeloggte LinkedIn-Nutzer | 0 € | 1 T | Einwilligung „Marketing“, US-Anbieter |
+| Leadfeeder Lite (Dealfront) | Name und Ort der letzten 100 Firmen der letzten 7 Tage; Seiten nur in den ersten 14 Tagen | 7 Tage Rückblick, 100 Firmen; Daten bleiben gespeichert | 0 €, ohne Ablauf | 0,5–1 T (Skript nach Einwilligung laden) | Einwilligung, Datenschutztext; EU-Verarbeitung (AWS Irland), AV-Vertrag inklusive |
+| Visitor (tryvisitor.com) | 25 Firmen/Monat mit Detailseite | 25 Firmen | 0 € | 0,5 T | Einwilligung, Datenschutztext |
+| HubSpot Free CRM („Prospects“) | Firmen, die die Seite besucht haben | laut Testbericht im Gratis-CRM; von HubSpot selbst nicht bestätigt* | 0 €* | 0,5–1 T | Einwilligung, US-Anbieter |
+| Testzeiträume (Snitcher, Leadinfo) | voller Umfang | 14 Tage | 0 € befristet | 0,5 T | wie oben |
+
+Probe des Eigenbaus am 01.12.: Netze von Siemens, BMW, SAP und Mercedes-Benz werden mit Firmennamen erkannt;
+ein Telekom-Privatanschluss zeigt nur „Deutsche Telekom AG“.
+
 ### Nicht verfügbar
 
 Den Namen einer einzelnen Person hinter einem anonymen Besuch gibt es für Besucher aus der EU bei keinem
