@@ -367,10 +367,20 @@ serve(async (req) => {
       const url = body?.url ? sichereAdresse(body.url) : null;
       const nurAbbrecher = Boolean(body?.nur_abbrecher);
       const tage = ganzeZahl(body?.tage, 30, 1, 90);
-      const daten = await gemerkt(`rec:${url}:${nurAbbrecher}:${tage}`, 5, async () => {
+      // Filter aus dem Admin (Land, Kanal, Gerät, Bereich): passende Sitzungen per HogQL, dann deren Aufzeichnungen.
+      const gefiltert = Boolean(body?.land || body?.kanal || body?.geraet || body?.bereich);
+      const f = filterAus(body);
+      const daten = await gemerkt(`rec:${url}:${nurAbbrecher}:${tage}:${f.schluessel}`, 5, async () => {
         const q = new URLSearchParams({ date_from: `-${tage}d`, limit: '30', order: 'start_time', order_direction: 'DESC' });
         q.set('having_predicates', JSON.stringify([{ type: 'recording', key: 'duration', value: 5, operator: 'gt' }]));
-        if (url && nurAbbrecher) {
+        if (gefiltert && !url) {
+          const ids = (await hogql(`
+            SELECT $session_id, max(timestamp) AS t FROM events
+             WHERE event = '$pageview' AND timestamp >= now() - INTERVAL ${tage} DAY ${f.sql}
+             GROUP BY $session_id ORDER BY t DESC LIMIT 50`)).map((r) => String(r[0]));
+          if (!ids.length) return { results: [] };
+          q.set('session_ids', JSON.stringify(ids));
+        } else if (url && nurAbbrecher) {
           let pfad = url;
           try { pfad = new URL(url).pathname; } catch { /* bleibt */ }
           const ids = (await hogql(`

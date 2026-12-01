@@ -93,8 +93,8 @@ export const ladeHerkunft = (tage: number, filter: Filter = {}) => aufrufen<Part
 export const ladeLive = () => aufrufen<{ gesamt?: number; je?: Record<string, number> }>({ action: 'live' });
 export const ladeHeatmap = (url: string, typ: HeatTyp, tage: number, breiteMin: number, breiteMax: number) =>
   aufrufen<Heatmap>({ action: 'heatmap', url, typ, tage, breite_min: breiteMin, breite_max: breiteMax });
-export const ladeAufzeichnungen = (tage: number, url?: string, nurAbbrecher = false) =>
-  aufrufen<{ zeilen?: AufzeichnungZeile[] }>({ action: 'aufzeichnungen', tage, url, nur_abbrecher: nurAbbrecher });
+export const ladeAufzeichnungen = (tage: number, url?: string, nurAbbrecher = false, filter: Filter = {}) =>
+  aufrufen<{ zeilen?: AufzeichnungZeile[] }>({ action: 'aufzeichnungen', tage, url, nur_abbrecher: nurAbbrecher, ...filter });
 export const ladeAufzeichnung = (id: string) => aufrufen<{ jsonl?: string }>({ action: 'abspielen', id });
 export const loescheAufzeichnung = (id: string) => aufrufen<{ geloescht?: boolean }>({ action: 'loeschen', id });
 

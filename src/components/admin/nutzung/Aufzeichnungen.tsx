@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { ladeAufzeichnungen, seitenName, sekundenText } from '@/lib/nutzungPosthog';
+import { ladeAufzeichnungen, seitenName, sekundenText, type Filter } from '@/lib/nutzungPosthog';
+import { FilterLeiste } from './FilterLeiste';
 import { Abspieler } from './Abspieler';
 import { NichtVerbunden } from './Seiten';
 import { Kasten, Laden, Leer } from './teile';
@@ -9,7 +10,8 @@ import { Kasten, Laden, Leer } from './teile';
 /** Reiter „Aufzeichnungen“: alle Aufzeichnungen von Website und Aufnahme, neueste zuerst. */
 export function AufzeichnungenReiter({ tage }: { tage: number }) {
   const [offen, setOffen] = useState<{ id: string; titel: string } | null>(null);
-  const liste = useQuery({ queryKey: ['nutzung', 'aufz', null, false, tage], queryFn: () => ladeAufzeichnungen(Math.min(tage, 90)), staleTime: 5 * 60_000 });
+  const [filter, setFilter] = useState<Filter>({});
+  const liste = useQuery({ queryKey: ['nutzung', 'aufz', null, false, tage, filter], queryFn: () => ladeAufzeichnungen(Math.min(tage, 90), undefined, false, filter), staleTime: 5 * 60_000 });
 
   if (offen) return <Abspieler id={offen.id} titel={offen.titel} onZurueck={() => setOffen(null)} />;
   if (liste.isLoading) return <Laden />;
@@ -19,6 +21,7 @@ export function AufzeichnungenReiter({ tage }: { tage: number }) {
 
   return (
     <div className="space-y-4">
+      <FilterLeiste filter={filter} setFilter={setFilter} />
       <Kasten titel="Aufzeichnungen" rechts={<span className="text-xs text-muted-foreground">nur mit Einwilligung · nach 30 Tagen gelöscht</span>}>
         {zeilen.length === 0 ? <Leer>Noch keine Aufzeichnungen.</Leer> : (
           <div className="overflow-x-auto">
