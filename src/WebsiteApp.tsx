@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/lib/auth';
 import { Einwilligung } from '@/components/einwilligung/Einwilligung';
 import { ALTE_SEITEN } from './websitePfade';
@@ -23,6 +23,15 @@ function ZurApp() {
   return null;
 }
 
+/**
+ * Alte Adresse (z. B. /press, /about): echte Weiterleitung statt Sprung innerhalb der Seite, damit Google die
+ * alte Seite (mit alten Texten) durch die neue ersetzt (01.12.2026).
+ */
+function Umleiten({ nach }: { nach: string }) {
+  useEffect(() => { window.location.replace(nach); }, [nach]);
+  return null;
+}
+
 export default function WebsiteApp() {
   return (
     <AuthProvider>
@@ -36,7 +45,7 @@ export default function WebsiteApp() {
             <Route path="/impressum" element={<Impressum />} />
             <Route path="/datenschutz" element={<Datenschutz />} />
             <Route path="/agb" element={<AGB />} />
-            {Object.entries(ALTE_SEITEN).map(([alt, neu]) => <Route key={alt} path={alt} element={<Navigate to={neu} replace />} />)}
+            {Object.entries(ALTE_SEITEN).map(([alt, neu]) => <Route key={alt} path={alt} element={<Umleiten nach={neu} />} />)}
             <Route path="*" element={<ZurApp />} />
           </Routes>
         </Suspense>
