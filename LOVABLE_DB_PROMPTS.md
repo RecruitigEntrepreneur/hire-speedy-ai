@@ -2124,3 +2124,18 @@ wenn es die Tabelle gibt. Die Liste der Aufzeichnungen zeigt nur noch Aufnahmen 
 > 5. Am Code nichts ändern. Am Ende melden: Migration angewendet (Journal-Nummer), Function deployt.
 
 ---
+
+## 76 — Nutzung & Verhalten: Abbruch je Aufnahme-Seite richtig zählen (01.12.2026)
+
+Commit siehe `git log` („Nutzung & Verhalten: Abbruch je Seite …“). Nach Nr. 75.
+Admin › Nutzung & Verhalten › Seiten zeigte bei der Aufnahme „200 % Abbruch“: Die Abbrüche kamen aus allen
+Sitzungen (auch lokale Tests), geteilt wurde durch Besucher. Jetzt werden Abbrüche und Sitzungen gleich gezählt,
+nur auf matchunt.ai; der Anteil bleibt zwischen 0 und 100 %.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Edge Function `nutzung-posthog` neu deployen (verify_jwt = true wie bisher).
+> 3. Keine Migration, keine Secrets.
+> 4. Publish (die Admin-Seite hat sich geändert).
+> 5. Am Code nichts ändern. Am Ende melden: Function deployt, Publish erledigt.
+
+---
