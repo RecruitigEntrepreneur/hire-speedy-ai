@@ -6,6 +6,7 @@ import { LanguageMenu } from '@/components/language/LanguageMenu';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { cn } from '@/lib/utils';
 import './intake-m3.css';
+import { zentraleOeffnen } from '@/lib/einwilligung';
 
 /**
  * Kunden-Aufnahme im Stil M3 (26.11.2026, Variante A): wie das Headhunter-Onboarding.
@@ -273,6 +274,8 @@ export function M3Fuss({ ownerName }: { ownerName?: string | null }) {
         <a href="/agb" className="hover:text-foreground" target="_blank" rel="noreferrer">{t('shell.terms')}</a>
         {' · '}
         <a href="/impressum" className="hover:text-foreground" target="_blank" rel="noreferrer">{t('shell.imprint')}</a>
+        {' · '}
+        <button type="button" className="hover:text-foreground" onClick={zentraleOeffnen}>{t('shell.cookies')}</button>
       </p>
     </footer>
   );

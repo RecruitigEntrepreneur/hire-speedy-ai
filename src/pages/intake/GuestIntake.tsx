@@ -25,6 +25,7 @@ import { buildIntakePayload, remoteLabel, levelLabel } from '@/lib/intakeMapping
 import { completeness as katalogCompleteness, knownFromForm } from '@/lib/briefCatalog';
 import { useGuestIntake, isFailure } from '@/hooks/useGuestIntake';
 import { RETURN_CHECKS_MS } from '@/lib/recruiterSignatureReturn';
+import { setzeAufnahmeSchritt } from '@/lib/posthog';
 import { toast } from 'sonner';
 
 /**
@@ -57,6 +58,8 @@ export default function GuestIntake() {
           askAi, parseText, parseUrl, parsePdf, enrichCompany, verbinde, holeStand, zurueckziehen, zurueckgeben } = intake;
 
   const [step, setStep] = useState<StepKey>('capture');
+  // Nutzung (01.12.2026): der Schritt ersetzt beim Senden an PostHog den Token in der Adresse – nur mit Einwilligung aktiv.
+  useEffect(() => { setzeAufnahmeSchritt(step); }, [step]);
   // Die Stelle, die der Kunde auf der Website eingetippt hat (Startseite, 27.11.2026): ?stelle=…
   const [titelVonWebsite] = useState<string | null>(() => {
     const t = new URLSearchParams(window.location.search).get('stelle')?.trim();

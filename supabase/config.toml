@@ -481,3 +481,6 @@ verify_jwt = true
 
 [functions.buchhaltung]
 verify_jwt = true
+
+[functions.nutzung-posthog]
+verify_jwt = true

@@ -8,13 +8,16 @@ import { useConsent, ConsentType } from "@/hooks/useConsent";
 import { Cookie, Settings, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
+import { aktuelle } from "@/lib/einwilligung";
 
 export function CookieConsentBanner() {
   const { hasConsented, consents, updateConsent, acceptAll, rejectAll } = useConsent();
   const { t } = useTranslation("privacy");
   const [showSettings, setShowSettings] = useState(false);
   const [isVisible, setIsVisible] = useState(!hasConsented);
-  const shown = isVisible && !hasConsented;
+  // Wer auf Website oder Aufnahme schon entschieden hat (mu_einwilligung), wird hier nicht noch einmal gefragt.
+  const schonEntschieden = typeof document !== 'undefined' && aktuelle() !== null;
+  const shown = isVisible && !hasConsented && !schonEntschieden;
   // Der Rundgang wartet, solange der Hinweis offen ist (lib/cookieBanner.ts).
   useEffect(() => {
     setCookieBannerOpen(shown);

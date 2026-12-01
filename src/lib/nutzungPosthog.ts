@@ -1,0 +1,159 @@
+import { gunzipSync, strFromU8, strToU8 } from 'fflate';
+import { supabase } from '@/integrations/supabase/client';
+
+/**
+ * Daten aus PostHog für „Nutzung & Verhalten › Seiten / Aufzeichnungen“ (01.12.2026).
+ * Alles läuft über die Function `nutzung-posthog` (nur Admins); der PostHog-Schlüssel bleibt auf dem Server.
+ * Erfasst sind nur Website und Aufnahme, nur von Besuchern mit Einwilligung, alle Texte geschwärzt.
+ */
+
+export interface SeitenZeile {
+  url: string; pfad: string; bereich: 'website' | 'aufnahme' | string;
+  besuche: number; besucher: number; wut: number; leer: number;
+  scroll_pct: number | null; aktiv_sekunden: number | null; ausgaenge: number | null;
+}
+
+export interface HeatPunkt { count: number; pointer_relative_x: number; pointer_y: number; pointer_target_fixed?: boolean }
+export interface ScrollStufe { scroll_depth_bucket: number; bucket_count: number; cumulative_count: number }
+export interface Heatmap {
+  results: (HeatPunkt | ScrollStufe)[];
+  fold?: { total_count: number; below_fold_count: number; pct_below_fold: number; median_viewport_height: number };
+}
+
+export interface AufzeichnungZeile {
+  id: string; start: string; dauer: number; aktiv: number | null; start_url: string | null; klicks: number | null; fehler: number | null;
+}
+
+export type HeatTyp = 'click' | 'rageclick' | 'mousemove' | 'scrolldepth';
+
+type Antwort<T> = T & { verbunden: boolean; fehler?: string };
+
+async function aufrufen<T>(body: Record<string, unknown>): Promise<Antwort<T>> {
+  const { data, error } = await supabase.functions.invoke('nutzung-posthog', { body });
+  if (error) {
+    // Function noch nicht ausgerollt oder PostHog-Fehler: wie „nicht verbunden“ behandeln, mit Grund.
+    const ctx = (error as { context?: Response }).context;
+    const text = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null;
+    if (text?.verbunden === true && text?.fehler) return { verbunden: true, fehler: String(text.fehler) } as Antwort<T>;
+    return { verbunden: false, fehler: 'Die Function „nutzung-posthog“ antwortet nicht (in dieser Umgebung noch nicht ausgerollt?).' } as Antwort<T>;
+  }
+  return data as Antwort<T>;
+}
+
+export const ladeStatus = () => aufrufen<Record<string, never>>({ action: 'status' });
+export const ladeSeiten = (tage: number) => aufrufen<{ zeilen?: SeitenZeile[] }>({ action: 'seiten', tage });
+export const ladeHeatmap = (url: string, typ: HeatTyp, tage: number, breiteMin: number, breiteMax: number) =>
+  aufrufen<Heatmap>({ action: 'heatmap', url, typ, tage, breite_min: breiteMin, breite_max: breiteMax });
+export const ladeAufzeichnungen = (tage: number, url?: string, nurAbbrecher = false) =>
+  aufrufen<{ zeilen?: AufzeichnungZeile[] }>({ action: 'aufzeichnungen', tage, url, nur_abbrecher: nurAbbrecher });
+export const ladeAufzeichnung = (id: string) => aufrufen<{ jsonl?: string }>({ action: 'abspielen', id });
+export const loescheAufzeichnung = (id: string) => aufrufen<{ geloescht?: boolean }>({ action: 'loeschen', id });
+
+// ---------------------------------------------------------------------------
+// Aufzeichnung entpacken
+// ---------------------------------------------------------------------------
+
+// rrweb-Ereignisse haben je Art eine andere Form; hier wird nur gelesen und weitergereicht.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface RrwebEreignis { type: number; timestamp: number; data: any; windowId?: string; cv?: string }
+
+/** posthog-js packt große Teile (cv "2024-10") als gzip in Binär-Zeichenketten. */
+function entpacken(wert: unknown): unknown {
+  if (typeof wert !== 'string') return wert;
+  try {
+    return JSON.parse(strFromU8(gunzipSync(strToU8(wert, true))));
+  } catch {
+    return wert;
+  }
+}
+
+export function ereignisEntpacken(e: RrwebEreignis): RrwebEreignis {
+  if (!e.cv) return e;
+  const kopie: RrwebEreignis = { ...e, data: e.data };
+  if (e.type === 2) kopie.data = entpacken(e.data);
+  else if (e.type === 3 && e.data && e.data.source === 0) {
+    kopie.data = { ...e.data };
+    for (const k of ['adds', 'removes', 'texts', 'attributes']) kopie.data[k] = entpacken(e.data[k]);
+  }
+  delete kopie.cv;
+  return kopie;
+}
+
+/** JSONL der Snapshots → Ereignisse je Fenster, nach Zeit sortiert. Gespielt wird das längste Fenster. */
+export function aufzeichnungLesen(jsonl: string): { ereignisse: RrwebEreignis[]; fenster: number } {
+  const jeFenster = new Map<string, RrwebEreignis[]>();
+  for (const zeile of jsonl.split('\n')) {
+    const s = zeile.trim();
+    if (!s) continue;
+    let roh: unknown;
+    try { roh = JSON.parse(s); } catch { continue; }
+    let fenster = 'standard';
+    let ereignis: unknown = roh;
+    if (Array.isArray(roh) && roh.length === 2) { fenster = String(roh[0]); ereignis = roh[1]; }
+    else if (roh && typeof roh === 'object' && 'window_id' in (roh as object)) {
+      fenster = String((roh as { window_id: string }).window_id);
+      ereignis = (roh as { data: unknown }).data;
+    }
+    const liste = Array.isArray(ereignis) ? ereignis : [ereignis];
+    for (const e of liste) {
+      if (!e || typeof e !== 'object' || typeof (e as RrwebEreignis).timestamp !== 'number') continue;
+      const bisher = jeFenster.get(fenster) ?? [];
+      bisher.push(ereignisEntpacken(e as RrwebEreignis));
+      jeFenster.set(fenster, bisher);
+    }
+  }
+  const alle = [...jeFenster.values()].sort((a, b) => b.length - a.length);
+  const ereignisse = (alle[0] ?? []).sort((a, b) => a.timestamp - b.timestamp);
+  return { ereignisse, fenster: jeFenster.size };
+}
+
+/** Seitenwechsel in einer Aufzeichnung (Meta-Ereignisse) für die Ereignisliste. */
+export function seitenwechsel(ereignisse: RrwebEreignis[]): { sekunde: number; pfad: string }[] {
+  const start = ereignisse[0]?.timestamp ?? 0;
+  const liste: { sekunde: number; pfad: string }[] = [];
+  for (const e of ereignisse) {
+    if (e.type !== 4 || !e.data?.href) continue;
+    let pfad = String(e.data.href);
+    try { pfad = new URL(pfad).pathname; } catch { /* bleibt */ }
+    if (liste[liste.length - 1]?.pfad !== pfad) liste.push({ sekunde: Math.round((e.timestamp - start) / 1000), pfad });
+  }
+  return liste;
+}
+
+/** Klicks in schneller Folge (Wutklicks) aus den Maus-Ereignissen: ≥3 Klicks binnen 1 Sekunde. */
+export function wutklicks(ereignisse: RrwebEreignis[]): number[] {
+  const start = ereignisse[0]?.timestamp ?? 0;
+  const klicks = ereignisse.filter((e) => e.type === 3 && e.data?.source === 2 && e.data?.type === 2).map((e) => e.timestamp);
+  const treffer: number[] = [];
+  for (let i = 2; i < klicks.length; i++) {
+    if (klicks[i] - klicks[i - 2] <= 1000 && (treffer.length === 0 || klicks[i] - start - treffer[treffer.length - 1] * 1000 > 3000)) {
+      treffer.push(Math.round((klicks[i] - start) / 1000));
+    }
+  }
+  return treffer;
+}
+
+/** Lesbarer Name einer Seite: Website-Pfad oder Aufnahme-Schritt. */
+const SCHRITTE: Record<string, string> = { start: 'Start (E-Mail)', stelle: 'Stelle', kontakt: 'Kontakt', paket: 'Paket', anfragen: 'Anfragen', rueckfrage: 'Rückfrage' };
+const WEBSITE: Record<string, string> = { '/': 'Startseite', '/headhunter': 'Für Headhunter', '/karriere': 'Karriere', '/impressum': 'Impressum', '/datenschutz': 'Datenschutz', '/agb': 'AGB' };
+
+export function seitenName(pfad: string): string {
+  const a = /^\/aufnahme\/([a-z-]+)/.exec(pfad);
+  if (a) return SCHRITTE[a[1]] ?? a[1];
+  const w = /^\/w\/([a-z-]+)$/.exec(pfad);
+  if (w) return `Startseite (${w[1]})`;
+  return WEBSITE[pfad] ?? pfad;
+}
+
+/** Aufnahme-Schritt aus „Wo abgebrochen wird“ → Adresse der Seite in PostHog. */
+export function aufnahmeAdresse(schritt: string, herkunft = window.location.origin): string {
+  const pfad = schritt === 'code' ? 'start' : schritt;
+  return `${herkunft}/aufnahme/${pfad}`;
+}
+
+export const sekundenText = (s: number | null | undefined) => {
+  if (s == null || !Number.isFinite(s)) return '–';
+  const m = Math.floor(s / 60);
+  const r = Math.round(s % 60);
+  return `${m}:${String(r).padStart(2, '0')}`;
+};

@@ -154,9 +154,8 @@ export const SEITEN = ${JSON.stringify(APP_SEITEN, null, 2)};
 
 /** Kontakt im Fuß – dieselben Angaben wie im Impressum. */
 ${kontakt}`);
-schreibe('website/einwilligung.ts', `// „Cookie-Einstellungen“ im Fuß öffnet den Cookie-Hinweis der App (die Website hat keinen eigenen).
-import { setCookieBannerOpen } from '@/lib/cookieBanner';
-export const zentraleOeffnen = () => setCookieBannerOpen(true);
+schreibe('website/einwilligung.ts', `// „Cookie-Einstellungen“ im Fuß öffnet die Einstellungen der Einwilligung (src/lib/einwilligung.ts, seit 01.12.2026).
+export { zentraleOeffnen } from '@/lib/einwilligung';
 `);
 
 // ---- 4. Schriften: Dateien aus dem Labor-Build, nur Latein + Latein erweitert -------------

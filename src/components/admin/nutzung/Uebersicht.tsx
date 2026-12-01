@@ -2,6 +2,7 @@ import { useNutzungUebersicht } from '@/hooks/useNutzung';
 import {
   AKTIVIERUNG_HEADHUNTER, AKTIVIERUNG_KUNDEN, abbruchName, dauerText,
 } from '@/lib/nutzung';
+import { aufnahmeAdresse } from '@/lib/nutzungPosthog';
 import { Fehler, Kasten, Kennzahl, Laden, Leer, Zeile } from './teile';
 import type { Springe } from './typen';
 
@@ -41,10 +42,13 @@ export function Uebersicht({ tage, mitTest, springe }: { tage: number; mitTest: 
       <div className="grid gap-4 md:grid-cols-2">
         <Kasten titel="Wo abgebrochen wird" rechts={<span className="text-xs text-muted-foreground">letzte {tage} Tage</span>}>
           {data.abbrueche.length === 0 ? <Leer>Keine Abbrüche.</Leer> : data.abbrueche.slice(0, 5).map((ab) => (
-            <Zeile key={`${ab.bereich}-${ab.schritt}`} links={abbruchName(ab)} rechts={`${ab.anzahl}×`}
-              onClick={() => springe(ab.bereich === 'aufnahme' ? 'kunden' : 'headhunter')} />
+            <Zeile key={`${ab.bereich}-${ab.schritt}`} links={abbruchName(ab)}
+              rechts={ab.bereich === 'aufnahme' ? <>{ab.anzahl}× · <span className="underline underline-offset-2">Ansehen</span></> : `${ab.anzahl}×`}
+              onClick={() => (ab.bereich === 'aufnahme'
+                ? springe('seiten', { seite: aufnahmeAdresse(ab.schritt) })
+                : springe('headhunter'))} />
           ))}
-          <p className="mt-2 px-1 text-[11px] text-muted-foreground">„Ansehen“ als Aufzeichnung kommt mit Etappe 4, mit Einwilligung.</p>
+          <p className="mt-2 px-1 text-[11px] text-muted-foreground">„Ansehen“ öffnet Heatmap und Aufzeichnungen dieses Schritts (nur Besucher mit Einwilligung).</p>
         </Kasten>
         <Kasten titel="Braucht Aufmerksamkeit">
           {a.kunden_ohne_antwort.slice(0, 3).map((x) => (

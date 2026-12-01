@@ -29,6 +29,7 @@ const nb: Messages<typeof de> = {
     privacy: 'Personvern',
     terms: 'Vilkår',
     imprint: 'Selskapsinformasjon',
+    cookies: 'Cookie-innstillinger',
     notSaved: 'Ikke lagret',
     saving: 'Lagrer',
     saved: 'Lagret',

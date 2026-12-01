@@ -28,6 +28,7 @@ const en: Messages<typeof de> = {
     privacy: 'Privacy',
     terms: 'Terms',
     imprint: 'Legal notice',
+    cookies: 'Cookie settings',
     notSaved: 'Not saved',
     saving: 'Saving',
     saved: 'Saved',

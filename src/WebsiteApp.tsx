@@ -1,13 +1,13 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/lib/auth';
-import { CookieConsentBanner } from '@/components/gdpr/CookieConsentBanner';
+import { Einwilligung } from '@/components/einwilligung/Einwilligung';
 import { ALTE_SEITEN } from './websitePfade';
 
 /**
  * Die öffentliche Website als eigenes, leichtes Bündel (27.11.2026). Vorher lud die Startseite die ganze App
  * (alle ~90 Seiten, rund 4 MB) und alle Sprachpakete, bevor sie etwas zeigte. Hier nur: die Website-Seiten,
- * der Cookie-Hinweis (braucht die Anmeldung für die gespeicherte Einwilligung) und die alten Umleitungen.
+ * die Einwilligung (seit 01.12.2026 eigene, ohne App-Anmeldung) und die alten Umleitungen.
  * Alle Wege in die App (/start, /auth, /recruiter/…) sind gewöhnliche Links und laden die App neu.
  */
 const Startseite = lazy(() => import('./pages/Startseite'));
@@ -40,7 +40,8 @@ export default function WebsiteApp() {
             <Route path="*" element={<ZurApp />} />
           </Routes>
         </Suspense>
-        <CookieConsentBanner />
+        {/* Einwilligung aus dem Labor (24.11. gewählt): erste Frage + Einstellungen, eine Wahl für Website und Aufnahme */}
+        <Einwilligung ort="website" ersteFrage />
       </BrowserRouter>
     </AuthProvider>
   );

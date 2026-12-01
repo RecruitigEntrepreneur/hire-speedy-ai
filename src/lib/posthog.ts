@@ -1,0 +1,158 @@
+import type { Auswahl, Ort } from '@/lib/einwilligung';
+
+/**
+ * PostHog (EU, Frankfurt) für Website und Aufnahme – nur nach Einwilligung (01.12.2026).
+ *
+ * - Das Paket wird erst nach der Zustimmung geladen (dynamischer Import). `full/no-external` enthält
+ *   Aufzeichnung und Heatmaps selbst und lädt nie fremde Skripte nach.
+ * - „Statistik“: Seitenaufrufe, Klicks, Scrolltiefe. „Seite verbessern“: zusätzlich Heatmaps, Klicks ins
+ *   Leere und Aufzeichnungen. Texte, Eingaben und Attribute sind immer geschwärzt; Netzwerk wird nie mitgeschnitten.
+ * - Zugangs-Tokens verlassen nie den Browser: jede Adresse wird vor dem Senden umgeschrieben
+ *   (/start/<token> → /aufnahme/<schritt>), auch in Aufzeichnungen und Heatmap-Daten.
+ * - Website und Aufnahme haben getrennte Kennungen (persistence_name): ein Website-Besuch wird nie mit der
+ *   späteren Aufnahme verbunden (rote Linie: keine Erkennung einzelner Personen auf der Website).
+ * - Kein identify: niemand wird mit Namen oder E-Mail verknüpft.
+ * - Ohne Projekt-Schlüssel (VITE_POSTHOG_KEY) passiert gar nichts.
+ */
+
+type PostHog = typeof import('posthog-js/full/no-external').default;
+
+const SCHLUESSEL = (import.meta.env.VITE_POSTHOG_KEY as string | undefined) ?? '';
+const ERLAUBTE_PARAMETER = /^(quelle|lang|utm_[a-z]+)$/i;
+
+let ph: PostHog | null = null;
+let laden: Promise<PostHog | null> | null = null;
+let aktuellerOrt: Ort | null = null;
+let aufnahmeSchritt = 'start';
+
+/** Schreibt eine Adresse so um, dass kein Zugangs-Token und keine fremden Parameter mitgehen. */
+export function adresseOhneToken(roh: string, schritt = aufnahmeSchritt): string {
+  if (!roh) return roh;
+  let url: URL;
+  try {
+    url = new URL(roh, typeof window !== 'undefined' ? window.location.origin : 'https://matchunt.ai');
+  } catch {
+    return roh.replace(/\/(start|aufnahme)\/[^/?#\s]+/g, '/aufnahme/[token]');
+  }
+  let pfad = url.pathname;
+  if (/^\/start\/[^/]+/.test(pfad) || (/^\/aufnahme\/[^/]+/.test(pfad) && !/^\/aufnahme\/(unterschrift-fertig|rueckfrage)\b/.test(pfad))) {
+    pfad = `/aufnahme/${schritt}`;
+  } else if (/^\/aufnahme\/rueckfrage\//.test(pfad)) {
+    pfad = '/aufnahme/rueckfrage';
+  } else {
+    pfad = pfad.replace(/^\/(t|unterschrift|angebot|vertrag|offer\/view|reference|invite|interview\/[a-z]+)\/[^/]+.*/, '/$1/[token]');
+  }
+  const behalten = new URLSearchParams();
+  url.searchParams.forEach((wert, name) => { if (ERLAUBTE_PARAMETER.test(name)) behalten.set(name, wert.slice(0, 80)); });
+  const abfrage = behalten.toString();
+  return `${url.origin}${pfad}${abfrage ? `?${abfrage}` : ''}`;
+}
+
+const ADRESS_FELD = /(url|pathname|referrer|href)$/i;
+
+/** Alle Adressen in einem Ereignis umschreiben, auch in $set/$set_once und in Heatmap-Daten. */
+function saeubern<T extends { event?: string; properties?: Record<string, unknown>; $set?: Record<string, unknown>; $set_once?: Record<string, unknown> } | null>(e: T): T {
+  if (!e) return e;
+  const felder = (obj?: Record<string, unknown>) => {
+    if (!obj) return;
+    for (const [k, v] of Object.entries(obj)) {
+      if (typeof v === 'string' && ADRESS_FELD.test(k)) {
+        obj[k] = k.endsWith('pathname') ? new URL(adresseOhneToken(v)).pathname : adresseOhneToken(v);
+      }
+    }
+  };
+  felder(e.properties);
+  felder(e.$set);
+  felder(e.$set_once);
+  const p = e.properties;
+  if (p) {
+    for (const k of ['$set', '$set_once'] as const) felder(p[k] as Record<string, unknown> | undefined);
+    const heat = p.$heatmap_data as Record<string, unknown[]> | undefined;
+    if (heat && typeof heat === 'object') {
+      const neu: Record<string, unknown[]> = {};
+      for (const [adresse, punkte] of Object.entries(heat)) {
+        const ziel = adresseOhneToken(adresse);
+        neu[ziel] = [...(neu[ziel] ?? []), ...(Array.isArray(punkte) ? punkte : [])];
+      }
+      p.$heatmap_data = neu;
+    }
+    if (typeof p.$elements_chain === 'string') {
+      p.$elements_chain = p.$elements_chain.replace(/attr__href="[^"]*"/g, (m) => `attr__href="${adresseOhneToken(m.slice(12, -1))}"`);
+    }
+  }
+  return e;
+}
+
+async function holen(): Promise<PostHog | null> {
+  if (!SCHLUESSEL || typeof window === 'undefined') return null;
+  laden ??= import('posthog-js/full/no-external').then((m) => m.default).catch(() => null);
+  return laden;
+}
+
+/** Nach Zustimmung starten bzw. an die geänderte Wahl anpassen. */
+export async function startePostHog(ort: Ort, zwecke: Auswahl) {
+  const posthog = await holen();
+  if (!posthog) return;
+  const verbessern = zwecke.verbessern;
+  if (!ph) {
+    aktuellerOrt = ort;
+    posthog.init(SCHLUESSEL, {
+      api_host: 'https://eu.i.posthog.com',
+      ui_host: 'https://eu.posthog.com',
+      defaults: '2026-06-25',
+      persistence: 'localStorage+cookie',
+      persistence_name: `mu_${ort}`,
+      cross_subdomain_cookie: false,
+      person_profiles: 'identified_only',
+      capture_pageview: 'history_change',
+      capture_pageleave: true,
+      autocapture: true,
+      mask_all_text: true,
+      mask_all_element_attributes: true,
+      capture_heatmaps: verbessern,
+      capture_dead_clicks: verbessern,
+      capture_performance: false,
+      disable_session_recording: !verbessern,
+      disable_surveys: true,
+      disable_product_tours: true,
+      disable_conversations: true,
+      advanced_disable_toolbar_metrics: true,
+      session_recording: {
+        maskAllInputs: true,
+        maskTextSelector: '*',
+        recordHeaders: false,
+        recordBody: false,
+        // Nie null zurückgeben, sonst fehlt der Seitenwechsel in der Aufzeichnung.
+        maskCapturedNetworkRequestFn: (anfrage) => ({ ...anfrage, name: adresseOhneToken(anfrage.name) }),
+      },
+      before_send: (e) => saeubern(e),
+      loaded: (instanz) => { instanz.register({ bereich: ort }); },
+    } as Parameters<PostHog['init']>[1]);
+    ph = posthog;
+    return;
+  }
+  ph.opt_in_capturing();
+  ph.set_config({ capture_heatmaps: verbessern, capture_dead_clicks: verbessern });
+  if (verbessern) ph.startSessionRecording(); else ph.stopSessionRecording();
+}
+
+/** Widerruf oder keine Zustimmung: nichts mehr senden, Kennung vergessen. */
+export function stoppePostHog() {
+  if (!ph) return;
+  ph.stopSessionRecording();
+  ph.opt_out_capturing();
+  ph.reset();
+}
+
+/**
+ * Die Aufnahme hat für alle Schritte dieselbe Adresse. Damit jeder Schritt eine eigene Seite (und Heatmap)
+ * bekommt, meldet die Aufnahme ihren Schritt; er ersetzt beim Senden den Token in der Adresse.
+ */
+const SCHRITT_PFAD: Record<string, string> = { verify: 'start', capture: 'stelle', contact: 'kontakt', packages: 'paket', summary: 'anfragen' };
+
+export function setzeAufnahmeSchritt(schluessel: string) {
+  const schritt = SCHRITT_PFAD[schluessel] ?? schluessel;
+  if (schritt === aufnahmeSchritt) return;
+  aufnahmeSchritt = schritt;
+  if (ph && aktuellerOrt === 'aufnahme') ph.capture('$pageview');
+}

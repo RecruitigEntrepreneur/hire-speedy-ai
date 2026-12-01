@@ -29,6 +29,7 @@ const sv: Messages<typeof de> = {
     privacy: 'Integritetspolicy',
     terms: 'Allmänna villkor',
     imprint: 'Företagsuppgifter',
+    cookies: 'Cookie-inställningar',
     notSaved: 'Inte sparat',
     saving: 'Sparar',
     saved: 'Sparat',

@@ -529,3 +529,57 @@ Lokal ist die Seitenleiste leer, weil das lokale Admin-Testkonto zwei Rollen hat
   - `drizzle/migrations/meta/_journal.json` gegen die beiden Dateien abgleichen.
   - Live einmal `/admin/nutzung` öffnen.
   - Testen, ob `auth.sessions` lesbar ist. Sonst zählt „zuletzt da“ nur Anmeldungen und Handlungen, die Seite funktioniert trotzdem.
+
+---
+
+## 16. Heatmap vorgezogen: Website und Aufnahme (01.12.2026, lokal gebaut, nicht gepusht)
+
+**Entschieden:**
+- Marko zieht die Heatmap vor, zuerst für Website und Aufnahme.
+- Die Aufnahme fragt nicht (Variante C). Es gilt die Wahl von der Website, beide nutzen ein Cookie. Geändert wird über „Cookie-Einstellungen“ im Fuß der Aufnahme.
+
+**Gebaut:**
+- **Einwilligung** (`src/lib/einwilligung.ts`, `einwilligungTexte.ts`, `components/einwilligung/Einwilligung.tsx`):
+  - Design aus dem Labor (24.11.), Text angepasst: nur PostHog Frankfurt, keine Werbung, gilt für Website und Aufnahme.
+  - Zwecke: Statistik und Seite verbessern. Texte in de, en, sv und nb; sv und nb sind nicht gegengelesen.
+  - Cookie `mu_einwilligung`, Fassung 1.
+  - Nachweis ohne Name und IP in `usage_consents`, Migration `20261201090000_nutzung_einwilligung.sql`.
+  - Der alte App-Hinweis fragt nicht noch einmal, wenn schon entschieden wurde.
+  - Der Fuß-Link der Website zeigt auf die neuen Einstellungen. Das Kopier-Skript ist angepasst.
+- **PostHog** (`src/lib/posthog.ts`):
+  - Wird erst nach Zustimmung geladen, als `posthog-js/full/no-external`, also ohne fremde Skripte.
+  - Texte, Eingaben und Attribute sind geschwärzt. Netzwerk und Performance werden nicht erfasst.
+  - Adressen ohne Token: `/start/<token>` wird zu `/aufnahme/<schritt>`.
+  - Website und Aufnahme haben getrennte Kennungen. Es gibt kein `identify`.
+  - Ohne `VITE_POSTHOG_KEY` passiert nichts.
+- **Function `nutzung-posthog`**, nur Admin: status, seiten, heatmap, aufzeichnungen, abspielen, loeschen. Mit kleinem Zwischenspeicher, weil der Gratis-Tarif für Aufzeichnungen nur 12 Abrufe je Minute erlaubt.
+- **Admin, Nutzung & Verhalten:**
+  - Reiter „Seiten“: Liste und Einzelseite nach Weg 3, also Heatmap mit Klicks, Bewegung, Wutklicks und Scrollen, Umschalter Rechner/Handy, daneben die Aufzeichnungen der Abbrecher.
+  - Reiter „Aufzeichnungen“ mit eigenem Abspieler (`posthog-js/rrweb`, Entpacken mit `fflate`) und Löschen-Knopf.
+  - Übersicht: „Wo abgebrochen wird → Ansehen“ springt auf den Aufnahme-Schritt.
+- **Website & Besucher › Einwilligungen:** Zustimmung je Zweck, Ort und Sprache, Fassung.
+- **Pakete:** `posthog-js` 1.456.2 und `fflate` stehen in package.json und package-lock.json. Lokal liegen sie in einem eigenen Ordner, das gemeinsame node_modules ist unverändert.
+
+**Geprüft (lokal):**
+- tsc
+- 25 Vitest-Tests, darunter das Umschreiben der Tokens und das Entpacken der Aufzeichnungen
+- Deno-Check der Function
+- check-migrations
+- Preview: erste Frage, Einstellungen, Nachweis in der Datenbank, Fuß-Link, Aufnahme ohne Frage, Einstellungen in der Aufnahme mit der Website-Wahl, Admin-Reiter ohne PostHog („nicht verbunden“), Auswertung der Einwilligungen
+
+**Nicht geprüft (braucht echte PostHog-Daten):** Heatmap-Punkte und Hintergrund, Abspielen, Seitenzahlen, Abbrecher-Liste. Die PostHog-Schnittstellen sind nach Doku und Quellcode gebaut (Stand 30.11.2026).
+
+**Was Marko tun muss:**
+1. Konto auf eu.posthog.com (Region EU), Projekt „Matchunt“. Die KI-Funktionen in den Organisations-Einstellungen ausschalten, ebenso „AI training“.
+2. AV-Vertrag über posthog.com/dpa anfordern.
+3. Für Heatmaps aller Seiten den Tarif „nach Verbrauch“ mit Ausgabengrenze wählen. Im Gratis-Tarif gibt es Heatmaps nur für 3 Seiten.
+4. Aufbewahrung der Aufzeichnungen in PostHog auf 30 Tage stellen.
+5. Den Projekt-Schlüssel `phc_…` geben. Er kommt als `VITE_POSTHOG_KEY` in die `.env`, er ist öffentlich.
+6. Den persönlichen Schlüssel eines eigenen Dienst-Nutzers in PostHog anlegen, mit den Rechten query:read, heatmap:read, session_recording:read und session_recording:write. Ihn selbst als Supabase-Secret `POSTHOG_PERSONAL_API_KEY` eintragen, dazu `POSTHOG_PROJECT_ID`.
+
+**Übergabe an Lovable (zusammen mit Abschnitt 15, ein Auftrag):**
+- Migrationen 20261124120000 → 20261130180000 → 20261201090000
+- Functions `intake-draft`, `intake-start`, `intake-verify-email`, `intake-submit`, neu `nutzung-posthog` (verify_jwt = true)
+- Pakete installieren, dann Publish
+
+**Datenschutzerklärung:** Abschnitt zu PostHog (Zweck, Frankfurt, Fristen, Widerruf) vor dem Livegang ergänzen. Das ist Anwaltsthema, siehe Abschnitt 12.

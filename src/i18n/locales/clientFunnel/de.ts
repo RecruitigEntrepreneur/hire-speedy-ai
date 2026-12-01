@@ -27,6 +27,7 @@ const de = {
     privacy: 'Datenschutz',
     terms: 'AGB',
     imprint: 'Impressum',
+    cookies: 'Cookie-Einstellungen',
     notSaved: 'Nicht gespeichert',
     saving: 'Speichert',
     saved: 'Gespeichert',

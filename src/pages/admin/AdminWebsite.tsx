@@ -13,6 +13,7 @@ import { Loader2, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useKampagnenLinks, useWebsiteDaten, type WebsiteZeile } from '@/hooks/useHerkunft';
 import { HERKUNFT_WERTE, HERKUNFT_NAME, herkunftText, type LinkKurz } from '@/lib/herkunft';
+import { EinwilligungenAuswertung } from '@/components/admin/website/EinwilligungenAuswertung';
 
 /**
  * Website & Besucher (24.11.2026).
@@ -262,9 +263,8 @@ export default function AdminWebsite() {
                 </p>
               </TabsContent>
 
-              <TabsContent value="einwilligungen" className="mt-4 grid gap-4 lg:grid-cols-2">
-                <Spaeter titel="Zustimmung je Zweck" text="Anteil Ja für Statistik, Seite verbessern, Werbung und Firmen-Erkennung. Kommt, sobald die Website mit den Cookie-Einstellungen live ist." />
-                <Spaeter titel="Nachweis und Fassung" text="Suche nach Einwilligungs-ID, Texte und Dienste mit Fassungsnummer. Im Website-Labor wird jeder Nachweis schon mitgeschrieben." />
+              <TabsContent value="einwilligungen" className="mt-4">
+                <EinwilligungenAuswertung tage={tage} />
               </TabsContent>
 
               <TabsContent value="sprachen" className="mt-4 grid gap-4 lg:grid-cols-2">

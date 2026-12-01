@@ -10,6 +10,8 @@ import { WegReiter } from '@/components/admin/nutzung/Weg';
 import { KundenReiter } from '@/components/admin/nutzung/Kunden';
 import { HeadhunterReiter } from '@/components/admin/nutzung/Headhunter';
 import { PersonenReiter } from '@/components/admin/nutzung/Personen';
+import { SeitenReiter } from '@/components/admin/nutzung/Seiten';
+import { AufzeichnungenReiter } from '@/components/admin/nutzung/Aufzeichnungen';
 import { Spaeter } from '@/components/admin/nutzung/teile';
 import type { Reiter, Springe } from '@/components/admin/nutzung/typen';
 
@@ -17,8 +19,8 @@ import type { Reiter, Springe } from '@/components/admin/nutzung/typen';
  * Nutzung & Verhalten (Etappe 1, 30.11.2026, Variante A + 2).
  *
  * Wie Kunden und Headhunter die Plattform nutzen, nur aus Daten, die der Server ohnehin hat.
- * Seiten mit Heatmap, Aufzeichnungen und Steuern kommen mit den Etappen 3 bis 5 (mit Einwilligung)
- * und stehen bis dahin als „später“ da. Konzept: NUTZUNG_VERHALTEN_KONZEPT.md.
+ * Seiten mit Heatmap und Aufzeichnungen (01.12.2026, vorgezogen): nur Website und Aufnahme, nur mit Einwilligung,
+ * Daten aus PostHog EU über die Function nutzung-posthog. Steuern kommt mit Etappe 5. Konzept: NUTZUNG_VERHALTEN_KONZEPT.md.
  *
  * Reiter, Zeitraum, Test-Schalter und Auswahl stehen in der Adresse, damit Links aus den Akten
  * direkt an die richtige Stelle führen (?reiter=personen&kunde=…).
@@ -30,9 +32,9 @@ const REITER: { key: Reiter; name: string; spaeter?: boolean }[] = [
   { key: 'weg', name: 'Weg' },
   { key: 'kunden', name: 'Kunden' },
   { key: 'headhunter', name: 'Headhunter' },
-  { key: 'seiten', name: 'Seiten', spaeter: true },
+  { key: 'seiten', name: 'Seiten' },
   { key: 'personen', name: 'Personen' },
-  { key: 'aufzeichnungen', name: 'Aufzeichnungen', spaeter: true },
+  { key: 'aufzeichnungen', name: 'Aufzeichnungen' },
   { key: 'steuern', name: 'Steuern', spaeter: true },
 ];
 
@@ -57,7 +59,7 @@ export default function AdminNutzung() {
   }, [setParams]);
 
   const springe: Springe = useCallback((ziel, extra) => {
-    setze({ reiter: ziel, kunde: null, headhunter: null, ...(extra ?? {}) });
+    setze({ reiter: ziel, kunde: null, headhunter: null, seite: null, ...(extra ?? {}) });
     window.scrollTo({ top: 0 });
   }, [setze]);
 
@@ -115,15 +117,11 @@ export default function AdminNutzung() {
                 waehle={(art, id) => setze({ kunde: art === 'kunde' ? id : null, headhunter: art === 'headhunter' ? id : null })} />
             )}
           </TabsContent>
-          <TabsContent value="seiten" className="mt-4 grid gap-4 md:grid-cols-2">
-            <Spaeter titel="Seiten mit Heatmap"
-              text="Eine Seite mit Zahlen, Heatmap (Klicks, Bewegung, Klicks ins Leere) und den Aufzeichnungen der Abbrecher nebeneinander. Kommt mit Etappe 4, nur von Personen mit Einwilligung, alle Texte geschwärzt." />
-            <Spaeter titel="Aktive Zeit und gelesene Bereiche"
-              text="Wie lange auf welcher Seite gearbeitet wird und bis wohin gelesen wird. Kommt mit Etappe 3, nur mit Einwilligung." />
+          <TabsContent value="seiten" className="mt-4">
+            {reiter === 'seiten' && <SeitenReiter tage={tage} seite={params.get('seite')} waehle={(url) => setze({ seite: url })} />}
           </TabsContent>
           <TabsContent value="aufzeichnungen" className="mt-4">
-            <Spaeter titel="Aufzeichnungen"
-              text="Suche über alle Aufzeichnungen, Abspielen im Admin. Kommt mit Etappe 4 (PostHog EU, Frankfurt), nur mit Einwilligung. Kandidaten-, Vertrags-, Rechnungs- und Bankbereiche werden nie aufgezeichnet." />
+            {reiter === 'aufzeichnungen' && <AufzeichnungenReiter tage={tage} />}
           </TabsContent>
           <TabsContent value="steuern" className="mt-4">
             <Spaeter titel="Steuern"
