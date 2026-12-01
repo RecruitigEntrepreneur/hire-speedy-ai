@@ -2109,3 +2109,18 @@ gilt auch für die Aufnahme; erst danach lädt PostHog (EU, Frankfurt), alles ge
 > 6. Am Code nichts ändern. Am Ende melden: Migrationen angewendet (Journal-Nummern), Functions deployt, Secret gesetzt, Publish durch.
 
 ---
+
+## 75 — Nutzung & Verhalten: Korrektur Reiter „Headhunter“ (Akademie optional), Aufzeichnungen nur von matchunt.ai (01.12.2026)
+
+Commit siehe `git log` („Nutzung & Verhalten: Akademie-Tabelle optional …“). Nach Nr. 74.
+Live brach Admin › Nutzung & Verhalten › Headhunter (und die Zeitleiste eines Headhunters) ab, weil die
+Akademie-Tabellen live noch nicht angelegt sind. Die Kurse kommen jetzt über eine Hilfsfunktion, die nur liest,
+wenn es die Tabelle gibt. Die Liste der Aufzeichnungen zeigt nur noch Aufnahmen von matchunt.ai.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese Migration ausführen: `20261201130000_nutzung_akademie_optional.sql`.
+> 3. Edge Function `nutzung-posthog` neu deployen (verify_jwt = true wie bisher).
+> 4. Keine Secrets anlegen oder ändern. Publish ist nicht nötig (nur Datenbank und Function).
+> 5. Am Code nichts ändern. Am Ende melden: Migration angewendet (Journal-Nummer), Function deployt.
+
+---
