@@ -1,5 +1,7 @@
 import i18n from '@/i18n';
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ladeAbbrecherZahl } from '@/lib/abbrecher';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/auth';
 import { LebenslaufAblageLeiste } from '@/components/candidates/LebenslaufAblageLeiste';
@@ -96,6 +98,8 @@ interface NavItem {
   icon: ReactNode;
   /** Zähler rechts neben dem Eintrag, z. B. neues Feedback. */
   badge?: number;
+  /** Ruhige Zahl (dunkel statt rot), z. B. neue Abbrecher. */
+  badgeTon?: 'ruhig';
 }
 
 export function DashboardLayout({ children, fluid = false, activeHref }: DashboardLayoutProps) {
@@ -112,6 +116,15 @@ export function DashboardLayout({ children, fluid = false, activeHref }: Dashboa
   // Initialize keyboard shortcuts
   const { shortcuts } = useDashboardKeyboardShortcuts(() => setShortcutsHelpOpen(true));
   const { data: newFeedback = 0 } = useNewFeedbackCount(role === 'admin');
+  // Abbrecher der Aufnahme, die noch niemand bearbeitet hat (01.12.2026)
+  const { data: neueAbbrecher = 0 } = useQuery({
+    queryKey: ['abbrecher-zahl'], queryFn: ladeAbbrecherZahl, enabled: role === 'admin', refetchInterval: 120_000, staleTime: 60_000,
+  });
+  // Eigene Besuche auf der Website ausblenden: Wer als Admin angemeldet ist, ist auf diesem Gerät „intern“.
+  useEffect(() => {
+    if (role !== 'admin') return;
+    try { if (localStorage.getItem('mu_intern') !== 'aus') localStorage.setItem('mu_intern', '1'); } catch { /* kein Speicher */ }
+  }, [role]);
   const clientTasks = useClientTasks();
   const clientInvoices = useClientInvoices();
   const clientWaiting = useClientWaiting().waiting;
@@ -182,7 +195,7 @@ export function DashboardLayout({ children, fluid = false, activeHref }: Dashboa
     { label: 'Matchunt Liga', href: '/admin/liga', icon: <Trophy className="h-4 w-4" /> },
     { label: 'Akademie', href: '/admin/academy', icon: <GraduationCap className="h-4 w-4" /> },
     { label: 'Alle Jobs', href: '/admin/jobs', icon: <Briefcase className="h-4 w-4" /> },
-    { label: 'Jobaufnahmen', href: '/admin/intakes', icon: <Inbox className="h-4 w-4" /> },
+    { label: 'Jobaufnahmen', href: '/admin/intakes', icon: <Inbox className="h-4 w-4" />, badge: neueAbbrecher, badgeTon: 'ruhig' },
     { label: 'Aufnahme-Links', href: '/admin/intake-links', icon: <Link2 className="h-4 w-4" /> },
     { label: 'Feedback', href: '/admin/feedback', icon: <MessageSquareWarning className="h-4 w-4" />, badge: newFeedback },
     { label: 'Kandidaten', href: '/admin/candidates', icon: <FileText className="h-4 w-4" /> },
@@ -356,7 +369,7 @@ export function DashboardLayout({ children, fluid = false, activeHref }: Dashboa
                       <span
                         className={cn(
                           'ml-auto rounded-full px-1.5 text-[11px] font-medium leading-5',
-                          'bg-destructive text-destructive-foreground',
+                          item.badgeTon === 'ruhig' ? 'bg-foreground text-background' : 'bg-destructive text-destructive-foreground',
                         )}
                       >
                         {item.badge}
