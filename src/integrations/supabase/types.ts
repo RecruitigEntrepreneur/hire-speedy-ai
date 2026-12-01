@@ -67,6 +67,34 @@ export type Database = {
         }
         Relationships: []
       }
+      app_einwilligungen: {
+        Row: {
+          aktualisiert_at: string
+          fassung: number
+          mails: boolean
+          statistik: boolean
+          user_id: string
+          verbessern: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          aktualisiert_at?: string
+          fassung?: number
+          mails?: boolean
+          statistik?: boolean
+          user_id: string
+          verbessern?: boolean
+        }
+        Update: {
+          aktualisiert_at?: string
+          fassung?: number
+          mails?: boolean
+          statistik?: boolean
+          user_id?: string
+          verbessern?: boolean
+        }
+        Relationships: []
+      }
       automation_rules: {
         Row: {
           actions: Json | null
@@ -6344,6 +6372,8 @@ export type Database = {
       }
       intake_drafts: {
         Row: {
+          abbruch_grund: string | null
+          abbruch_grund_at: string | null
           accepted_at: string | null
           accepted_by: string | null
           admin_note: string | null
@@ -6399,6 +6429,7 @@ export type Database = {
           organization_id: string | null
           owner_user_id: string | null
           package_selected_at: string | null
+          ph_kennung: string | null
           purge_after: string
           quelle: string | null
           rejected_at: string | null
@@ -6414,15 +6445,21 @@ export type Database = {
           title: string | null
           updated_at: string
           user_agent: string | null
+          abbrecher_ist: boolean | null
+          abbrecher_kontakt: Json | null
           nutzung_aufnahme_quelle: string | null
           nutzung_aufnahme_schritt: string | null
           nutzung_aufnahme_test: boolean | null
         }
         ComputedFields:
+          | "abbrecher_ist"
+          | "abbrecher_kontakt"
           | "nutzung_aufnahme_quelle"
           | "nutzung_aufnahme_schritt"
           | "nutzung_aufnahme_test"
         Insert: {
+          abbruch_grund?: string | null
+          abbruch_grund_at?: string | null
           accepted_at?: string | null
           accepted_by?: string | null
           admin_note?: string | null
@@ -6478,6 +6515,7 @@ export type Database = {
           organization_id?: string | null
           owner_user_id?: string | null
           package_selected_at?: string | null
+          ph_kennung?: string | null
           purge_after?: string
           quelle?: string | null
           rejected_at?: string | null
@@ -6495,6 +6533,8 @@ export type Database = {
           user_agent?: string | null
         }
         Update: {
+          abbruch_grund?: string | null
+          abbruch_grund_at?: string | null
           accepted_at?: string | null
           accepted_by?: string | null
           admin_note?: string | null
@@ -6550,6 +6590,7 @@ export type Database = {
           organization_id?: string | null
           owner_user_id?: string | null
           package_selected_at?: string | null
+          ph_kennung?: string | null
           purge_after?: string
           quelle?: string | null
           rejected_at?: string | null
@@ -6689,6 +6730,45 @@ export type Database = {
             columns: ["token_id"]
             isOneToOne: false
             referencedRelation: "intake_draft_tokens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      intake_followups: {
+        Row: {
+          art: string
+          created_at: string
+          draft_id: string
+          id: string
+          status: string | null
+          text: string | null
+          von: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          art: string
+          created_at?: string
+          draft_id: string
+          id?: string
+          status?: string | null
+          text?: string | null
+          von?: string | null
+        }
+        Update: {
+          art?: string
+          created_at?: string
+          draft_id?: string
+          id?: string
+          status?: string | null
+          text?: string | null
+          von?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "intake_followups_draft_id_fkey"
+            columns: ["draft_id"]
+            isOneToOne: false
+            referencedRelation: "intake_drafts"
             referencedColumns: ["id"]
           },
         ]
@@ -9165,6 +9245,46 @@ export type Database = {
           },
         ]
       }
+      ki_aufrufe: {
+        Row: {
+          anbieter: string | null
+          created_at: string
+          dauer_ms: number | null
+          fehler: string | null
+          id: number
+          modell: string | null
+          ok: boolean
+          tokens_aus: number | null
+          tokens_ein: number | null
+          zweck: string
+        }
+        ComputedFields: never
+        Insert: {
+          anbieter?: string | null
+          created_at?: string
+          dauer_ms?: number | null
+          fehler?: string | null
+          id?: never
+          modell?: string | null
+          ok: boolean
+          tokens_aus?: number | null
+          tokens_ein?: number | null
+          zweck: string
+        }
+        Update: {
+          anbieter?: string | null
+          created_at?: string
+          dauer_ms?: number | null
+          fehler?: string | null
+          id?: never
+          modell?: string | null
+          ok?: boolean
+          tokens_aus?: number | null
+          tokens_ein?: number | null
+          zweck?: string
+        }
+        Relationships: []
+      }
       liga_awards: {
         Row: {
           active: boolean
@@ -10372,6 +10492,152 @@ export type Database = {
           title?: string
           type?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      nutzung_fehler_status: {
+        Row: {
+          fingerabdruck: string
+          geaendert_am: string
+          geaendert_von: string | null
+          notiz: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          fingerabdruck: string
+          geaendert_am?: string
+          geaendert_von?: string | null
+          notiz?: string | null
+          status: string
+        }
+        Update: {
+          fingerabdruck?: string
+          geaendert_am?: string
+          geaendert_von?: string | null
+          notiz?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
+      nutzung_kampagnen_kosten: {
+        Row: {
+          betrag: number
+          created_at: string
+          id: string
+          kampagne: string
+          monat: string
+          netz: string | null
+          notiz: string | null
+          von: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          betrag: number
+          created_at?: string
+          id?: string
+          kampagne: string
+          monat: string
+          netz?: string | null
+          notiz?: string | null
+          von?: string | null
+        }
+        Update: {
+          betrag?: number
+          created_at?: string
+          id?: string
+          kampagne?: string
+          monat?: string
+          netz?: string | null
+          notiz?: string | null
+          von?: string | null
+        }
+        Relationships: []
+      }
+      nutzung_notizen: {
+        Row: {
+          created_at: string
+          datum: string
+          id: string
+          text: string
+          von: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          datum: string
+          id?: string
+          text: string
+          von?: string | null
+        }
+        Update: {
+          created_at?: string
+          datum?: string
+          id?: string
+          text?: string
+          von?: string | null
+        }
+        Relationships: []
+      }
+      nutzung_schalter: {
+        Row: {
+          geaendert_am: string
+          geaendert_von: string | null
+          schluessel: string
+          wert: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          geaendert_am?: string
+          geaendert_von?: string | null
+          schluessel: string
+          wert?: NonNullable<Json>
+        }
+        Update: {
+          geaendert_am?: string
+          geaendert_von?: string | null
+          schluessel?: string
+          wert?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      nutzung_tests: {
+        Row: {
+          created_at: string
+          ende: string | null
+          fassungen: NonNullable<Json>
+          flag: string
+          id: string
+          name: string
+          notiz: string | null
+          start: string | null
+          status: string
+          ziel: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ende?: string | null
+          fassungen?: NonNullable<Json>
+          flag: string
+          id?: string
+          name: string
+          notiz?: string | null
+          start?: string | null
+          status?: string
+          ziel: string
+        }
+        Update: {
+          created_at?: string
+          ende?: string | null
+          fassungen?: NonNullable<Json>
+          flag?: string
+          id?: string
+          name?: string
+          notiz?: string | null
+          start?: string | null
+          status?: string
+          ziel?: string
         }
         Relationships: []
       }
@@ -15857,6 +16123,7 @@ export type Database = {
           einwilligung_id: string
           fassung: number
           id: string
+          marketing: boolean | null
           ort: string
           sprache: string | null
           statistik: boolean
@@ -15869,6 +16136,7 @@ export type Database = {
           einwilligung_id: string
           fassung: number
           id?: string
+          marketing?: boolean | null
           ort: string
           sprache?: string | null
           statistik: boolean
@@ -15880,6 +16148,7 @@ export type Database = {
           einwilligung_id?: string
           fassung?: number
           id?: string
+          marketing?: boolean | null
           ort?: string
           sprache?: string | null
           statistik?: boolean
@@ -16010,6 +16279,82 @@ export type Database = {
           suspension_reason?: string | null
           user_id?: string
           verified?: boolean | null
+        }
+        Relationships: []
+      }
+      website_chat_nachrichten: {
+        Row: {
+          chat_id: string
+          created_at: string
+          id: string
+          text: string
+          von: string
+          von_user: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          chat_id: string
+          created_at?: string
+          id?: string
+          text: string
+          von: string
+          von_user?: string | null
+        }
+        Update: {
+          chat_id?: string
+          created_at?: string
+          id?: string
+          text?: string
+          von?: string
+          von_user?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "website_chat_nachrichten_chat_id_fkey"
+            columns: ["chat_id"]
+            isOneToOne: false
+            referencedRelation: "website_chats"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      website_chats: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          kennung_hash: string
+          land: string | null
+          letzte_at: string
+          name: string | null
+          seite: string | null
+          sprache: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          kennung_hash: string
+          land?: string | null
+          letzte_at?: string
+          name?: string | null
+          seite?: string | null
+          sprache?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          kennung_hash?: string
+          land?: string | null
+          letzte_at?: string
+          name?: string | null
+          seite?: string | null
+          sprache?: string | null
+          status?: string
         }
         Relationships: []
       }
@@ -17043,6 +17388,30 @@ export type Database = {
       }
     }
     Functions: {
+      abbrecher_fortschritt: { Args: { p_schritt: string }; Returns: number }
+      abbrecher_grund: { Args: { p_draft: string }; Returns: string }
+      abbrecher_ist: {
+        Args: {
+          d: Omit<
+            Database["public"]["Tables"]["intake_drafts"]["Row"],
+            Database["public"]["Tables"]["intake_drafts"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      abbrecher_kontakt: {
+        Args: {
+          d: Omit<
+            Database["public"]["Tables"]["intake_drafts"]["Row"],
+            Database["public"]["Tables"]["intake_drafts"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      abbrecher_neu_erkennen: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       accept_intake_draft: {
         Args: {
           _admin_id: string
@@ -17108,6 +17477,25 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      admin_abbrecher_liste: { Args: { p_tage?: number }; Returns: Json }
+      admin_abbrecher_verlauf: { Args: { p_draft: string }; Returns: Json }
+      admin_abbrecher_vermerk: {
+        Args: {
+          p_art: string
+          p_draft: string
+          p_status?: string
+          p_text?: string
+        }
+        Returns: string
+      }
+      admin_abbrecher_zahl: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      admin_app_einwilligungen: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_contact_reports: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -17157,6 +17545,17 @@ export type Database = {
           stichtag: string
         }[]
       }
+      admin_faden: { Args: { p_tage?: number }; Returns: Json }
+      admin_faden_kennungen: { Args: { p_drafts: string[] }; Returns: Json }
+      admin_faden_weg: { Args: { p_draft?: string }; Returns: Json }
+      admin_fehler_setzen: {
+        Args: { p_fingerabdruck: string; p_notiz?: string; p_status: string }
+        Returns: undefined
+      }
+      admin_fehler_status: {
+        Args: { p_fingerabdruecke?: string[] }
+        Returns: Json
+      }
       admin_job_changes: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -17177,6 +17576,19 @@ export type Database = {
           title: string
         }[]
       }
+      admin_kampagne_kosten: {
+        Args: {
+          p_betrag: number
+          p_kampagne: string
+          p_loeschen?: string
+          p_monat: string
+          p_netz: string
+          p_notiz?: string
+        }
+        Returns: undefined
+      }
+      admin_kampagnen: { Args: { p_tage?: number }; Returns: Json }
+      admin_ki_aufrufe: { Args: { p_tage?: number }; Returns: Json }
       admin_liga_close: { Args: { p_season_id: string }; Returns: Json }
       admin_liga_correct: {
         Args: { p_event_id: string; p_points: number; p_reason: string }
@@ -17288,6 +17700,7 @@ export type Database = {
           tier: string
         }[]
       }
+      admin_mail_wirkung: { Args: { p_tage?: number }; Returns: Json }
       admin_nutzung_einwilligungen: { Args: { p_tage?: number }; Returns: Json }
       admin_nutzung_headhunter: {
         Args: { p_mit_test?: boolean; p_tage?: number }
@@ -17296,6 +17709,19 @@ export type Database = {
       admin_nutzung_kunden: {
         Args: { p_mit_test?: boolean; p_tage?: number }
         Returns: Json
+      }
+      admin_nutzung_notiz: {
+        Args: { p_datum: string; p_loeschen?: string; p_text: string }
+        Returns: string
+      }
+      admin_nutzung_notizen: { Args: { p_tage?: number }; Returns: Json }
+      admin_nutzung_schalter: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      admin_nutzung_schalter_setzen: {
+        Args: { p_schluessel: string; p_wert: Json }
+        Returns: undefined
       }
       admin_nutzung_suche: {
         Args: { p_mit_test?: boolean; p_text: string }
@@ -17336,12 +17762,34 @@ export type Database = {
         Args: { p_id: string; p_note?: string; p_status: string }
         Returns: undefined
       }
+      admin_test_speichern: {
+        Args: {
+          p_fassungen: Json
+          p_flag: string
+          p_id: string
+          p_name: string
+          p_notiz?: string
+          p_status: string
+          p_ziel: string
+        }
+        Returns: string
+      }
+      admin_tests: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_website_chat_status: {
+        Args: { p_chat: string; p_status: string }
+        Returns: undefined
+      }
+      admin_website_chats: { Args: { p_status?: string }; Returns: Json }
       anon_experience_band: { Args: { years: number }; Returns: string }
       anon_region_broad: { Args: { city: string }; Returns: string }
       anon_salary_band: { Args: { salary: number }; Returns: string }
       answer_client_question: {
         Args: { p_answer: string; p_job_id: string }
         Returns: Json
+      }
+      app_einwilligung_speichern: {
+        Args: { p_mails: boolean; p_statistik: boolean; p_verbessern: boolean }
+        Returns: undefined
       }
       attach_declaration_proof: {
         Args: { p_declaration_id: string; p_kind: string; p_path: string }
@@ -17699,6 +18147,10 @@ export type Database = {
         | { Args: { _envelope: Json; _text: string }; Returns: string }
         | { Args: { _envelope: Json; _werte: string[] }; Returns: string[] }
       maskiere_json: { Args: { _envelope: Json; _wert: Json }; Returns: Json }
+      meine_app_einwilligung: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       my_contract_tasks: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -17872,11 +18324,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      nutzung_bericht_eigene: {
+        Args: { p_bis: string; p_von: string }
+        Returns: Json
+      }
       nutzung_einwilligung_speichern: {
         Args: {
           p_aktion: string
           p_fassung: number
           p_id: string
+          p_marketing?: boolean
           p_ort: string
           p_sprache?: string
           p_statistik: boolean
@@ -17884,6 +18341,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      nutzung_faden_an: { Args: Record<PropertyKey, never>; Returns: boolean }
       nutzung_hat: { Args: { p: Json; p_key: string }; Returns: boolean }
       nutzung_headhunter_werte: {
         Args: { p_mit_test: boolean }
@@ -17955,7 +18413,17 @@ export type Database = {
       }
       nutzung_person_test: { Args: { p_user: string }; Returns: boolean }
       nutzung_rolle: { Args: { p_user: string }; Returns: string }
+      nutzung_schalter_alle: { Args: Record<PropertyKey, never>; Returns: Json }
+      nutzung_schalter_standard: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       nutzung_tag: { Args: { p: string }; Returns: string }
+      nutzung_tests_aktiv: { Args: Record<PropertyKey, never>; Returns: Json }
+      nutzung_werkzeuge_oeffentlich: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       org_intake_approval_required: {
         Args: { _org_id: string }
         Returns: boolean
