@@ -105,7 +105,8 @@ export interface Vorlage { schluessel: string; name: string; betreff: string; te
 /** Drei Vorlagen; „{link}“ wird zum Knopf „Anfrage fortsetzen“. Entwurf, Anwalt prüft mit. */
 export function vorlagen(a: { name: string | null; titel: string | null; schritt: string }, absender: string): Vorlage[] {
   const anrede = a.name ? `Guten Tag ${a.name},` : 'Guten Tag,';
-  const stelle = a.titel ? `„${a.titel}“` : 'Ihre Stelle';
+  const stelle = a.titel ? `„${a.titel}“` : null;
+  const fuer = stelle ? ` für ${stelle}` : '';
   const fehlt = a.schritt === 'paket' ? 'es fehlt nur noch die Wahl des Pakets'
     : a.schritt === 'kontakt' ? 'es fehlen nur noch Ihre Kontaktangaben'
     : a.schritt === 'stelle' ? 'es fehlen noch ein paar Angaben zur Stelle'
@@ -113,18 +114,18 @@ export function vorlagen(a: { name: string | null; titel: string | null; schritt
   return [
     {
       schluessel: 'nach_anruf', name: 'Nach Anruf',
-      betreff: `Ihre Anfrage für ${stelle}`,
-      text: `${anrede}\n\ndanke für das Gespräch eben. Ihre Anfrage für ${stelle} ist fast fertig, ${fehlt}. Über diesen Link geht es genau dort weiter:\n\n{link}\n\nViele Grüße\n${absender}`,
+      betreff: stelle ? `Ihre Anfrage für ${stelle}` : 'Ihre Anfrage bei Matchunt',
+      text: `${anrede}\n\ndanke für das Gespräch eben. Ihre Anfrage${fuer} ist fast fertig, ${fehlt}. Über diesen Link geht es genau dort weiter:\n\n{link}\n\nViele Grüße\n${absender}`,
     },
     {
       schluessel: 'nicht_erreicht', name: 'Nicht erreicht',
-      betreff: `Kurze Rückfrage zu Ihrer Anfrage für ${stelle}`,
-      text: `${anrede}\n\nich habe Sie eben telefonisch nicht erreicht. Sie hatten bei Matchunt eine Anfrage für ${stelle} begonnen, ${fehlt}. Wenn Fragen offen sind, rufe ich gern zu einer Zeit an, die Ihnen passt. Weiter geht es hier:\n\n{link}\n\nViele Grüße\n${absender}`,
+      betreff: `Kurze Rückfrage zu Ihrer Anfrage${fuer}`,
+      text: `${anrede}\n\nich habe Sie eben telefonisch nicht erreicht. Sie hatten bei Matchunt eine Anfrage${fuer} begonnen, ${fehlt}. Wenn Fragen offen sind, rufe ich gern zu einer Zeit an, die Ihnen passt. Weiter geht es hier:\n\n{link}\n\nViele Grüße\n${absender}`,
     },
     {
       schluessel: 'fast_fertig', name: 'Fast fertig',
-      betreff: `Ihre Anfrage für ${stelle} ist gespeichert`,
-      text: `${anrede}\n\nIhre Angaben zu ${stelle} sind gespeichert, ${fehlt}. Matchunt arbeitet erfolgsbasiert. Wenn Sie vorher etwas intern klären möchten, schicke ich Ihnen gern eine kurze Übersicht.\n\n{link}\n\nViele Grüße\n${absender}`,
+      betreff: `Ihre Anfrage${fuer} ist gespeichert`,
+      text: `${anrede}\n\nIhre Angaben${stelle ? ` zu ${stelle}` : ''} sind gespeichert, ${fehlt}. Matchunt arbeitet erfolgsbasiert. Wenn Sie vorher etwas intern klären möchten, schicke ich Ihnen gern eine kurze Übersicht.\n\n{link}\n\nViele Grüße\n${absender}`,
     },
   ];
 }
