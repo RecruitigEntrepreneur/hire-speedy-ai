@@ -2155,3 +2155,27 @@ nur auf matchunt.ai; der Anteil bleibt zwischen 0 und 100 %.
 > 5. Am Code nichts ändern. Am Ende melden: Function deployt, Publish erledigt.
 
 ---
+
+## 78 — Nutzung & Verhalten A–Z: Abbrecher, Besucher, Steuern, Einwilligung 2, Chat, Suche, Werbung, Technik, Tests, Faden, Plattform (01.12.2026)
+
+Commits siehe `git log` (ae38196 … ecf13df). Nach Nr. 77.
+Baut alles aus Konzept Abschnitt 19 (NUTZUNG_VERHALTEN_KONZEPT.md). Zusätzliche Werkzeuge sind aus, bis sie unter
+Admin › Nutzung & Verhalten › Steuern eingeschaltet werden.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese Migrationen in dieser Reihenfolge ausführen:
+>    `20261201160000_abbrecher_zurueckholen.sql`, `20261201170000_nutzung_steuern.sql`,
+>    `20261201180000_einwilligung_marketing_chat.sql`, `20261201190000_kampagnen_kosten.sql`,
+>    `20261201200000_technik_tests.sql`, `20261201210000_faden_bis_besetzung.sql`,
+>    `20261201220000_plattform_einwilligung_mails.sql`.
+> 3. Neue Edge Functions deployen: `abbrecher-melden` (verify_jwt = false), `abbrecher-mail` (verify_jwt = true),
+>    `nutzung-bericht` (verify_jwt = false), `website-chat` (verify_jwt = false).
+> 4. Geänderte Edge Functions neu deployen: `nutzung-posthog`, `intake-draft`, `match-v41`, `extract-candidate-cv`,
+>    `extract-candidate-dossier`, `interview-understand`, `termin-seite` (gemeinsame Dateien `_shared/ai.ts`,
+>    `_shared/posthog.ts`, `_shared/teams.ts`).
+> 5. Secrets: keine Pflicht. Optional später `TEAMS_WEBHOOK_URL` (Teams-Kanal-Webhook für Abbrecher, Chat, Alarme) –
+>    nur anlegen, wenn Marko den Wert gibt. Nicht erfinden.
+> 6. Publish.
+> 7. Am Code nichts ändern. Am Ende melden: Migrationen angewendet (Journal-Nummern), Functions deployt, Publish erledigt.
+
+---
