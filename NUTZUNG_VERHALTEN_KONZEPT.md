@@ -931,3 +931,21 @@ Jobtitel (Nr. 15) sind das Tiefste, was verfügbar ist.
 3. Leitplanke „Nutzungsdaten nie für Liga, Partnerstatus, Honorar“ für die Plattform-Auswertung (Nr. 1) beibehalten?
 4. Werbebudget/Kanäle für Nr. 4 (welche Netze zuerst).
 5. Wer antwortet im Chat und zu welchen Zeiten?
+
+## 20. Stand des Baus A–Z (01.12.2026, lokal committet, Lovable-Auftrag 78)
+
+| Etappe | Gebaut | Wo im Admin | Aus/an |
+|---|---|---|---|
+| A | PostHog: Zeitzone Berlin, EUR, Woche Mo, Domains, Web Vitals, Kanal „Kampagnen-Link“, Filter intern, PLZ/Koordinaten verwerfen, Roboter filtern, Fehler/Konsole/Netzwerk freigegeben | – | an (in PostHog) |
+| B | Abbrecher: Reiter, Zahl in der Seitenleiste, Kasten Zurückholen (Status, Anruf, Mail auf Knopfdruck, Verlauf), Teams | Jobaufnahmen › Abbrecher | an; Teams mit Secret |
+| C | Besucher: Live, Kennzahlen, Kanäle, Länder/Städte, Geräte/Sprache, Wochenraster, Einstiegsseiten, Ziele, Trichter; Seiten/Aufzeichnungen mit Filtern und Ladezeit; eigene Besuche ausgeblendet | Website › Besucher; Nutzung › Seiten, Aufzeichnungen | an (nur mit Einwilligung) |
+| I | Steuern: Werkzeuge, Wochenbericht, Alarme, Notizen, eigene Geräte, Verbrauch | Nutzung › Steuern | Bericht/Alarme ohne Empfänger still |
+| D | Einwilligung Fassung 2 (Marketing nur wenn Werkzeug an), Zusatz-Werkzeuge nur Website, eigener Chat, „Was hat gefehlt?“, PostHog-Umfrage „Wie erfahren?“ | Website › Chat; Abbrecher-Detail; Besucher | alles aus bis Schalter |
+| E | Suche & LinkedIn (Google, LinkedIn, KI aus Website-Daten; Search Console nach Verbinden), Werbung (Kampagnen, Kosten je Anfrage) | Website › Suche & LinkedIn, Werbung | an; GSC/LinkedIn-Seite nach Verbinden durch Marko |
+| F | Technik (Fehler mit Status, KI-Aufrufe), Tests (Feature-Flags), Abspieler mit Konsole/Netzwerk/Zusammenfassung | Nutzung › Technik; Website › Tests; Abspieler | Fehler an; Konsole/Texte per Schalter |
+| H | Faden: Stufen bis Umsatz, Dauer, je Kanal, Weg einer Anfrage | Website › Übersicht | an (eigene Daten); Website-Besuche mit Schalter „Faden“ |
+| G | App-Einwilligung, Plattform-Messung mit Nutzer-ID, Plattform-Nutzung je Person, Mail-Wirkung | Nutzung › Personen, Mails; Profilmenü „Datenschutz-Einstellungen“ | aus bis Schalter „Plattform-Messung“ |
+
+Offen / nur Marko: Teams-Webhook (Secret), Search Console/Bing/LinkedIn-Seite/Ads in PostHog verbinden, Anwalt
+(DATENSCHUTZ_ENTWURF_NUTZUNG.md, 9 Fragen), erster A/B-Test (was testen?), 22 ältere Functions rufen die KI noch direkt
+auf (werden nicht gemessen), Zählen ohne Einwilligung (Nr. 6) erst nach Anwalt, Firmenerkennung (Nr. 2) später.
