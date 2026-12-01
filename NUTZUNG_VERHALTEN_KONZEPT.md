@@ -859,3 +859,75 @@ seriösen Anbieter (Werkzeuge wie RB2B arbeiten nur mit US-Besuchern). Firmen (N
 Jobtitel (Nr. 15) sind das Tiefste, was verfügbar ist.
 
 \* Preis oder Verfügbarkeit vor Entscheidung beim Anbieter prüfen.
+
+## 19. Bauplan A–Z für alle gewählten Ergänzungen (01.12.2026)
+
+### 19.0 Entscheidungen von Marko (01.12.)
+
+- Gewählt: alle Nummern aus Abschnitt 18 außer **2** (Firmenerkennung, später), **17** (eigener Weg über matchunt.ai) und **18** (Supabase-Daten in PostHog).
+- **8** nur so: Mail an Abbrecher geht **nie automatisch**, nur auf Knopfdruck (vorher wird oft angerufen). Abbrecher müssen im Admin **aufleuchten**.
+- **Abbrecher = jeder, der eine Aufnahme startet und nicht abschickt** (auch ohne E-Mail, auch im ersten Schritt). Technisch: Entwurf existiert ab Öffnen des Links; „abgebrochen“ = nicht abgeschickt und Seite verlassen bzw. 15 Min. ohne Aktivität.
+- Nr. 19: nur DocuSign und Outlook (Calendly und Personio nutzt Matchunt nicht).
+
+### 19.1 Admin-Landkarte
+
+| Menüpunkt | Reiter heute | Reiter neu | Nummern |
+|---|---|---|---|
+| Jobaufnahmen | Prüfen · Nachfassen · Alle | Prüfen · **Abbrecher** (statt Nachfassen) · Alle; Zahl in der Seitenleiste | 8, 24 |
+| Website & Besucher | Übersicht · Besucher · Firmen · Kampagnen-Links · Einwilligungen · Sprachen | Übersicht (+ Faden bis Besetzung, Umsatz je Kanal) · Besucher (gefüllt) · **Suche & LinkedIn** · **Werbung** · **Tests** · **Chat** · Firmen · Kampagnen-Links · Einwilligungen · Sprachen | 3, 4, 6, 7, 9, 10, 13, 14, 15, 16, 19, 20, 23 |
+| Nutzung & Verhalten | Übersicht · Weg · Kunden · Headhunter · Seiten · Personen · Aufzeichnungen · Steuern (später) | Übersicht · Weg · Kunden · Headhunter · Seiten (+ Filter, Ladezeit, Plattform) · Personen (+ Klickweg, Website-Besuche) · Aufzeichnungen (+ Filter, erweiterter Abspieler) · **Technik** (Fehler, KI-Aufrufe) · **Mails** · **Steuern** (aktiv) | 1, 5, 11, 12, 21, 22, 25–29, 31–33 |
+| Kunden / Recruiter (Detail) | Zeitleiste-Link | Zeitleiste enthält Website-Besuche vor dem ersten Kontakt | 3 |
+| Website (öffentlich) | Einwilligung mit 2 Zwecken | 3 Zwecke (+ Marketing), Umfrage „Wie erfahren?“, Chat-Knopf | 4, 15, 16, 20, 21, 22, 6 |
+| Aufnahme (öffentlich) | keine Frage | Umfrage „Was hat gefehlt?“ beim Verlassen | 16 |
+| Plattform Kunde/Headhunter | keine Einwilligung für Nutzungsdaten | App-Einwilligung beim ersten Login, änderbar in den Einstellungen | 1, 12 |
+| Postfach / Teams | – | Teams-Nachricht bei Abbrechern; Wochenbericht montags | 24, 25 |
+
+### 19.2 Screens: Inhalt, Daten, Technik
+
+| Screen | Inhalt | Datenquelle | Technik |
+|---|---|---|---|
+| Jobaufnahmen › Abbrecher | Liste aller Abbrecher, Schritt, Fortschritt, Kontakt (oder „ohne Kontakt“, bei persönlichem Link: Firma des Links), Herkunft, Bearbeitungsstand; Filter; Detail mit Fortschrittsleiste, „Was hat gefehlt?“, Kasten Zurückholen (Status, Anrufen, Mail vorbereiten, Kein Interesse, Verlauf) | `intake_drafts`, neu `intake_followups` | Migration `intake_followups` (draft_id, status, aktion, notiz, von, zeit); RPC `admin_abbrecher_liste`; Function `abbrecher-mail` (sendet nur auf Knopfdruck, frischer Link über bestehenden Resume-Weg, Abmeldelink); Cron `abbrecher-melden` alle 5 Min. → Teams |
+| Website › Übersicht | Bestand + „Vom ersten Besuch bis zur Besetzung“ je Kanal, Umsatz je Kanal, Dauer je Abschnitt | PostHog + `intake_drafts` + Verträge (DocuSign) + Demo-Termine (Outlook) + Rechnungen | Faden: Website- und Aufnahme-Kennung zusammenführen (eine `persistence_name`, `alias` bei Aufnahme-Start), Entwurf trägt `ph_kennung`; DocuSign/Outlook über PostHog-Quellen oder eigene Tabellen |
+| Website › Besucher | Live-Zahl, Besucher alle (grob) / mit Einwilligung, Kanäle, Länder, Städte, Geräte, Sprache, Zeiten, Einstiegsseiten, Ziele je Kanal, Trichter Website → Anfrage, Antworten „Wie erfahren?“, Notizen im Verlauf | PostHog | `nutzung-posthog`: neue Aktionen `herkunft`, `live`, `ziele`, `trichter`, `umfragen`; benannte Klicks per `data-attr`; `intern`-Kennung |
+| Website › Suche & LinkedIn | Suchbegriffe (Einblendungen, Klicks, Position) → Besuche → Anfragen; LinkedIn-Seite (Follower, Beiträge, Klicks); Website Demographics (Branchen, Jobtitel, Firmen in %) | PostHog-Quellen Search Console, LinkedIn Pages, Bing; LinkedIn Campaign Manager | Marko verbindet Konten in PostHog; Abfragen per HogQL auf Warehouse-Tabellen; Demographics nur als Link/Abschrift (keine API im Gratis-Tarif*) |
+| Website › Werbung | Ausgaben, Klicks, Anfragen, Kosten pro Anfrage je Kampagne | Ads-Quellen + Ziele | PostHog Marketing analytics; Rückmeldung an Werbenetze nur bei Einwilligung „Marketing“ |
+| Website › Tests | laufende/abgeschlossene Tests, Fassungen, Anfragen je Fassung, Sicherheit | PostHog Experiments | Fassungen im Code über Feature-Flag-Abfrage; nur mit Einwilligung Statistik |
+| Website › Chat | Gespräche von der Website, offen/erledigt | PostHog Support* | zunächst Antworten in PostHog, Hinweis in Teams; Übernahme in den Admin prüfen* |
+| Nutzung › Seiten | wie heute + Filter (Land, Kanal, Gerät, Bereich), Ladezeit je Seite (LCP/INP/CLS), Plattform-Seiten | PostHog | Web Vitals an; Filter an alle Abfragen durchreichen |
+| Nutzung › Aufzeichnungen + Abspieler | Filter, Abspieler mit Reitern Ereignisse · Konsole · Netzwerk · Zusammenfassung (KI); Schalter Texte sichtbar | PostHog | Konsole/Netzwerk nur nach Token-Entfernung; Texte sichtbar nur außerhalb `ph-no-capture`; KI nur nach Freigabe |
+| Nutzung › Technik | Fehler (Meldung, Seite, Häufigkeit, Browser, erste/letzte, Aufzeichnung, Status); KI-Aufrufe (Funktion, Anzahl, Dauer, Kosten, Fehlerquote) | PostHog Error tracking; KI-Messung in unseren Functions | `captureException` in Website/Aufnahme/Plattform; Functions schicken `$ai_generation` ohne Inhalte |
+| Nutzung › Kunden/Headhunter/Personen | Klickweg je Person und Firma, Plattform-Aufzeichnungen, Website-Besuche vor dem ersten Kontakt | PostHog (Plattform) + Server | Plattform-PostHog mit `identify(user_id)`, Gruppe = Organisation (Bezahl-Zusatz*), Kandidatenbereiche `ph-no-capture` |
+| Nutzung › Mails | je Mailart: gesendet, geöffnet, geklickt; Abbrecher-Mails einzeln | eigener Mailversand | Öffnungs-Pixel und Klick-Weiterleitung in `send-mail`; nur mit Einwilligung (App-Einwilligung bzw. Hinweis) |
+| Nutzung › Steuern | Werkzeuge an/aus (PostHog, Clarity, GA4, LinkedIn-Tag, Ads), Berichte und Alarme, Notizen, eigene Geräte, Verbrauch und Kosten | Supabase-Tabelle `nutzung_schalter` + PostHog-Abrechnung | Schalter wirken auf Website/Aufnahme beim Laden; Kosten über PostHog Billing-API |
+
+### 19.3 Was Besucher, Kunden und Headhunter sehen
+
+- Website/Aufnahme: Einwilligung **Fassung 2** mit drei Zwecken: Statistik (PostHog, GA4), Seite verbessern (Heatmaps, Aufzeichnungen, Clarity, Umfragen, Chat), **Marketing** (LinkedIn Insight Tag, Werbe-Messung). Alte Zustimmungen (Fassung 1) bleiben für ihre Zwecke gültig; Marketing wird einmal nachgefragt.
+- Zählen ohne Einwilligung (6): nur nach Anwalt; dann Satz im Fenster „Ohne Zustimmung zählen wir nur grob und ohne Cookies“.
+- Umfragen: Website „Wie haben Sie von uns erfahren?“ (nach 45 s, einmal); Aufnahme „Was hat gefehlt?“ beim Verlassen oder nach 2 Min. Stillstand, einmal je Entwurf.
+- Chat-Knopf unten rechts (nur mit „Seite verbessern“ oder als eigener Klick, der PostHog lädt).
+- Plattform: App-Einwilligung beim ersten Login (Kunde und Headhunter), Einstellungen › Datenschutz zum Ändern.
+
+### 19.4 Reihenfolge und Aufwand
+
+| Etappe | Inhalt | Nummern | Aufwand | Vor Livegang |
+|---|---|---|---|---|
+| A | PostHog-Einstellungen | 30 | 1 Std. | Markos OK |
+| B | Abbrecher zurückholen + Teams | 8, 24 | 2–3 T | Mail-Vorlagen freigeben, Teams-Webhook |
+| C | Besucher & Herkunft, Seiten-Filter, Ladezeit, Live, Ziele, Trichter, eigene Besuche | 10, 14, 23, 26 | 3–4 T | Datenschutztext (Ort, Herkunft, Ladezeit) |
+| D | Einwilligung Fassung 2, Umfragen, Chat, Clarity, GA4, LinkedIn-Tag | 15, 16, 20, 21, 22 | 3–4 T | Anwalt |
+| E | Suche & LinkedIn, Werbung | 7, 4 | 2–3 T | Konten verbinden |
+| F | Technik (Fehler, KI-Aufrufe), Tests, Abspieler | 5, 9, 11, 27, 28, 29 | 3–4 T | KI-Freigabe in PostHog |
+| G | Plattform + App-Einwilligung + Mail-Wirkung | 1, 12 | 8–12 T | Anwalt, Leitplanke Liga/Honorar neu entscheiden |
+| H | Faden bis Besetzung, Umsatz je Kanal, DocuSign/Outlook | 3, 13, 19 | 5–6 T | Datenschutztext („getrennte Kennungen“ fällt weg) |
+| I | Steuern, Wochenbericht, Alarme, Kosten | 25, 31–33 | 1–2 T | – |
+| – | Zählen ohne Einwilligung | 6 | 2–3 T | erst nach Anwalt |
+| | **Summe** | | **ca. 30–40 T** | |
+
+### 19.5 Offene Fragen
+
+1. Hinweis für Abbrecher: Variante A (Seitenleiste) oder C (Control Center), jeweils mit Teams.
+2. Teams-Kanal und wer die Nachrichten bekommt.
+3. Leitplanke „Nutzungsdaten nie für Liga, Partnerstatus, Honorar“ für die Plattform-Auswertung (Nr. 1) beibehalten?
+4. Werbebudget/Kanäle für Nr. 4 (welche Netze zuerst).
+5. Wer antwortet im Chat und zu welchen Zeiten?
