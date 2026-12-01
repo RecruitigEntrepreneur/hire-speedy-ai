@@ -2179,3 +2179,18 @@ Admin › Nutzung & Verhalten › Steuern eingeschaltet werden.
 > 7. Am Code nichts ändern. Am Ende melden: Migrationen angewendet (Journal-Nummern), Functions deployt, Publish erledigt.
 
 ---
+
+## 79 — Seitenleiste scrollbar (Admin, Kunden, Headhunter) (02.12.2026)
+
+Commit siehe `git log` („Seitenleiste scrollt für sich …“). Nach Nr. 78. Die Seitenleiste war fest angeheftet und
+konnte nicht scrollen; im Admin waren auf kleineren Bildschirmen alle Einträge ab „Analytics“ (u. a. „Nutzung &
+Verhalten“, „Website & Besucher“, „Einstellungen“) nicht erreichbar. Eine Zeile in `src/components/layout/DashboardLayout.tsx`.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
