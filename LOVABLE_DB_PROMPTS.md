@@ -2195,3 +2195,20 @@ Verhalten“, „Website & Besucher“, „Einstellungen“) nicht erreichbar. E
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
 ---
+
+## 80 — Website: Markensatz ohne Hintergrund, Vorschaubild und Text bei Google (02.12.2026)
+
+Commit siehe `git log` („Website: Markensatz ohne Hintergrund und neuer Text bei Google“). Nach Nr. 79.
+Nur Dateien in `public/`, `index.html` und eine Textzeile je Sprache in `src/pages/Startseite.tsx`:
+Browser-Symbol nur das Zeichen (schwarz, im dunklen Modus weiß), iPhone und Android weiße Fläche,
+neues Vorschaubild `og-matchunt-2026-12.png` für WhatsApp und LinkedIn, Titel
+„Matchunt – die Plattform für erfolgsbasiertes Headhunting“ und neue Beschreibung für Google.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
