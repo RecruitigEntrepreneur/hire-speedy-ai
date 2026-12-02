@@ -32,10 +32,10 @@ const SEKTIONEN = [
 
 /** Titel im Browser-Tab und für Suchmaschinen, je Sprache (Österreich und Schweiz lesen Deutsch). */
 const TITEL: Record<string, string> = {
-  de: 'Matchunt · Die beste Person für Ihre Stelle',
-  en: 'Matchunt · The best person for your position',
-  sv: 'Matchunt · Den bästa personen för din tjänst',
-  nb: 'Matchunt · Den beste personen for stillingen din',
+  de: 'Matchunt – die Plattform für erfolgsbasiertes Headhunting',
+  en: 'Matchunt – the platform for success-based headhunting',
+  sv: 'Matchunt – plattformen för resultatbaserad headhunting',
+  nb: 'Matchunt – plattformen for resultatbasert headhunting',
 };
 
 /** Sprungmarken der Kopfzeile („Ablauf“, „Honorar“), auch von den Unterseiten aus (/#ablauf). „demo“: Knopf
