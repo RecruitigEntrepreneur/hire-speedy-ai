@@ -2304,7 +2304,7 @@ Lokal an zwei Testkonten geprüft (zurückgerollt). Bewusst mit Daten-Löschung 
 
 ---
 
-## 91 — Kalender: IT-Erklärung auch nach „Zurück zur App“ bei Microsoft (03.12.2026)
+## 91 — Kalender: IT-Erklärung auch nach „Zurück zur App“; App startet überall hell (03.12.2026)
 
 Commit siehe `git log` („Kalender: IT-Erklärung auch nach ‚Zurück zur App‘ …“). Nach Nr. 90.
 Luca (kein Admin) kam von Microsofts Seite „Administratorgenehmigung erforderlich“ zurück und sah die neue
@@ -2312,6 +2312,8 @@ Erklärung nicht: Microsoft meldet dann AADSTS65004 („User declined“), der R
 Jetzt führt auch 65004 zur IT-Erklärung (mit vorsichtigem Text). Wer ganz ohne Rücksprung wiederkommt
 (Zurück-Taste, neuer Tab), bekommt sie binnen 30 Minuten ebenfalls. Edge Function `calendar-oauth-callback`
 (über `_shared/calendar-connect-service.ts`) und Frontend.
+Dazu Commit „App startet überall hell, dunkel nur nach eigener Wahl“: Auch die Kandidatenseite
+(`/interview/respond/…`) und alle übrigen Seiten starten hell; dunkel nur, wer es selbst gewählt hat.
 
 > 1. Aktuellen Stand von `main` übernehmen.
 > 2. Keine Migration ausführen.
