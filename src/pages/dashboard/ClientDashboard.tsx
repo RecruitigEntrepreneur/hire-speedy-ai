@@ -77,8 +77,9 @@ export default function ClientDashboard() {
         <ClientStartChecklist onTour={() => guide.start()} />
 
         {/* Kalender verbinden, bevor die ersten Kandidaten kommen -- nur solange
-            nicht verbunden (oder abgelaufen / wartet auf die IT), wegklickbar. */}
-        {!waiting && <CalendarConnectCard variant="dashboard" />}
+            nicht verbunden (oder abgelaufen / wartet auf die IT), wegklickbar. Im Wartezustand
+            (Gegenzeichnung) nur der IT-Weg: Erklärung nach dem Rücksprung von Microsoft (03.12.2026). */}
+        <CalendarConnectCard variant="dashboard" nurIt={waiting} />
 
         {/* Header / Begrüßung. Handy, laufender Kunde (17.11.2026): „Neue Position aufnehmen“
             als Knopf neben „Rundgang“, Entwürfe eingeklappt darunter; die Karte entfällt dort. */}

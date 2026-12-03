@@ -85,12 +85,27 @@ function useItRequest(cal: Calendar) {
   return { link, sentTo, send, sending: cal.requestIt.isPending };
 }
 
+/**
+ * „Ihre IT muss einmal zustimmen“ (03.12.2026, Marko nach Lucas Versuch: „eine Erklärung, wie es geht und was er tun
+ * muss, damit er es bei seinem Admin anfragt“): kein Fehler, sondern eine Einstellung bei Microsoft; welche Rechte
+ * Matchunt braucht (wie die Mail an die IT: Calendars.ReadWrite, kein Zugriff auf Mails, Dateien, Chats); drei
+ * Schritte; Link an die IT senden, danach Link oder fertigen Text für die IT kopieren.
+ */
 function ItPanel({ cal, onClose, compact }: { cal: Calendar; onClose: () => void; compact?: boolean }) {
   const { t } = useKalT();
+  const { user } = useAuth();
   const emailId = useId();
   const [email, setEmail] = useState(cal.status?.itRequest?.itEmail ?? '');
   const it = useItRequest(cal);
   const valid = EMAIL.test(email.trim());
+  const name = String(user?.user_metadata?.full_name ?? '').trim() || user?.email || '';
+  const copyText = async () => {
+    if (!it.link) return;
+    const text = t('calendar.itMailText', { link: it.link, name });
+    try { await navigator.clipboard.writeText(text); toast.success(t('calendar.textCopied')); }
+    catch { window.prompt(t('calendar.copyText'), text); }
+  };
+  const schritte = (['send', 'approve', 'connect'] as const).map((k, i) => ({ nr: i + 1, titel: t(`calendar.itSteps.${k}Title`), text: t(`calendar.itSteps.${k}`) }));
 
   return (
     <form
@@ -107,8 +122,20 @@ function ItPanel({ cal, onClose, compact }: { cal: Calendar; onClose: () => void
           <p className="text-sm text-muted-foreground">
             {t('calendar.itLead')}
           </p>
+          <p className="text-xs text-muted-foreground">{t('calendar.itRights')}</p>
         </div>
       </div>
+      <ol className="grid gap-2 sm:grid-cols-3">
+        {schritte.map((s) => (
+          <li key={s.nr} className="rounded-md border border-border/60 px-3 py-2 text-xs text-muted-foreground">
+            <span className="mb-0.5 flex items-center gap-1.5 text-sm font-medium text-foreground">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] text-primary-foreground">{s.nr}</span>
+              {s.titel}
+            </span>
+            {s.text}
+          </li>
+        ))}
+      </ol>
       <div className="max-w-sm space-y-1.5">
         <Label htmlFor={emailId}>{t('calendar.itEmail')}</Label>
         <Input id={emailId} type="email" autoComplete="off" placeholder={t('calendar.itEmailPh')}
@@ -121,6 +148,9 @@ function ItPanel({ cal, onClose, compact }: { cal: Calendar; onClose: () => void
         </Button>
         {it.link && (
           <Button type="button" size="sm" variant="outline" onClick={() => void copyLink(it.link!, t)}>{t('calendar.copyLink')}</Button>
+        )}
+        {it.link && (
+          <Button type="button" size="sm" variant="outline" onClick={() => void copyText()}>{t('calendar.copyText')}</Button>
         )}
         <DatenblattLink className="ml-1" />
       </div>
@@ -364,7 +394,7 @@ function ResendButton({ cal, status, size = 'sm' }: { cal: Calendar; status: Cal
     <>
       <Button type="button" size={size} variant="outline" disabled={it.sending} onClick={() => it.send(itEmail)}>
         {it.sending && <Loader2 className="h-4 w-4 animate-spin" />}
-        {t('calendar.resend')}
+        {t('calendar.remind')}
       </Button>
       {it.link && (
         <Button type="button" size={size} variant="ghost" onClick={() => void copyLink(it.link!, t)}>{t('calendar.copyLink')}</Button>
@@ -432,7 +462,7 @@ function SettingsBody({ cal, itFlow, closeIt, ohneTitel = false, ruecksprung }: 
 // Dashboard (Screen 3): schmale Zeile, wegklickbar
 // ---------------------------------------------------------------------------
 
-function DashboardRow({ cal, itFlow, closeIt, className }: { cal: Calendar; itFlow: boolean; closeIt: () => void; className?: string }) {
+function DashboardRow({ cal, itFlow, closeIt, className, nurIt = false }: { cal: Calendar; itFlow: boolean; closeIt: () => void; className?: string; nurIt?: boolean }) {
   const { t } = useKalT();
   const { user } = useAuth();
   // null = dem Merker im Konto folgen; true/false = gerade hier geklickt
@@ -458,6 +488,9 @@ function DashboardRow({ cal, itFlow, closeIt, className }: { cal: Calendar; itFl
   const relevant = status.state === 'not_connected' || status.state === 'expired' || status.state === 'it_pending';
   const showIt = itFlow && status.state !== 'connected' && status.state !== 'not_configured';
   if (!showIt && (!relevant || hidden)) return null;
+  // Kunde wartet auf die Gegenzeichnung (03.12.2026): Dann blieb die Zeile ganz weg – auch die IT-Erklärung nach dem
+  // Rücksprung von Microsoft (Luca). Jetzt erscheint sie dort nur für den IT-Weg.
+  if (nurIt && !showIt && status.state !== 'it_pending') return null;
 
   const title = status.state === 'expired'
     ? toolText(t('calendar.expiredShort'), null, status.provider)
@@ -478,9 +511,11 @@ function DashboardRow({ cal, itFlow, closeIt, className }: { cal: Calendar; itFl
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">{title}</p>
           <p className="text-xs text-muted-foreground">{stand}</p>
+          {status.state === 'it_pending' && <p className="text-xs text-muted-foreground">{t('calendar.waitingItMail')}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {status.state === 'it_pending' && <ResendButton cal={cal} status={status} />}
+          {/* Bei offenem IT-Feld steht dort schon „Erneut senden“ */}
+          {status.state === 'it_pending' && !showIt && <ResendButton cal={cal} status={status} />}
           {status.state === 'expired' && status.provider === 'google'
             ? <GoogleKnopf cal={cal} returnPath={returnPath} label={t('calendar.reconnect')} />
             : <OutlookKnopf cal={cal} returnPath={returnPath}
@@ -572,8 +607,10 @@ function KachelnBald() {
  * Dashboard, checklist = eine Zeile Stand mit nächstem Schritt.
  * Verarbeitet auch den Rücksprung aus Microsoft (?kalender=…).
  */
-export function CalendarConnectCard({ variant = 'settings', className, fuer = 'kunde', eingebettet = false, ruecksprung, zweck = 'standard' }: {
+export function CalendarConnectCard({ variant = 'settings', className, fuer = 'kunde', eingebettet = false, ruecksprung, zweck = 'standard', nurIt = false }: {
   variant?: Variant; className?: string; fuer?: 'kunde' | 'headhunter';
+  /** Dashboard: nur zeigen, wenn die IT zustimmen muss (nach dem Rücksprung oder solange die Anfrage läuft). */
+  nurIt?: boolean;
   /** 'demo': Admin › Demo-Termine – eigene Texte, ohne Gesprächswerkzeug. */
   zweck?: 'standard' | 'demo';
   /** In einem eigenen Schritt (Terminseite): ohne Rahmen und ohne eigene Überschrift. */
@@ -584,7 +621,7 @@ export function CalendarConnectCard({ variant = 'settings', className, fuer = 'k
   const cal = useCalendarStatus();
   const { itFlow, closeIt } = useCalendarReturn();
 
-  const inhalt = variant === 'dashboard' ? <DashboardRow cal={cal} itFlow={itFlow} closeIt={closeIt} className={className} />
+  const inhalt = variant === 'dashboard' ? <DashboardRow cal={cal} itFlow={itFlow} closeIt={closeIt} className={className} nurIt={nurIt} />
     : variant === 'checklist' ? <ChecklistLine cal={cal} itFlow={itFlow} closeIt={closeIt} className={className} />
     : eingebettet
     ? <div className={className}><SettingsBody cal={cal} itFlow={itFlow} closeIt={closeIt} ohneTitel ruecksprung={ruecksprung} /></div>
