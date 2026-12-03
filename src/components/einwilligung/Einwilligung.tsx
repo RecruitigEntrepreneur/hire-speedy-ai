@@ -7,6 +7,8 @@ import { EINWILLIGUNG_TEXTE, fuellen, type ZweckText } from '@/lib/einwilligungT
 import { ZUSATZ_TEXTE } from '@/lib/einwilligungZusatz';
 import { startePostHog, stoppePostHog } from '@/lib/posthog';
 import { zusatzLaeuft, zusatzStarten } from '@/lib/zusatzWerkzeuge';
+import { MatchuntLogo } from '@/components/ui/MatchuntLogo';
+
 
 /**
  * Einwilligung in zwei Ebenen (Design aus dem Website-Labor, 24.11.2026):
@@ -18,6 +20,11 @@ import { zusatzLaeuft, zusatzStarten } from '@/lib/zusatzWerkzeuge';
  *
  * Eigene, feste Farben (weiß, dunkle Schrift): Website und Aufnahme haben verschiedene Designs, das Fenster soll
  * auf beiden gleich aussehen.
+ *
+ * Variante A „Markenkopf“ (03.12.2026, Marko): oben das Matchunt-Logo, neutral in Schwarz auf Weiß (das blaue Band
+ * davor war Marko zu viel: „ohne die blaue Farbe im Hintergrund, dass es neutral bleibt“); Ablehnen und Zustimmen
+ * als zwei gleich große, gleich blaue Knöpfe („Nein, danke“ · „Ja, gern helfen“, rechtlich gleichwertig), die
+ * Einstellungen als Link darunter. Nach „Ja“ bedankt sich das Fenster kurz und schließt dann.
  */
 export function Einwilligung({ ort, ersteFrage }: { ort: Ort; ersteFrage?: boolean }) {
   const roh = useEinwilligungRoh();
@@ -25,6 +32,8 @@ export function Einwilligung({ ort, ersteFrage }: { ort: Ort; ersteFrage?: boole
   const [zentrale, setZentrale] = useState<Auswahl | null>(null);
   const [details, setDetails] = useState<Zweck | null>(null);
   const [geladen, setGeladen] = useState(false);
+  // Kurzer Dank nach „Ja, gern helfen“: das Fenster bleibt noch einen Augenblick offen und schließt dann von selbst.
+  const [dank, setDank] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const titel = useId();
   const sprache = seitenSprache();
@@ -61,11 +70,14 @@ export function Einwilligung({ ort, ersteFrage }: { ort: Ort; ersteFrage?: boole
   const ebene1 = Boolean(ersteFrage) && geladen && gespeichert === null && !zentrale;
   // Einmalige Nachfrage: Wahl aus Fassung 1, inzwischen gibt es ein Marketing-Werkzeug.
   const nachfrage = Boolean(ersteFrage) && geladen && !zentrale && mitMarketing && gespeichert !== null && gespeichert.fassung === 1;
-  const sichtbar = ebene1 || nachfrage || Boolean(zentrale);
+  const sichtbar = ebene1 || nachfrage || Boolean(zentrale) || dank;
 
   useEffect(() => {
     if (!sichtbar) return;
-    box.current?.querySelector<HTMLElement>('button, a')?.focus();
+    // Fokus aufs Fenster selbst, nicht auf einen Knopf (03.12.2026): sonst trug „Nein, danke“ den Fokusring wie eine
+    // Hervorhebung, und ein vorfokussiertes „Ja“ wäre eine Vorauswahl (Enter = Zustimmung). Vorleseprogramme sagen so
+    // die Überschrift an; mit Tab geht es zu den Knöpfen.
+    box.current?.focus({ preventScroll: true });
     const vorher = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = vorher; };
@@ -78,6 +90,12 @@ export function Einwilligung({ ort, ersteFrage }: { ort: Ort; ersteFrage?: boole
     return () => window.removeEventListener('keydown', taste);
   }, [zentrale]);
 
+  useEffect(() => {
+    if (!dank) return;
+    const uhr = window.setTimeout(() => setDank(false), 1600);
+    return () => window.clearTimeout(uhr);
+  }, [dank]);
+
   if (!sichtbar) return null;
 
   const fertig = (wahl: Auswahl, aktion: Aktion) => {
@@ -85,16 +103,31 @@ export function Einwilligung({ ort, ersteFrage }: { ort: Ort; ersteFrage?: boole
     setZentrale(null);
   };
 
-  const knopf = 'rounded-lg px-4 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2';
-  const voll = `${knopf} bg-neutral-900 text-white hover:bg-neutral-700`;
-  const leer = `${knopf} border border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-100`;
+  // Ablehnen und Zustimmen immer gleich (voll, blau); nur „Auswahl speichern“ ist hell.
+  const knopf = 'min-h-11 rounded-full px-5 py-2.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2';
+  const voll = `${knopf} bg-[#0071e3] text-white hover:bg-[#0062c4]`;
+  const leer = `${knopf} border border-[#0071e3]/40 bg-white text-[#0071e3] hover:bg-[#0071e3]/5`;
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-end justify-center p-3 sm:items-center sm:p-6">
+    <div className="fixed inset-0 z-[200] flex items-end justify-center p-3 pb-[max(1.75rem,calc(env(safe-area-inset-bottom)+1rem))] sm:items-center sm:p-6">
+      {/* Handy: unten in Daumenhöhe, aber mit Abstand zum Rand und zum Home-Balken (03.12.2026); ab sm in der Mitte */}
       <div className="absolute inset-0 bg-neutral-950/45" aria-hidden="true" onClick={ebene1 || nachfrage ? undefined : () => setZentrale(null)} />
-      <div ref={box} role="dialog" aria-modal="true" aria-labelledby={titel}
-        className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-5 text-neutral-900 shadow-xl">
-        {nachfrage && gespeichert ? (
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby={titel} tabIndex={-1}
+        className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-neutral-200 bg-white text-neutral-900 shadow-xl outline-none">
+        {/* Markenkopf: das Logo neutral über dem Inhalt */}
+        <div className="flex items-center gap-2 px-5 pt-5 text-[15px] font-semibold tracking-tight text-neutral-900">
+          <MatchuntLogo size={28} />
+          <span>Matchunt</span>
+        </div>
+        <div className="px-5 pb-5 pt-3">
+        {dank ? (
+          <div className="flex items-center gap-3 py-2" role="status">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#0071e3]/10 text-[#0071e3]" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="16" height="16"><path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </span>
+            <p className="text-base font-medium">{t.e1.danke}</p>
+          </div>
+        ) : nachfrage && gespeichert ? (
           <>
             <h2 id={titel} className="text-lg font-semibold tracking-tight">{zt.nachfrage.titel}</h2>
             <p className="mt-2 text-sm leading-relaxed text-neutral-600">{zt.nachfrage.text}</p>
@@ -111,22 +144,29 @@ export function Einwilligung({ ort, ersteFrage }: { ort: Ort; ersteFrage?: boole
               {t.e1.text}
               {zusatzNamen.length > 0 && <> {zt.ausserdem} {zusatzNamen.join(', ')}.</>}
             </p>
-            <div className="mt-4 flex flex-wrap gap-2">
+            {/* Zwei gleich starke Knöpfe: Nein links, Ja rechts (wo der Blick beim Lesen endet) */}
+            <div className="mt-5 grid grid-cols-2 gap-2">
               <button type="button" className={voll} onClick={() => fertig(nichts(), 'keine')}>{t.e1.ablehnen}</button>
-              <button type="button" className={leer} onClick={() => { setDetails(null); setZentrale(nichts()); }}>{t.e1.einstellungen}</button>
-              <button type="button" className={voll} onClick={() => fertig(alles(werkzeuge ?? {}), 'alle')}>{t.e1.akzeptieren}</button>
+              <button type="button" className={voll} onClick={() => { fertig(alles(werkzeuge ?? {}), 'alle'); setDank(true); }}>{t.e1.akzeptieren}</button>
             </div>
-            <p className="mt-3 text-xs text-neutral-500">
-              <a href="/impressum" className="underline-offset-2 hover:underline">{t.impressum}</a>
-              {' · '}
-              <a href="/datenschutz" className="underline-offset-2 hover:underline">{t.datenschutz}</a>
-            </p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500">
+              <button type="button" onClick={() => { setDetails(null); setZentrale(nichts()); }}
+                className="rounded-md px-1 py-1 text-sm font-medium text-[#0071e3] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3]">
+                {t.e1.einstellungen} →
+              </button>
+              <span>
+                <a href="/impressum" className="underline-offset-2 hover:underline">{t.impressum}</a>
+                {' · '}
+                <a href="/datenschutz" className="underline-offset-2 hover:underline">{t.datenschutz}</a>
+              </span>
+            </div>
           </>
         ) : (
           <Zentrale wahl={zentrale!} setWahl={setZentrale} details={details} setDetails={setDetails}
             titelId={titel} gespeichert={gespeichert} sprache={sprache} werkzeuge={werkzeuge ?? {}}
             schliessen={() => setZentrale(null)} fertig={fertig} voll={voll} leer={leer} />
         )}
+        </div>
       </div>
     </div>
   );
@@ -187,7 +227,7 @@ function Zentrale({ wahl, setWahl, details, setDetails, titelId, gespeichert, sp
                 <span className="flex shrink-0 items-center gap-1">
                   <button type="button" role="switch" aria-checked={wahl[k]} aria-label={zt.name}
                     onClick={() => setWahl({ ...wahl, [k]: !wahl[k] })}
-                    className={`relative h-6 w-10 rounded-full transition-colors ${wahl[k] ? 'bg-neutral-900' : 'bg-neutral-300'}`}>
+                    className={`relative h-6 w-10 rounded-full transition-colors ${wahl[k] ? 'bg-[#0071e3]' : 'bg-neutral-300'}`}>
                     <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${wahl[k] ? 'left-[18px]' : 'left-0.5'}`} />
                   </button>
                   <button type="button" aria-expanded={auf} aria-label={`${z.details}: ${zt.name}`} onClick={() => setDetails(auf ? null : k)}
@@ -212,10 +252,11 @@ function Zentrale({ wahl, setWahl, details, setDetails, titelId, gespeichert, sp
         {gespeichert ? fuellen(z.idZeile, { id: gespeichert.id, zeit, f: FASSUNG }) : z.nochKeine}
         {' · '}<a href="/datenschutz" className="underline underline-offset-2">{z.mehr}</a>
       </p>
-      <div className="mt-4 flex flex-wrap gap-2">
+      {/* Wie in der ersten Ebene: Ablehnen und Akzeptieren gleich stark nebeneinander, „Auswahl speichern“ darunter */}
+      <div className="mt-4 grid grid-cols-2 gap-2">
         <button type="button" className={voll} onClick={() => fertig(nichts(), 'keine')}>{z.ablehnen}</button>
-        <button type="button" className={leer} onClick={() => fertig(wahl, 'auswahl')}>{z.speichern}</button>
         <button type="button" className={voll} onClick={() => fertig(alles(werkzeuge), 'alle')}>{z.akzeptieren}</button>
+        <button type="button" className={`${leer} col-span-2`} onClick={() => fertig(wahl, 'auswahl')}>{z.speichern}</button>
       </div>
     </>
   );

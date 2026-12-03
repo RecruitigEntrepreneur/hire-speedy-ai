@@ -7,7 +7,7 @@
 export interface ZweckText { name: string; text: string; dienst: string; zweck: string; dauer: string }
 
 export interface EinwilligungTexte {
-  e1: { titel: string; text: string; ablehnen: string; einstellungen: string; akzeptieren: string };
+  e1: { titel: string; text: string; ablehnen: string; einstellungen: string; akzeptieren: string; danke: string };
   zentrale: {
     titel: string; intro: string; notwendig: string; notwendigText: string; immerAn: string;
     zwecke: { statistik: ZweckText; verbessern: ZweckText };
@@ -23,7 +23,7 @@ const DE: EinwilligungTexte = {
   e1: {
     titel: 'Helfen Sie uns, Matchunt besser zu machen',
     text: 'Wir möchten verstehen, wie Sie Website und Aufnahme nutzen und wo es hakt. Dafür nutzen wir PostHog mit Servern in Frankfurt; Eingaben und Texte werden immer geschwärzt. Sie entscheiden – jederzeit änderbar unter „Cookie-Einstellungen“ unten auf jeder Seite.',
-    ablehnen: 'Alle ablehnen', einstellungen: 'Einstellungen', akzeptieren: 'Alle akzeptieren',
+    ablehnen: 'Nein, danke', einstellungen: 'Einstellungen', akzeptieren: 'Ja, gern helfen', danke: 'Danke, das hilft uns.',
   },
   zentrale: {
     titel: 'Ihre Datenschutz-Einstellungen',
@@ -51,7 +51,7 @@ const EN: EinwilligungTexte = {
   e1: {
     titel: 'Help us make Matchunt better',
     text: "We'd like to understand how you use our website and intake and where things get stuck. For this we use PostHog with servers in Frankfurt; inputs and texts are always masked. It's your choice – you can change it any time under “Cookie settings” at the bottom of every page.",
-    ablehnen: 'Reject all', einstellungen: 'Settings', akzeptieren: 'Accept all',
+    ablehnen: 'No, thanks', einstellungen: 'Settings', akzeptieren: 'Yes, happy to help', danke: 'Thank you, that helps us.',
   },
   zentrale: {
     titel: 'Your privacy settings',
@@ -79,7 +79,7 @@ const SV: EinwilligungTexte = {
   e1: {
     titel: 'Hjälp oss att göra Matchunt bättre',
     text: 'Vi vill förstå hur du använder webbplatsen och registreringen och var det tar stopp. Till det använder vi PostHog med servrar i Frankfurt; inmatningar och texter maskeras alltid. Du bestämmer – och kan ändra när som helst under ”Cookie-inställningar” längst ned på varje sida.',
-    ablehnen: 'Avvisa alla', einstellungen: 'Inställningar', akzeptieren: 'Godkänn alla',
+    ablehnen: 'Nej tack', einstellungen: 'Inställningar', akzeptieren: 'Ja, gärna', danke: 'Tack, det hjälper oss.',
   },
   zentrale: {
     titel: 'Dina integritetsinställningar',
@@ -107,7 +107,7 @@ const NB: EinwilligungTexte = {
   e1: {
     titel: 'Hjelp oss å gjøre Matchunt bedre',
     text: 'Vi vil forstå hvordan du bruker nettstedet og registreringen, og hvor det stopper opp. Til dette bruker vi PostHog med servere i Frankfurt; inndata og tekster maskeres alltid. Du bestemmer – og kan endre det når som helst under «Cookie-innstillinger» nederst på hver side.',
-    ablehnen: 'Avvis alle', einstellungen: 'Innstillinger', akzeptieren: 'Godta alle',
+    ablehnen: 'Nei takk', einstellungen: 'Innstillinger', akzeptieren: 'Ja, gjerne', danke: 'Takk, det hjelper oss.',
   },
   zentrale: {
     titel: 'Dine personverninnstillinger',
