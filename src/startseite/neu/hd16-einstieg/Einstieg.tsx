@@ -11,9 +11,11 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "@/startseite/shims/link";
 import * as THREE from "three";
 import { BEWERBEN_URL, HH_ANMELDEN_URL } from "@/startseite/nachbau/basis";
+import { useKopfImRahmen, useSeitenSprache } from "@/startseite/website/kontext";
+import { uebersetzer, useTx } from "@/startseite/website/uebersetzen";
 import { MatchuntLogo } from "@/startseite/seite/Logo";
 import { Schluss } from "./Schluss";
-import { Satz, type Wort } from "./Satz";
+import { Satz, worteAus } from "./Satz";
 import { hhFoto } from "@/startseite/matchunt/fotos";
 import "./hd16.css";
 
@@ -21,17 +23,19 @@ import "./hd16.css";
 // dreht sich, deine Bereiche leuchten auf → die Wand, eine Stelle trägt den Akzent (übernehmen) → die eine Suche bis zum
 // Honorar (vorstellen, einstellen). Texte: die ★-Empfehlungen vom 02.12.2026 (Suchbegriff „Mandate für Headhunter“; 02.12.2026 Marko: „Mandate statt Aufträge“).
 // Je Schritt ein hervorgehobenes Wort (Matchunt-Verlauf) und ein Zeichen, das beim Überfahren zu Tinte wird – wie im Weg.
-const STATIONEN: { titel: string; worte: Wort[]; satz: string }[] = [
-  { titel: "Mandate ohne Kaltakquise.", worte: [{ w: "Mandate", hell: true, nach: "stelle" }, { w: "ohne" }, { w: "Kaltakquise", satz: "." }],
+// Die Überschriften stehen als Satz mit Markierungen (siehe worteAus in Satz.tsx): [Wort] = hervorgehoben, {art} = Zeichen
+// hinter dem Wort. Der markierte Satz ist der Schlüssel für die Übersetzung, jede Sprache hat so ihre eigene Wortfolge.
+const STATIONEN: { muster: string; satz: string }[] = [
+  { muster: "[Mandate]{stelle} ohne Kaltakquise.",
     satz: "Jede Stelle kommt von einer Firma mit Rahmenvertrag. Du rufst niemanden an, pitchst nicht, verhandelst nicht." },
-  { titel: "Stellen in deinem Fachgebiet.", worte: [{ w: "Stellen" }, { w: "in" }, { w: "deinem" }, { w: "Fachgebiet", hell: true, nach: "profil", satz: "." }],
+  { muster: "Stellen in deinem [Fachgebiet]{profil}.",
     satz: "Technik, Vertrieb, Finanzen, IT und vier weitere Bereiche. Aufgabe, Gehalt und Region siehst du sofort, dein Honorar in Euro auch." },
-  { titel: "Du übernimmst die Suche.", worte: [{ w: "Du" }, { w: "übernimmst" }, { w: "die" }, { w: "Suche", hell: true, nach: "suche", satz: "." }],
+  { muster: "Du übernimmst die [Suche]{suche}.",
     satz: "Mit der Übernahme siehst du den Firmennamen. Briefing, Anzeige, Ansprache-Texte und Gesprächsleitfaden liegen bereit." },
-  { titel: "Du stellst vor, die Firma stellt ein.", worte: [{ w: "Du" }, { w: "stellst" }, { w: "vor", nach: "kennen", satz: "," }, { w: "die" }, { w: "Firma" }, { w: "stellt", hell: true }, { w: "ein", hell: true, nach: "einstellen", satz: "." }],
+  { muster: "Du stellst vor{kennen}, die Firma [stellt] [ein]{einstellen}.",
     satz: "Deine Kandidatin gibt ihren Namen selbst frei. Bei Einstellung bekommst du 15 % vom Jahresgehalt, die Rechnung schreibt Matchunt." },
 ];
-const EINSTIEG: Wort[] = [{ w: "Besetzen", hell: true, nach: "einstellen" }, { w: "statt" }, { w: "akquirieren", satz: "." }];
+const EINSTIEG = "[Besetzen]{einstellen} statt akquirieren.";
 
 const kl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ss = (a: number, b: number, v: number) => {
@@ -81,8 +85,9 @@ const LUECKEN: [number, number, number][] = [
   [3.0, 0.75, 1.2],
 ];
 
-/** Zeichnet eine Stellenkarte mit Text (512 px, in 256er-Maßen) in den Farben und der Schrift des Stils. */
-function titelBild(c: HTMLCanvasElement, d: (typeof TITEL_KARTEN)[number], f: Farben, schrift: string, logo: HTMLImageElement | null) {
+/** Zeichnet eine Stellenkarte mit Text (512 px, in 256er-Maßen) in den Farben und der Schrift des Stils. Die Texte in
+ *  `d` und `honorar` kommen schon übersetzt. */
+function titelBild(c: HTMLCanvasElement, d: (typeof TITEL_KARTEN)[number], honorar: string, f: Farben, schrift: string, logo: HTMLImageElement | null) {
   const g = c.getContext("2d")!;
   const k = c.width / 256;
   g.setTransform(k, 0, 0, k, 0, 0);
@@ -111,7 +116,10 @@ function titelBild(c: HTMLCanvasElement, d: (typeof TITEL_KARTEN)[number], f: Fa
   while (g.measureText(d.titel).width > 148 && groesse > 13) g.font = `600 ${--groesse}px ${schrift}`;
   g.fillStyle = f.tx;
   g.fillText(d.titel, 38, 54);
-  g.font = `400 12.5px ${schrift}`;
+  let klein = 12.5;
+  g.font = `400 ${klein}px ${schrift}`;
+  // nur für längere Übersetzungen; die deutschen Zeilen passen in voller Größe
+  while (g.measureText(d.wo).width > 186 && klein > 10) g.font = `400 ${(klein -= 0.5)}px ${schrift}`;
   g.fillStyle = f.ls;
   g.fillText(d.wo, 38, 76);
   // Firmenname verwischt, Zeilen
@@ -125,7 +133,7 @@ function titelBild(c: HTMLCanvasElement, d: (typeof TITEL_KARTEN)[number], f: Fa
   // Honorar
   g.font = `400 12px ${schrift}`;
   g.fillStyle = f.ls;
-  g.fillText("Dein Honorar", 24, 190);
+  g.fillText(honorar, 24, 190);
   g.font = `600 24px ${schrift}`;
   g.fillStyle = f.ak;
   g.fillText(d.euro, 24, 218);
@@ -202,6 +210,11 @@ function kartenBild(c: HTMLCanvasElement, art: number, f: Farben, logo: HTMLImag
 }
 
 export function EinstiegHH() {
+  const kopfImRahmen = useKopfImRahmen();
+  const tx = useTx();
+  // Für die Texte auf der Leinwand: die Sprache ist je Seitenaufruf fest. useTx() liefert bei jedem Rendern eine neue
+  // Funktion und gehört darum nicht in die Abhängigkeiten der Szene; der Sprach-Code ist ein fester Wert.
+  const sprache = useSeitenSprache();
   const ref = useRef<HTMLElement>(null);
   const bild = useRef<HTMLCanvasElement>(null);
   const anker = useRef<HTMLDivElement>(null);
@@ -238,6 +251,10 @@ export function EinstiegHH() {
     } catch {
       return fest();
     }
+    // Texte der Stellenkarten in der Sprache der Seite (einmal je Aufbau der Szene)
+    const txBild = uebersetzer(sprache);
+    const titelTexte = TITEL_KARTEN.map((d) => ({ titel: txBild(d.titel), wo: txBild(d.wo), euro: txBild(d.euro) }));
+    const honorarText = txBild("Dein Honorar");
     const szene = new THREE.Scene();
     const kamera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
     kamera.position.set(0, 0, 10);
@@ -299,7 +316,7 @@ export function EinstiegHH() {
       flaechen.forEach((c, i) => kartenBild(c, i, f, logo));
       bilder.forEach((b) => (b.needsUpdate = true));
       const schrift = getComputedStyle(mu).fontFamily || "system-ui, sans-serif";
-      titelFlaechen.forEach((c, i) => titelBild(c, TITEL_KARTEN[i], f, schrift, logo));
+      titelFlaechen.forEach((c, i) => titelBild(c, titelTexte[i], honorarText, f, schrift, logo));
       titelBilder.forEach((b) => (b.needsUpdate = true));
       gitterMat.color.set(f.ak);
       const lg = logoFlaeche.getContext("2d")!;
@@ -735,7 +752,7 @@ export function EinstiegHH() {
       scheinForm.dispose();
       renderer.dispose();
     };
-  }, []);
+  }, [sprache]);
 
   const zumAblauf = (e: MouseEvent) => {
     e.preventDefault();
@@ -743,37 +760,42 @@ export function EinstiegHH() {
   };
 
   return (
-    <section ref={ref} className={`hd16${statisch ? " hd16-statisch" : ""}`}>
+    <section ref={ref} className={`hd16${statisch ? " hd16-statisch" : ""}${kopfImRahmen ? " hd16-mit-kopf" : ""}`}>
       <span id="hd16-ablauf" className="hd16-marke" aria-hidden="true" />
       <div className="hd16-buehne">
         <canvas ref={bild} className="hd16-bild" aria-hidden="true" />
         <div className="hd16-innen mu-wrap">
-          <header className="hd16-leiste">
-            <Link className="hd16-logo" href="/" aria-label="Matchunt, Startseite">
+          {/* Auf der Website bringt der Rahmen den Kopf mit Menü und Sprachwahl mit (03.12.2026, Marko: „hier fehlt das
+              Menü“); die eigene Leiste steht nur im Labor-Baukasten. */}
+          {/* Die Box und die Karten holen ihr Matchunt-Zeichen aus dem Logo der Leiste (.hd16-logo svg). Fällt die Leiste
+              weg, liegt es hier unsichtbar bereit – sonst fehlt das Logo in der Box (Fehler 03.12.2026). */}
+          {kopfImRahmen && <span className="hd16-logo" hidden aria-hidden="true"><MatchuntLogo size={38} /></span>}
+          {!kopfImRahmen && <header className="hd16-leiste">
+            <Link className="hd16-logo" href="/" aria-label={tx("Matchunt, Startseite")}>
               <MatchuntLogo size={38} />
               Matchunt
             </Link>
             <nav className="hd16-nav">
-              <a className="hd16-anmelden" href={HH_ANMELDEN_URL}>Anmelden</a>
+              <a className="hd16-anmelden" href={HH_ANMELDEN_URL}>{tx("Anmelden")}</a>
               <a className="mu-knopf hd16-knopf-klein" href={BEWERBEN_URL}>
-                Als Headhunter bewerben
+                {tx("Als Headhunter bewerben")}
               </a>
             </nav>
-          </header>
+          </header>}
 
           <div className="hd16-kopf">
             {/* Dachzeile im h1, damit der Suchbegriff „Mandate für Headhunter“ in der Hauptüberschrift steht. */}
             <h1 className="mu-h1 hd16-h1">
-              <span className="hd16-dach">Mandate für Headhunter</span>{" "}
-              <span className="hd16-zeile"><Satz worte={EINSTIEG} da={bereit || statisch} /></span>
+              <span className="hd16-dach">{tx("Mandate für Headhunter")}</span>{" "}
+              <span className="hd16-zeile"><Satz worte={worteAus(tx(EINSTIEG))} da={bereit || statisch} /></span>
             </h1>
-            <p className="mu-text">Mittelständler mit Rahmenvertrag schreiben ihre Fach- und Führungsstellen bei Matchunt aus. Du übernimmst die Suche und bekommst 15&nbsp;% vom Jahresgehalt.</p>
+            <p className="mu-text">{tx("Führende Unternehmen suchen bei Matchunt ihre Fach- und Führungskräfte. Du besetzt und bekommst 15 % vom Jahresgehalt.")}</p>
             <div className="hd16-wahl">
               <a className="mu-knopf" href={BEWERBEN_URL}>
-                Als Headhunter bewerben
+                {tx("Als Headhunter bewerben")}
               </a>
               <a className="mu-link hd16-ablauf" href="#hd16-ablauf" onClick={zumAblauf}>
-                So läuft eine Suche
+                {tx("So läuft eine Suche")}
               </a>
               {/* Gesichter: KI-Beispielfotos (matchunt/fotos.ts), vor dem Livegang echte Fotos mit Zustimmung.
                   Dahinter das Logo von KMB Partners (03.12.2026, Variante A; Logo von Danny Kostic-Bagci für die Website
@@ -787,21 +809,21 @@ export function EinstiegHH() {
                 </span>
                 <i className="hd16-dabei-trenn" aria-hidden="true" />
                 <img className="hd16-dabei-logo" src="/logos/headhunter/kmb-partners.svg" alt="" width={64} height={34} aria-hidden="true" />
-                <span className="hd16-dabei-text">Schon dabei: KMB Partners und selbstständige Headhunter</span>
+                <span className="hd16-dabei-text">{tx("Schon dabei: KMB Partners und selbstständige Headhunter")}</span>
               </div>
             </div>
           </div>
 
           <div className="hd16-weiter" aria-hidden="true">
-            <span>Scrollen</span>
+            <span>{tx("Scrollen")}</span>
             <i />
           </div>
 
           <div className="hd16-stationen">
             {STATIONEN.map((s, i) => (
-              <div key={s.titel} className={`hd16-station${schritt === i ? " hd16-an" : ""}`}>
-                <h2 className="mu-h2"><Satz worte={s.worte} da={gezeigt[i] || statisch} /></h2>
-                <p className="mu-text">{s.satz}</p>
+              <div key={s.muster} className={`hd16-station${schritt === i ? " hd16-an" : ""}`}>
+                <h2 className="mu-h2"><Satz worte={worteAus(tx(s.muster))} da={gezeigt[i] || statisch} /></h2>
+                <p className="mu-text">{tx(s.satz)}</p>
               </div>
             ))}
           </div>

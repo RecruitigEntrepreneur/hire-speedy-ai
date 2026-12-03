@@ -155,3 +155,11 @@
 @media (max-width: 640px) { .hd16-dabei { flex-wrap: wrap; gap: 8px 10px; } .hd16-dabei-text { flex-basis: 100%; font-size: 13.5px; } .hd16-gesichter img, .hd16-gesichter i { width: 30px; height: 30px; } .hd16-dabei-logo { height: 28px; } .hd16-dabei-trenn { height: 24px; } }
 @media (prefers-reduced-motion: reduce) { .hd16-weiter i::after { animation: none; top: 30%; } }
 .hd16-statisch .hd16-weiter { display: none; }
+
+/* Mit dem Kopf der Website (Menü, Sprachwahl): die Bühne klebt unter dem Kopf und ist um seine Höhe niedriger,
+   damit unten nichts abgeschnitten wird (03.12.2026). */
+.hd16-mit-kopf { --hd16-kopf: 65px; }
+.hd16-mit-kopf .hd16-buehne { top: var(--hd16-kopf); height: calc(100vh - var(--hd16-kopf)); }
+@supports (height: 100svh) { .hd16-mit-kopf .hd16-buehne { height: calc(100svh - var(--hd16-kopf)); } }
+@media (max-width: 479px) { .hd16-mit-kopf { --hd16-kopf: 57px; } }
+.hd16-statisch.hd16-mit-kopf .hd16-buehne { top: 0; height: auto; }

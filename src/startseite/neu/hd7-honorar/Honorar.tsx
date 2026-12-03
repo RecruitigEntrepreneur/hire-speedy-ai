@@ -9,6 +9,7 @@
 // - 13.500 € bei 90.000 € Jahresgehalt ist ein Beispiel und als solches gekennzeichnet.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { BEWERBEN_URL } from "@/startseite/nachbau/basis";
+import { useTx } from "@/startseite/website/uebersetzen";
 import "./hd7.css";
 
 const SCHRITTE: { name: string; satz: string }[] = [
@@ -20,6 +21,7 @@ const SCHRITTE: { name: string; satz: string }[] = [
 const ENDE = SCHRITTE.length - 1;
 
 export function Honorar() {
+  const tx = useTx();
   const ref = useRef<HTMLElement>(null);
   const [da, setDa] = useState(false);
   useEffect(() => {
@@ -34,37 +36,37 @@ export function Honorar() {
     <section className="hd7" ref={ref} data-da={da}>
       <div className="mu-wrap hd7-innen">
         <div className="hd7-links hd7-steig">
-          <h2 className="mu-h2">15&nbsp;% vom Jahresgehalt. Für dich.</h2>
-          <p className="mu-text mu-leise">Dein Honorar, wenn deine Kandidatin eingestellt wird. Rechnung und Inkasso übernimmt Matchunt.</p>
-          <a className="mu-knopf" href={BEWERBEN_URL}>Als Headhunter bewerben</a>
+          <h2 className="mu-h2">{tx("15\u00A0% vom Jahresgehalt. Für dich.")}</h2>
+          <p className="mu-text mu-leise">{tx("Dein Honorar, wenn deine Kandidatin eingestellt wird. Rechnung und Inkasso übernimmt Matchunt.")}</p>
+          <a className="mu-knopf" href={BEWERBEN_URL}>{tx("Als Headhunter bewerben")}</a>
         </div>
 
         <div className="hd7-karten hd7-steig">
           <div className="hd7-beleg mu-feld">
             <div>
-              <p className="hd7-wort">Dein Honorar</p>
-              <p className="hd7-gross">13.500&nbsp;€</p>
-              <p className="hd7-unter">bei 90.000&nbsp;€ Jahresgehalt (Beispiel)</p>
+              <p className="hd7-wort">{tx("Dein Honorar")}</p>
+              <p className="hd7-gross">{tx("13.500\u00A0€")}</p>
+              <p className="hd7-unter">{tx("bei 90.000\u00A0€ Jahresgehalt (Beispiel)")}</p>
             </div>
-            <ol className="hd7-weg" aria-label="Wann dein Honorar fällig wird">
+            <ol className="hd7-weg" aria-label={tx("Wann dein Honorar fällig wird")}>
               {SCHRITTE.map((s, i) => (
                 <li key={s.name} data-ende={i === ENDE} style={{ "--hd7-i": i } as CSSProperties}>
                   <i className="hd7-punkt" aria-hidden="true" />
-                  <b>{s.name}</b>
-                  <span>{s.satz}</span>
+                  <b>{tx(s.name)}</b>
+                  <span>{tx(s.satz)}</span>
                 </li>
               ))}
             </ol>
           </div>
           <div className="hd7-klein mu-karte">
-            <strong>15&nbsp;%</strong>
-            <b>vom Jahresgehalt, für dich</b>
-            <span>Fällig mit der Einstellung.</span>
+            <strong>{tx("15\u00A0%")}</strong>
+            <b>{tx("vom Jahresgehalt, für dich")}</b>
+            <span>{tx("Fällig mit der Einstellung.")}</span>
           </div>
           <div className="hd7-klein mu-karte">
             <strong>0</strong>
-            <b>Rechnungen, die du schreibst</b>
-            <span>Die Firma hat einen Rahmenvertrag mit Matchunt.</span>
+            <b>{tx("Rechnungen, die du schreibst")}</b>
+            <span>{tx("Die Firma hat einen Rahmenvertrag mit Matchunt.")}</span>
           </div>
         </div>
       </div>

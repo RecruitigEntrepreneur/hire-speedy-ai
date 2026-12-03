@@ -8,6 +8,7 @@
 // - Link „Als Headhunter bewerben“ führt auf BEWERBEN_URL (Recruiter-Onboarding).
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { BEWERBEN_URL, useSichtbar } from "@/startseite/nachbau/basis";
+import { useTx } from "@/startseite/website/uebersetzen";
 import "./hd5.css";
 
 const BEREICHE: { name: string; ton: number; stellen: string[] }[] = [
@@ -23,6 +24,7 @@ const BEREICHE: { name: string; ton: number; stellen: string[] }[] = [
 const TAKT_MS = 3800;
 
 export function Bereiche() {
+  const tx = useTx();
   const [ref, da] = useSichtbar<HTMLDivElement>(0.4);
   const [an, setAn] = useState(0);
   const [fest, setFest] = useState(false);
@@ -45,15 +47,15 @@ export function Bereiche() {
   return (
     <section className="hd5">
       <div className="mu-wrap hd5-kopf">
-        <h2 className="mu-h2">Such dort, wo du dich auskennst.</h2>
-        <p className="mu-text mu-leise">Fach- und Führungsstellen im Mittelstand, in acht Bereichen.</p>
+        <h2 className="mu-h2">{tx("Such dort, wo du dich auskennst.")}</h2>
+        <p className="mu-text mu-leise">{tx("Fach- und Führungsstellen in acht Bereichen.")}</p>
       </div>
       <div
         ref={ref}
         className="hd5-raum"
         role="group"
-        aria-roledescription="Galerie"
-        aria-label="Bereiche"
+        aria-roledescription={tx("Galerie")}
+        aria-label={tx("Bereiche")}
         tabIndex={0}
         onKeyDown={taste}
         onPointerDown={(e) => { zug.current = e.clientX; }}
@@ -77,20 +79,20 @@ export function Bereiche() {
               style={{ "--d": d, "--a": Math.abs(d), "--ton": `${b.ton}%` } as CSSProperties}
             >
               <i className="hd5-farbe" aria-hidden="true" />
-              <b>{b.name}</b>
-              <ul className="hd5-stellen">{b.stellen.map((s) => <li key={s}>{s}</li>)}</ul>
+              <b>{tx(b.name)}</b>
+              <ul className="hd5-stellen">{b.stellen.map((s) => <li key={s}>{tx(s)}</li>)}</ul>
             </button>
           );
         })}
       </div>
       <div className="mu-wrap hd5-fuss">
         <div className="hd5-steuer">
-          <button type="button" aria-label="Vorheriger Bereich" onClick={() => geh(an - 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
-          <span aria-live="polite">{an + 1} von {n}</span>
-          <button type="button" aria-label="Nächster Bereich" onClick={() => geh(an + 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+          <button type="button" aria-label={tx("Vorheriger Bereich")} onClick={() => geh(an - 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+          <span aria-live="polite">{tx("{a} von {n}", { a: an + 1, n })}</span>
+          <button type="button" aria-label={tx("Nächster Bereich")} onClick={() => geh(an + 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
         </div>
-        <span className="mu-klein">Beispiele für Stellen, keine laufenden Suchen.</span>
-        <a className="mu-link" href={BEWERBEN_URL}>Als Headhunter bewerben</a>
+        <span className="mu-klein">{tx("Beispiele für Stellen, keine laufenden Suchen.")}</span>
+        <a className="mu-link" href={BEWERBEN_URL}>{tx("Als Headhunter bewerben")}</a>
       </div>
     </section>
   );

@@ -10,6 +10,7 @@
 // - Stelle und Honorar sind ein Beispiel (90.000 € Jahresgehalt → 13.500 €).
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { BEWERBEN_URL, useSichtbar } from "@/startseite/nachbau/basis";
+import { useTx } from "@/startseite/website/uebersetzen";
 import "./hd15.css";
 
 const ik = (d: ReactNode) => (
@@ -22,6 +23,7 @@ const IK_LISTE = ik(<><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4.5 6h.5M4.5
 const IK_SCHLOSS = ik(<><path d="M6 11h12v9H6z" /><path d="M9 11V8a3 3 0 0 1 6 0v3" /></>);
 
 type Art = "einfuegen" | "datei" | "schreiben" | "liste";
+// Texte bleiben hier deutsch und gehen beim Rendern durch tx(…).
 // Die vier Unterlagen. `art` = wie sich das Blatt füllt (die drei Bewegungen der Vorlage, dazu Zeile für Zeile).
 const WEGE: { art: Art; name: string; titel: string; satz: string; bild: ReactNode }[] = [
   { art: "einfuegen", name: "Briefing", titel: "Briefing", satz: "Das Briefing fasst zusammen, was die Firma sucht.", bild: IK_BRIEFING },
@@ -29,6 +31,7 @@ const WEGE: { art: Art; name: string; titel: string; satz: string; bild: ReactNo
   { art: "schreiben", name: "Erste Nachricht", titel: "Entwurf für die erste Nachricht", satz: "Entwürfe für deine erste Nachricht an Kandidatinnen und Kandidaten.", bild: IK_NACHRICHT },
   { art: "liste", name: "Leitfaden", titel: "Gesprächsleitfaden", satz: "Der Gesprächsleitfaden für deine Gespräche zur Stelle.", bild: IK_LISTE },
 ];
+const DATEI = "anzeige-leitung-konstruktion.pdf";
 const STELLE = { titel: "Leitung Konstruktion (m/w/d)", branche: "Maschinenbau", region: "Region Stuttgart", honorar: "13.500 €", rechnung: "Beispiel: 15 % von 90.000 €" };
 const ZEILEN = [94, 100, 82, 97, 88, 56];
 
@@ -49,6 +52,7 @@ function Ecken() {
 }
 
 export function AbschlussHD() {
+  const tx = useTx();
   const [ref, da] = useSichtbar<HTMLDivElement>(0.4);
   const [weg, setWeg] = useState(0);
   const reiter = useRef<(HTMLButtonElement | null)[]>([]);
@@ -69,28 +73,28 @@ export function AbschlussHD() {
       <div className="hd15-in">
         <div className="hd15-tafel hd15-kopf">
           <Ecken />
-          <h2 className="mu-h1 hd15-h2">Welche Stelle übernimmst du zuerst?</h2>
-          <p className="mu-text hd15-satz">Bewerben, Vertrag, erste Suche.</p>
-          <a className="mu-knopf" href={BEWERBEN_URL}>Als Headhunter bewerben</a>
+          <h2 className="mu-h1 hd15-h2">{tx("Welche Stelle übernimmst du zuerst?")}</h2>
+          <p className="mu-text hd15-satz">{tx("Bewerben, Vertrag, erste Suche.")}</p>
+          <a className="mu-knopf" href={BEWERBEN_URL}>{tx("Als Headhunter bewerben")}</a>
         </div>
 
         <div ref={ref} className="hd15-tafel hd15-kasten" data-da={da}>
           <Ecken />
           <div className="hd15-stelle">
             <div className="hd15-stelle-text">
-              <b className="hd15-stelle-titel">{STELLE.titel}</b>
+              <b className="hd15-stelle-titel">{tx(STELLE.titel)}</b>
               <span className="hd15-meta">
-                <span>{STELLE.branche}</span><span aria-hidden="true">·</span><span>{STELLE.region}</span><span className="hd15-punkt" aria-hidden="true">·</span>
-                <span className="hd15-verborgen">{IK_SCHLOSS}Firma verborgen</span>
+                <span>{tx(STELLE.branche)}</span><span aria-hidden="true">·</span><span>{tx(STELLE.region)}</span><span className="hd15-punkt" aria-hidden="true">·</span>
+                <span className="hd15-verborgen">{IK_SCHLOSS}{tx("Firma verborgen")}</span>
               </span>
             </div>
             <div className="hd15-honorar">
-              <small>Dein Honorar</small>
-              <b>{STELLE.honorar}</b>
-              <small>{STELLE.rechnung}</small>
+              <small>{tx("Dein Honorar")}</small>
+              <b>{tx(STELLE.honorar)}</b>
+              <small>{tx(STELLE.rechnung)}</small>
             </div>
           </div>
-          <div className="hd15-reiter" role="tablist" aria-label="Vier Unterlagen zur Stelle" onKeyDown={taste}>
+          <div className="hd15-reiter" role="tablist" aria-label={tx("Vier Unterlagen zur Stelle")} onKeyDown={taste}>
             {WEGE.map((x, i) => (
               <button
                 key={x.art}
@@ -103,21 +107,21 @@ export function AbschlussHD() {
                 tabIndex={i === weg ? 0 : -1}
                 onClick={() => setWeg(i)}
               >
-                {x.bild}{x.name}
+                {x.bild}{tx(x.name)}
               </button>
             ))}
           </div>
           <div className="hd15-feld" role="tabpanel" id="hd15-feld" aria-labelledby={`hd15-reiter-${weg}`}>
             <div key={weg} className="hd15-blatt" data-art={w.art} aria-hidden="true">
-              {w.art === "datei" && <span className="hd15-datei">{IK_BLATT}anzeige-leitung-konstruktion.pdf</span>}
-              <b className="hd15-titel">{w.art === "schreiben" ? <Tipp text={w.titel} an={da} /> : w.titel}</b>
+              {w.art === "datei" && <span className="hd15-datei">{IK_BLATT}{tx(DATEI)}</span>}
+              <b className="hd15-titel">{w.art === "schreiben" ? <Tipp text={tx(w.titel)} an={da} /> : tx(w.titel)}</b>
               {ZEILEN.map((b, i) => (
                 <i key={i} className="hd15-zeile" style={{ "--i": i, "--w": `${b}%` } as CSSProperties} />
               ))}
             </div>
             <div className="hd15-fuss">
-              <p className="hd15-weg">{w.satz}</p>
-              <a className="mu-knopf" href={BEWERBEN_URL}>Suche übernehmen</a>
+              <p className="hd15-weg">{tx(w.satz)}</p>
+              <a className="mu-knopf" href={BEWERBEN_URL}>{tx("Suche übernehmen")}</a>
             </div>
           </div>
         </div>

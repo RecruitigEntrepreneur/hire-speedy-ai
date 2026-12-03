@@ -3,6 +3,7 @@
 // fällig wird. Alle Werte sind Beispiele (90.000 € Jahresgehalt, 15 % = 13.500 €).
 import { useEffect, useState } from "react";
 import { MatchuntLogo } from "@/startseite/seite/Logo";
+import { useTx } from "@/startseite/website/uebersetzen";
 
 const SCHRITTE = [
   { stand: "Neu in deinem Bereich", knopf: "Suche übernehmen" },
@@ -14,6 +15,7 @@ const WEG = ["Suche", "Vorgestellt", "Gespräch", "Eingestellt"];
 const ENDE = SCHRITTE.length - 1;
 
 export function Schluss({ an, sofort }: { an: boolean; sofort: boolean }) {
+  const tx = useTx();
   const [n, setN] = useState(0);
   const [druck, setDruck] = useState(false);
   const [zeiger, setZeiger] = useState(false);
@@ -43,43 +45,43 @@ export function Schluss({ an, sofort }: { an: boolean; sofort: boolean }) {
       <div className="hd16-sch-kopf">
         <div className="hd16-eine-kreis" aria-hidden="true"><MatchuntLogo size={28} /></div>
         <div className="hd16-sch-wer">
-          <b>Leitung Konstruktion</b>
-          <span className="mu-leise">Maschinenbau · Region Stuttgart</span>
+          <b>{tx("Leitung Konstruktion")}</b>
+          <span className="mu-leise">{tx("Maschinenbau · Region Stuttgart")}</span>
         </div>
-        <span key={n} className="hd16-sch-stand">{SCHRITTE[n].stand}</span>
+        <span key={n} className="hd16-sch-stand">{tx(SCHRITTE[n].stand)}</span>
       </div>
 
       <dl className="hd16-sch-fakten">
-        <div><dt>Jahresgehalt</dt><dd>90.000 €</dd></div>
-        <div><dt>Dein Honorar</dt><dd>13.500 €</dd></div>
-        <div><dt>Kundenschutz</dt><dd>12 Monate</dd></div>
+        <div><dt>{tx("Jahresgehalt")}</dt><dd>{tx("90.000 €")}</dd></div>
+        <div><dt>{tx("Dein Honorar")}</dt><dd>{tx("13.500 €")}</dd></div>
+        <div><dt>{tx("Kundenschutz")}</dt><dd>{tx("12 Monate")}</dd></div>
       </dl>
 
       <ul className="hd16-eine-daten">
-        <li>Briefing</li>
-        <li>Anzeige</li>
-        <li>Leitfaden</li>
+        <li>{tx("Briefing")}</li>
+        <li>{tx("Anzeige")}</li>
+        <li>{tx("Leitfaden")}</li>
       </ul>
 
       <p className="hd16-sch-von">
-        <i aria-hidden="true">Du</i>
-        <span className="mu-leise">Vorgestellt von dir, nach einem Gespräch</span>
+        <i aria-hidden="true">{tx("Du")}</i>
+        <span className="mu-leise">{tx("Vorgestellt von dir, nach einem Gespräch")}</span>
       </p>
 
       <div className="hd16-sch-tat">
         <span className="hd16-sch-knopf" data-druck={druck} data-ruhe={fertig}>
-          <span key={n}>{SCHRITTE[n].knopf}</span>
+          <span key={n}>{tx(SCHRITTE[n].knopf)}</span>
         </span>
         <span className="hd16-sch-zeiger" data-da={zeiger} data-druck={druck} aria-hidden="true" />
       </div>
 
-      <ol className="hd16-sch-weg" aria-label="Stand deiner Suche">
+      <ol className="hd16-sch-weg" aria-label={tx("Stand deiner Suche")}>
         {WEG.map((w, i) => (
-          <li key={w} data-an={i <= n}>{w}</li>
+          <li key={w} data-an={i <= n}>{tx(w)}</li>
         ))}
       </ol>
 
-      <p className="hd16-sch-fuss" data-da={fertig}>Beispiel: 15 % von 90.000 € Jahresgehalt. Die Rechnung schreibt Matchunt.</p>
+      <p className="hd16-sch-fuss" data-da={fertig}>{tx("Beispiel: 15 % von 90.000 € Jahresgehalt. Die Rechnung schreibt Matchunt.")}</p>
     </div>
   );
 }

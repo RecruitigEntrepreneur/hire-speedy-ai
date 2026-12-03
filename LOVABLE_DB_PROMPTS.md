@@ -2231,3 +2231,21 @@ Der Einstieg zeichnet in 3D und braucht dafür die Bibliothek `three` – sie st
 > 7. Am Code sonst nichts ändern. Am Ende melden: Publish durch, und ob `three` installiert wurde.
 
 ---
+
+## 83 — Website: Headhunter-Seite mit Menü, in vier Sprachen, neuer erster Satz (03.12.2026)
+
+Commit siehe `git log` („Website: Headhunter-Seite mit Menü und Übersetzung“). Nach Nr. 81 (Lovable hat ihn im
+Commit als „Nr. 82“ benannt; die Nummer 82 bleibt deshalb frei).
+Die Seite `/headhunter` bekommt oben den Kopf der Website mit Menü, Anmelde-Auswahl und Sprachwahl. Alle
+14 Sektionen sind in Englisch, Schwedisch und Norwegisch übersetzt (`src/startseite/website/uebersetzung/hd-*.ts`).
+Erster Satz neu: „Führende Unternehmen suchen bei Matchunt ihre Fach- und Führungskräfte.“ Die Tinte in den
+Überschriften des Einstiegs läuft von selbst. Nur Dateien unter `src/startseite/` und `src/pages/Headhunter.tsx`.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---

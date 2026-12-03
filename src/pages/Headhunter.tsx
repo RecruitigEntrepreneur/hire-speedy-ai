@@ -15,6 +15,7 @@ import Gruender from '@/startseite/neu/hd14-gruender';
 import Fragen from '@/startseite/neu/hd13-fragen';
 import Abschluss from '@/startseite/neu/hd15-abschluss';
 import { Rahmen } from '@/startseite/website/Rahmen';
+import { Kopf } from '@/startseite/website/Kopf';
 import { websiteSprache } from './website/sprache';
 import '@/startseite/matchunt/stil.css';
 import '@/startseite/seiten/seiten.css';
@@ -22,8 +23,9 @@ import '@/startseite/schriften.css';
 
 /**
  * „Für Headhunter“: Seite HD („Für Headhunter D“) aus dem Website-Labor (03.12.2026, Marko: „die aktuelle Headhunter-Seite
- * ersetzt diese Seite D“). Kommt per `node scripts/startseite-aus-labor.mjs`. Der Einstieg bringt seine eigene Kopfzeile
- * mit (Logo, Anmelden, Bewerben) und braucht die 3D-Bibliothek three; der Abschluss ist die letzte Sektion der Seite.
+ * ersetzt diese Seite D“). Kommt per `node scripts/startseite-aus-labor.mjs`. Oben steht der Kopf der Website mit Menü und
+ * Sprachwahl (03.12.2026, Marko: „hier fehlt das Menü“); der Einstieg braucht die 3D-Bibliothek three; der Abschluss ist
+ * die letzte Sektion der Seite. Die Sektionen sind in Englisch, Schwedisch und Norwegisch übersetzt (website/uebersetzung/hd-*).
  */
 const SEKTIONEN = [
   ['neu:hd16', Einstieg], ['neu:hd2', Leiste], ['neu:hd3', Klammer], ['neu:hd5', Bereiche], ['neu:hd4', Einmal],
@@ -31,7 +33,7 @@ const SEKTIONEN = [
   ['neu:hd12', Akademie], ['neu:hd14', Gruender], ['neu:hd13', Fragen], ['neu:hd15', Abschluss],
 ] as const;
 
-/** Sprungmarken für Links von außen („Ablauf“, „Verdienst“). */
+/** Sprungmarken der Kopfzeile dieser Seite („Ablauf“, „Verdienst“). */
 const ANKER: Record<string, string> = { 'neu:hd8': 'ablauf', 'neu:hd7': 'verdienst' };
 
 export default function Headhunter() {
@@ -47,7 +49,7 @@ export default function Headhunter() {
   }, [hash]);
   return (
     <div className="mu-schriften">
-      <Rahmen code={code} stil="apple" modus="hell">
+      <Rahmen code={code} stil="apple" modus="hell" kopf={<Kopf art="headhunter" />}>
         {SEKTIONEN.map(([id, Teil]) => (
           <div key={id} id={ANKER[id]} className="sa-teil">
             <div className="mu" data-stil="apple" data-modus="hell"><Teil /></div>

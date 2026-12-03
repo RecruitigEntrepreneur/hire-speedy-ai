@@ -14,8 +14,13 @@ import aufgaben from "./aufgaben";
 import fragen from "./fragen";
 import karriere from "./karriere";
 import startseiteNeu from "./startseite-neu";
+import hdA from "./hd-a";
+import hdB from "./hd-b";
+import hdC from "./hd-c";
 
-const TEILE: Woerterbuch[] = [einstieg, logos, klammer, satzweg, bahnen, preis, plattform, notizen, aufgaben, fragen, karriere, startseiteNeu];
+const TEILE: Woerterbuch[] = [einstieg, logos, klammer, satzweg, bahnen, preis, plattform, notizen, aufgaben, fragen, karriere, startseiteNeu,
+  // Headhunter-Seite D (03.12.2026)
+  hdA, hdB, hdC];
 
 const zusammen = (sprache: keyof Woerterbuch) => Object.assign({}, ...TEILE.map((t) => t[sprache])) as Record<string, string>;
 

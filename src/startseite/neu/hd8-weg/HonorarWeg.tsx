@@ -12,6 +12,7 @@
 // - Fenster 4: Wortlaut der Freigabe-Anfrage an die Kandidatin mit der App abgleichen.
 import { useEffect, useRef, useState } from "react";
 import { BEWERBEN_URL } from "@/startseite/nachbau/basis";
+import { useTx } from "@/startseite/website/uebersetzen";
 import "./hd8.css";
 import { BILDER } from "./Bilder";
 import { Teil } from "./Satz";
@@ -35,6 +36,7 @@ function bahn(p: Punkt[]) {
 }
 
 export function HonorarWeg() {
+  const tx = useTx();
   const buehne = useRef<HTMLDivElement>(null);
   const spur = useRef<SVGPathElement>(null);
   const ende = useRef<HTMLDivElement>(null);
@@ -135,7 +137,7 @@ export function HonorarWeg() {
   return (
     <section className="hd8 hd8-satzweg hd8-blau" data-bereit={bereit}>
       <div className="mu-wrap">
-        <h2 className="mu-h2 hd8-h2">Ein Weg von der Stelle <span className="mu-leise">bis zum Honorar.</span></h2>
+        <h2 className="mu-h2 hd8-h2">{tx("Ein Weg von der Stelle")} <span className="mu-leise">{tx("bis zum Honorar.")}</span></h2>
 
         <div className="hd8-buehne" ref={buehne}>
           <svg className="hd8-linie" aria-hidden="true">
@@ -159,7 +161,7 @@ export function HonorarWeg() {
             ))}
           </div>
           <div className="hd8-ende" ref={ende}>
-            <a className="mu-knopf" href={BEWERBEN_URL}>{KNOPF}</a>
+            <a className="mu-knopf" href={BEWERBEN_URL}>{tx(KNOPF)}</a>
           </div>
         </div>
       </div>
