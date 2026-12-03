@@ -33,13 +33,13 @@ export function useCalendarStatus() {
   /** Führt zur Anmeldung bei Microsoft; der Rücksprung landet auf returnPath (?kalender=…). */
   const connect = useMutation({
     mutationFn: (returnPath: string) => calendarApi.connect(returnPath, 'microsoft'),
-    onSuccess: ({ url }) => { window.location.href = url; },
+    onSuccess: ({ url }) => { merkeMicrosoftVersuch(); window.location.href = url; },
   });
 
   /** Dasselbe für Google Kalender und Zoom (26.11.2026). */
   const connectTo = useMutation({
     mutationFn: ({ provider, returnPath }: { provider: ConnectProvider; returnPath: string }) => calendarApi.connect(returnPath, provider),
-    onSuccess: ({ url }) => { window.location.href = url; },
+    onSuccess: ({ url }, { provider }) => { if (provider === 'microsoft') merkeMicrosoftVersuch(); window.location.href = url; },
   });
 
   /** Ohne Anbieter: den Kalender trennen (Outlook oder Google); 'zoom' trennt Zoom. */
@@ -110,6 +110,30 @@ function parseReturn(search: string): CalendarReturn {
   return null;
 }
 
+// Absprung zu Microsoft (03.12.2026, Luca): Wer auf Microsofts Seite „Administratorgenehmigung erforderlich“ hängen
+// bleibt und ohne Rücksprung wiederkommt (Zurück-Taste, neuer Tab), bekam gar keine Erklärung. Darum ein Merker beim
+// Absprung; kommt die Seite binnen 30 Minuten ohne ?kalender=… wieder, erscheint die IT-Erklärung mit vorsichtigem Text.
+const VERSUCH_KEY = 'matchunt-kalender-versuch';
+const VERSUCH_GUELTIG_MS = 30 * 60_000;
+
+function merkeMicrosoftVersuch() {
+  try { localStorage.setItem(VERSUCH_KEY, String(Date.now())); } catch { /* ohne Speicher: kein Merker */ }
+}
+
+/** true, wenn der Absprung zu Microsoft weniger als 30 Minuten her ist (liest nur, löscht nicht). */
+export function versuchOffen(gemerkt: string | null, now = Date.now()): boolean {
+  const at = Number(gemerkt);
+  return !!gemerkt && Number.isFinite(at) && at <= now && now - at < VERSUCH_GUELTIG_MS;
+}
+
+function liesVersuch(): boolean {
+  try { return versuchOffen(localStorage.getItem(VERSUCH_KEY)); } catch { return false; }
+}
+
+function loescheVersuch() {
+  try { localStorage.removeItem(VERSUCH_KEY); } catch { /* nichts zu tun */ }
+}
+
 /** Name des Anbieters aus dem Rücksprung (?anbieter=google|zoom), sonst Outlook. */
 function providerName(search: string): string {
   const a = new URLSearchParams(search).get('anbieter');
@@ -129,7 +153,29 @@ export function useCalendarReturn() {
   const queryClient = useQueryClient();
   const [ret] = useState<CalendarReturn>(() => (typeof window === 'undefined' ? null : parseReturn(window.location.search)));
   const [name] = useState(() => (typeof window === 'undefined' ? 'Outlook' : providerName(window.location.search)));
-  const [itFlow, setItFlow] = useState(ret === 'it');
+  // Ohne Rücksprung, aber frisch von Microsoft zurück: IT-Weg anbieten, ohne zu behaupten, dass es daran lag
+  const [ohneRuecksprung] = useState(() => typeof window !== 'undefined' && !ret && !new URLSearchParams(window.location.search).has('kalender') && liesVersuch());
+  const [itFlow, setItFlow] = useState(ret === 'it' || ohneRuecksprung);
+  // vorsichtiger Text: Microsoft meldete nur „abgelehnt“ (AADSTS65004) oder es kam gar kein Rücksprung
+  const [itSanft, setItSanft] = useState(() => ohneRuecksprung
+    || (ret === 'it' && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('grund') === 'abgelehnt'));
+
+  // Jeder Rücksprung (und jede Anzeige nach dem Merker) verbraucht den Merker
+  useEffect(() => {
+    if (ret || ohneRuecksprung || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('kalender'))) loescheVersuch();
+  }, [ret, ohneRuecksprung]);
+
+  // Zurück-Taste von Microsoft: Der Browser holt die Seite oft unverändert aus dem Zwischenspeicher (kein neues Laden)
+  useEffect(() => {
+    const beimZeigen = (e: PageTransitionEvent) => {
+      if (!e.persisted || !liesVersuch()) return;
+      loescheVersuch();
+      setItSanft(true);
+      setItFlow(true);
+    };
+    window.addEventListener('pageshow', beimZeigen);
+    return () => window.removeEventListener('pageshow', beimZeigen);
+  }, []);
 
   useEffect(() => {
     if (!ret) return;
@@ -151,7 +197,7 @@ export function useCalendarReturn() {
     }, 0);
   }, [ret, name, queryClient]);
 
-  return { itFlow, openIt: () => setItFlow(true), closeIt: () => setItFlow(false) };
+  return { itFlow, itSanft, openIt: () => setItFlow(true), closeIt: () => setItFlow(false) };
 }
 
 /** „heute“, „gestern“, „vor 3 Tagen“ -- nach Kalendertagen in deutscher Zeit. */

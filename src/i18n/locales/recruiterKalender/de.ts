@@ -15,6 +15,7 @@ const de = {
     mailFailed: 'Die Mail konnte nicht gesendet werden. Kopier den Link und schick ihn deiner IT selbst.',
     itTitle: 'Deine IT muss einmal zustimmen',
     itLead: 'Das ist kein Fehler: Microsoft lässt bei deiner Firma nur Administratoren neue Apps verbinden. Deine IT gibt Matchunt einmal frei, danach verbindest du deinen Kalender selbst.',
+    itLeadIfAsked: 'Hat Microsoft nach einem Administrator gefragt? Dann ist das kein Fehler: Bei deiner Firma dürfen nur Administratoren neue Apps verbinden. Deine IT gibt Matchunt einmal frei, danach verbindest du deinen Kalender selbst.',
     itRights: 'Matchunt braucht Zugriff auf deinen Kalender, um frei und belegt zu sehen und Gesprächstermine einzutragen. Kein Zugriff auf Mails, Dateien oder Chats.',
     itSteps: {
       sendTitle: 'Du sendest den Link',

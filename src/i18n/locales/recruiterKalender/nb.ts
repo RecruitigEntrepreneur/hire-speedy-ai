@@ -16,6 +16,7 @@ const nb: Messages<typeof de> = {
     mailFailed: 'E-posten kunne ikke sendes. Kopier lenken og send den selv til IT-avdelingen deres.',
     itTitle: 'IT-avdelingen deres må godkjenne én gang',
     itLead: 'Dette er ingen feil: Microsoft lar bare administratorer koble til nye apper i firmaet deres. IT godkjenner Matchunt én gang, deretter kobler du og kollegene dine til kalenderen selv.',
+    itLeadIfAsked: 'Ba Microsoft om en administrator? Da er dette ingen feil: i firmaet deres kan bare administratorer koble til nye apper. IT godkjenner Matchunt én gang, deretter kobler du og kollegene dine til kalenderen selv.',
     itRights: 'Matchunt trenger tilgang til kalenderen din for å se ledig/opptatt og legge inn intervjutider. Ingen tilgang til e-post, filer eller chatter.',
     itSteps: {
       sendTitle: 'Du sender lenken',

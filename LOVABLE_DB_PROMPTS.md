@@ -2303,3 +2303,21 @@ Lokal an zwei Testkonten geprüft (zurückgerollt). Bewusst mit Daten-Löschung 
 >    („Bereinigung Testkonten: … Zeilen werden gelöscht …“, „… fertig …“), falls sichtbar.
 
 ---
+
+## 91 — Kalender: IT-Erklärung auch nach „Zurück zur App“ bei Microsoft (03.12.2026)
+
+Commit siehe `git log` („Kalender: IT-Erklärung auch nach ‚Zurück zur App‘ …“). Nach Nr. 90.
+Luca (kein Admin) kam von Microsofts Seite „Administratorgenehmigung erforderlich“ zurück und sah die neue
+Erklärung nicht: Microsoft meldet dann AADSTS65004 („User declined“), der Rücksprung erkannte nur 65001/90094.
+Jetzt führt auch 65004 zur IT-Erklärung (mit vorsichtigem Text). Wer ganz ohne Rücksprung wiederkommt
+(Zurück-Taste, neuer Tab), bekommt sie binnen 30 Minuten ebenfalls. Edge Function `calendar-oauth-callback`
+(über `_shared/calendar-connect-service.ts`) und Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Genau diese Edge Function deployen: `calendar-oauth-callback`.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Deploy und Publish durch.
+
+---

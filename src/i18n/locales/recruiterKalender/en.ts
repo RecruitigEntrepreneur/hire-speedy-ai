@@ -16,6 +16,7 @@ const en: Messages<typeof de> = {
     mailFailed: 'The email could not be sent. Copy the link and send it to your IT yourself.',
     itTitle: 'Your IT needs to approve once',
     itLead: 'This isn\'t an error: Microsoft only lets administrators connect new apps at your company. Your IT approves Matchunt once, then you and your colleagues connect your calendars yourselves.',
+    itLeadIfAsked: 'Did Microsoft ask for an administrator? Then this isn\'t an error: only administrators can connect new apps at your company. Your IT approves Matchunt once, then you and your colleagues connect your calendars yourselves.',
     itRights: 'Matchunt needs access to your calendar to see when you\'re free or busy and to add interview appointments. No access to email, files or chats.',
     itSteps: {
       sendTitle: 'You send the link',

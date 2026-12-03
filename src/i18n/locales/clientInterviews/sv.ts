@@ -192,6 +192,7 @@ const sv: Messages<typeof de> = {
     mailFailed: 'Mejlet kunde inte skickas. Kopiera länken och skicka den själv till er IT.',
     itTitle: 'Er IT behöver godkänna en gång',
     itLead: 'Det här är inget fel: Microsoft låter bara administratörer ansluta nya appar i ert företag. Er IT godkänner Matchunt en gång, sedan ansluter du och dina kollegor kalendern själva.',
+    itLeadIfAsked: 'Bad Microsoft om en administratör? Då är det inget fel: i ert företag får bara administratörer ansluta nya appar. Er IT godkänner Matchunt en gång, sedan ansluter du och dina kollegor kalendern själva.',
     itRights: 'Matchunt behöver åtkomst till din kalender för att se ledig/upptagen och lägga in intervjutider. Ingen åtkomst till mejl, filer eller chattar.',
     itSteps: {
       sendTitle: 'Du skickar länken',

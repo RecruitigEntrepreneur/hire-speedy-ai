@@ -126,8 +126,11 @@ export async function handleCallback(ctx: ServiceCtx, params: URLSearchParams): 
   if (error) {
     // AADSTS65001/90094/90095: Zustimmung nur durch Admin möglich
     const needsAdmin = /AADSTS(65001|90094|90095|90099)|admin|consent_required/i.test(`${error} ${description}`);
+    // AADSTS65004 (03.12.2026, Luca): Microsoft schickt ihn, wenn man auf „Administratorgenehmigung erforderlich“
+    // „Zurück zur App“ wählt – aber auch bei einem echten Abbrechen. Darum IT-Erklärung mit vorsichtigem Text.
+    const declined = !needsAdmin && (/AADSTS65004/i.test(description) || (error === 'access_denied' && params.get('error_subcode') === 'cancel'));
     console.warn('[calendar] Microsoft-Fehler', error, description.slice(0, 160));
-    return withStatus(app, returnPath, needsAdmin ? 'it' : 'fehler', needsAdmin ? {} : { grund: error.slice(0, 40) });
+    return withStatus(app, returnPath, needsAdmin || declined ? 'it' : 'fehler', needsAdmin ? {} : declined ? { grund: 'abgelehnt' } : { grund: error.slice(0, 40) });
   }
   const code = params.get('code');
   if (!code || !state.code_verifier || !state.user_id) return withStatus(app, returnPath, 'fehler');

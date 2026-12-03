@@ -26,6 +26,8 @@ const KalenderNs = createContext<KalNs>('clientInterviews');
 const useKalT = () => useTranslation(useContext(KalenderNs));
 type KalT = ReturnType<typeof useKalT>['t'];
 type Calendar = ReturnType<typeof useCalendarStatus>;
+/** true: Ob die IT zustimmen muss, ist nicht sicher (Microsoft meldete nur „abgelehnt“ oder kein Rücksprung). */
+const ItSanft = createContext(false);
 
 const DATENBLATT = '/kalender-datenblatt.html';
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
@@ -94,6 +96,7 @@ function useItRequest(cal: Calendar) {
 function ItPanel({ cal, onClose, compact }: { cal: Calendar; onClose: () => void; compact?: boolean }) {
   const { t } = useKalT();
   const { user } = useAuth();
+  const sanft = useContext(ItSanft);
   const emailId = useId();
   const [email, setEmail] = useState(cal.status?.itRequest?.itEmail ?? '');
   const it = useItRequest(cal);
@@ -120,7 +123,7 @@ function ItPanel({ cal, onClose, compact }: { cal: Calendar; onClose: () => void
         <div className="space-y-1">
           <h3 className={cn('font-semibold', compact ? 'text-sm' : 'text-base')}>{t('calendar.itTitle')}</h3>
           <p className="text-sm text-muted-foreground">
-            {t('calendar.itLead')}
+            {t(sanft ? 'calendar.itLeadIfAsked' : 'calendar.itLead')}
           </p>
           <p className="text-xs text-muted-foreground">{t('calendar.itRights')}</p>
         </div>
@@ -508,7 +511,8 @@ function DashboardRow({ cal, itFlow, closeIt, className, nurIt = false }: { cal:
           status.state === 'it_pending' || status.state === 'expired' ? 'bg-warning/15 text-warning' : 'bg-primary/10 text-primary')}>
           <CalendarClock className="h-4 w-4" />
         </span>
-        <div className="min-w-0 flex-1">
+        {/* min-w: bei wenig Platz rutschen die Knöpfe in die nächste Zeile, statt den Titel zu zerdrücken */}
+        <div className="min-w-[16rem] flex-1">
           <p className="text-sm font-medium">{title}</p>
           <p className="text-xs text-muted-foreground">{stand}</p>
           {status.state === 'it_pending' && <p className="text-xs text-muted-foreground">{t('calendar.waitingItMail')}</p>}
@@ -619,7 +623,7 @@ export function CalendarConnectCard({ variant = 'settings', className, fuer = 'k
   ruecksprung?: string;
 }) {
   const cal = useCalendarStatus();
-  const { itFlow, closeIt } = useCalendarReturn();
+  const { itFlow, itSanft, closeIt } = useCalendarReturn();
 
   const inhalt = variant === 'dashboard' ? <DashboardRow cal={cal} itFlow={itFlow} closeIt={closeIt} className={className} nurIt={nurIt} />
     : variant === 'checklist' ? <ChecklistLine cal={cal} itFlow={itFlow} closeIt={closeIt} className={className} />
@@ -630,5 +634,7 @@ export function CalendarConnectCard({ variant = 'settings', className, fuer = 'k
         <SettingsBody cal={cal} itFlow={itFlow} closeIt={closeIt} ruecksprung={ruecksprung} />
       </div>
     );
-  return <KalenderZweck.Provider value={zweck}><KalenderNs.Provider value={fuer === 'headhunter' ? 'recruiterKalender' : 'clientInterviews'}>{inhalt}</KalenderNs.Provider></KalenderZweck.Provider>;
+  return <KalenderZweck.Provider value={zweck}><KalenderNs.Provider value={fuer === 'headhunter' ? 'recruiterKalender' : 'clientInterviews'}>
+    <ItSanft.Provider value={itSanft}>{inhalt}</ItSanft.Provider>
+  </KalenderNs.Provider></KalenderZweck.Provider>;
 }
