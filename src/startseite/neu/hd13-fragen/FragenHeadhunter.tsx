@@ -18,7 +18,7 @@ const FRAGEN: { f: string; a: string }[] = [
   { f: "Muss ich Kunden mitbringen?", a: "Nein. Die Stellen kommen von Firmen, die mit Matchunt einen Rahmenvertrag haben." },
   { f: "Was verdiene ich?", a: "15 % vom Jahresgehalt deiner Kandidatin, wenn sie eingestellt wird. Der Betrag steht an jeder Stelle in Euro, bevor du übernimmst." },
   { f: "Wer schreibt die Rechnung?", a: "Matchunt. Rechnung und Inkasso übernehmen wir." },
-  { f: "Bleiben meine Kandidaten meine?", a: "Ja. Matchunt spricht Personen, die du einreichst, 12 Monate nur über dich an." },
+  { f: "Bleiben meine Kandidaten meine?", a: "Ja. Matchunt spricht deine Kandidaten nie an. Du nutzt Matchunt wie dein eigenes CRM." },
   { f: "Was, wenn ein Kollege dieselbe Person einreicht?", a: "Wer zuerst einreicht, behält. Matchunt prüft Dubletten, bevor die Firma etwas sieht." },
   { f: "Warum höchstens 10 Suchen gleichzeitig?", a: "Firmen zahlen für Passung, nicht für Masse. Wer passend einreicht, bekommt mehr Plätze." },
   { f: "Kann ich als Agentur mitmachen?", a: "Ja. Matchunt ist ein zusätzlicher Kanal, kein Ersatz für euer Geschäft." },

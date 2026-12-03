@@ -9,22 +9,41 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { BEWERBEN_URL, useSichtbar } from "@/startseite/nachbau/basis";
 import { useTx } from "@/startseite/website/uebersetzen";
+import { useSeitenSprache } from "@/startseite/website/kontext";
+import { TeMarke } from "@/startseite/nachbau3/te/Marke";
+import type { Art } from "@/startseite/nachbau3/te/tinte";
+import { Zeichen, type ZeichenArt } from "@/startseite/matchunt/s06-zeichen/Zeichen";
 import "./hd5.css";
 
-const BEREICHE: { name: string; ton: number; stellen: string[] }[] = [
-  { name: "Technik und Produktion", ton: 100, stellen: ["Leitung Konstruktion", "Leitung Produktion", "Projektingenieur"] },
-  { name: "Vertrieb", ton: 75, stellen: ["Vertriebsleitung", "Key-Account-Management", "Vertrieb Außendienst"] },
-  { name: "Finanzen", ton: 55, stellen: ["Leitung Finanzen", "Leitung Controlling", "Bilanzbuchhaltung"] },
-  { name: "IT", ton: 85, stellen: ["IT-Leitung", "Softwareentwicklung", "IT-Sicherheit"] },
-  { name: "Einkauf und Logistik", ton: 65, stellen: ["Leitung Einkauf", "Strategischer Einkauf", "Leitung Logistik"] },
-  { name: "Personal", ton: 45, stellen: ["Leitung Personal", "HR Business Partner", "Personalreferent"] },
-  { name: "Marketing", ton: 70, stellen: ["Leitung Marketing", "Produktmanagement", "Kommunikation"] },
-  { name: "Geschäftsführung", ton: 92, stellen: ["Kaufmännische Leitung", "Technische Leitung", "Leitung Standort"] },
+// z = Zeichen, tinte = Tinten-Geschichte des Bereichs (nur in der Fassung mit Zeichen, HD19)
+const BEREICHE: { name: string; ton: number; stellen: string[]; z: ZeichenArt; tinte: Art }[] = [
+  { name: "Technik und Produktion", ton: 100, stellen: ["Leitung Konstruktion", "Leitung Produktion", "Projektingenieur"], z: "zahnrad", tinte: "technik" },
+  { name: "Vertrieb", ton: 75, stellen: ["Vertriebsleitung", "Key-Account-Management", "Vertrieb Außendienst"], z: "kurve", tinte: "vertrieb" },
+  { name: "Finanzen", ton: 55, stellen: ["Leitung Finanzen", "Leitung Controlling", "Bilanzbuchhaltung"], z: "bank", tinte: "finanzen" },
+  { name: "IT", ton: 85, stellen: ["IT-Leitung", "Softwareentwicklung", "IT-Sicherheit"], z: "bildschirm", tinte: "it" },
+  { name: "Einkauf und Logistik", ton: 65, stellen: ["Leitung Einkauf", "Strategischer Einkauf", "Leitung Logistik"], z: "paket", tinte: "logistik" },
+  { name: "Personal", ton: 45, stellen: ["Leitung Personal", "HR Business Partner", "Personalreferent"], z: "kennen", tinte: "personal" },
+  { name: "Marketing", ton: 70, stellen: ["Leitung Marketing", "Produktmanagement", "Kommunikation"], z: "megafon", tinte: "marketing" },
+  { name: "Geschäftsführung", ton: 92, stellen: ["Kaufmännische Leitung", "Technische Leitung", "Leitung Standort"], z: "krone", tinte: "fuehrung" },
 ];
 const TAKT_MS = 3800;
+// Mit Zeichen und Tinte (HD19, 03.12.2026): die Karte in der Mitte bleibt länger, damit ihre Tinte bis zur letzten
+// Stellung kommt. Die Tinte startet kurz nachdem die Karte in der Mitte liegt.
+// Ablauf auf der mittleren Karte wie auf der Kunden-Seite (K1, Sektion 19.1): das Zeichen zeichnet sich Strich für
+// Strich, dann zeigt die Tinte ihre Geschichte, danach zeichnet sich das Zeichen neu. Kein Verlauf, kein Ausfüllen
+// (Marko, 03.12.2026).
+const TAKT_TINTE_MS = 9800, TINTE_NACH_MS = 1900, TINTE_BIS_MS = 8300;
 
-export function Bereiche() {
+export function Bereiche({ zeichen = false }: { zeichen?: boolean } = {}) {
   const tx = useTx();
+  // Finanzen zeigt am Ende die Währung: auf Schwedisch und Norwegisch die Krone („kr“), sonst den Euro
+  const sprach = (useSeitenSprache() ?? "de").slice(0, 2);
+  const krone = sprach === "sv" || sprach === "nb" || sprach === "no";
+  const [tinteAn, setTinteAn] = useState(-1); // Karte, deren Tinte gerade läuft
+  const [runde, setRunde] = useState<number[]>(() => BEREICHE.map(() => 0));
+  const [farbe, setFarbe] = useState("#1d1d1f");
+  // Markenfarben Blau → Lila für Zeichen und Tinte der mittleren Karte (Marko, 03.12.2026: „nimm unsere Farben“)
+  const [verlauf, setVerlauf] = useState<[string, string]>(["#0071e3", "#8e5cf6"]);
   const [ref, da] = useSichtbar<HTMLDivElement>(0.4);
   const [an, setAn] = useState(0);
   const [fest, setFest] = useState(false);
@@ -35,9 +54,25 @@ export function Bereiche() {
 
   useEffect(() => {
     if (!da || fest || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => setAn((a) => (a + 1) % n), TAKT_MS);
+    const t = setInterval(() => setAn((a) => (a + 1) % n), zeichen ? TAKT_TINTE_MS : TAKT_MS);
     return () => clearInterval(t);
-  }, [da, fest, n]);
+  }, [da, fest, n, zeichen]);
+
+  // Mittlere Karte: Zeichen zeichnet sich, dann die Tinte, dann wieder das Zeichen.
+  useEffect(() => {
+    if (!zeichen || !da || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const neu = () => setRunde((r) => r.map((x, i) => (i === an ? x + 1 : x)));
+    const el = ref.current;
+    const st = el ? getComputedStyle(el) : null;
+    const tinte = st?.getPropertyValue("--mu-tx").trim() ?? "";
+    const ak = st?.getPropertyValue("--mu-ak").trim(), lila = st?.getPropertyValue("--hd19-lila").trim();
+    if (ak && lila) setVerlauf([ak, lila]);
+    const t0 = setTimeout(neu, 0);
+    const t1 = setTimeout(() => { if (tinte) setFarbe(tinte); setTinteAn(an); }, TINTE_NACH_MS);
+    const t2 = setTimeout(() => { setTinteAn(-1); neu(); }, TINTE_BIS_MS);
+    return () => { clearTimeout(t0); clearTimeout(t1); clearTimeout(t2); setTinteAn(-1); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zeichen, da, an]);
 
   const taste = (e: KeyboardEvent) => {
     if (e.key === "ArrowRight") { e.preventDefault(); geh(an + 1); }
@@ -45,7 +80,17 @@ export function Bereiche() {
   };
 
   return (
-    <section className="hd5">
+    <section className={zeichen ? "hd5 hd19" : "hd5"}>
+      {zeichen && (
+        <svg className="hd19-defs" width="0" height="0" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="hd19-verlauf" gradientUnits="userSpaceOnUse" x1="10" y1="0" x2="86" y2="0">
+              <stop offset="0" style={{ stopColor: "var(--mu-ak)" }} />
+              <stop offset="1" style={{ stopColor: "var(--hd19-lila)" }} />
+            </linearGradient>
+          </defs>
+        </svg>
+      )}
       <div className="mu-wrap hd5-kopf">
         <h2 className="mu-h2">{tx("Such dort, wo du dich auskennst.")}</h2>
         <p className="mu-text mu-leise">{tx("Fach- und Führungsstellen in acht Bereichen.")}</p>
@@ -78,7 +123,13 @@ export function Bereiche() {
               onClick={() => { if (gezogen.current) { gezogen.current = false; return; } geh(i); }}
               style={{ "--d": d, "--a": Math.abs(d), "--ton": `${b.ton}%` } as CSSProperties}
             >
-              <i className="hd5-farbe" aria-hidden="true" />
+              {zeichen ? (
+                <span className="hd19-bild" aria-hidden="true">
+                  {tinteAn === i
+                    ? <TeMarke art={b.tinte === "finanzen" && krone ? "finanzenKr" : b.tinte} className="hd19-leinwand" spanne={2.3} hoch={2.3} farbe={farbe} verlauf={verlauf} />
+                    : <Zeichen art={b.z} an={da} verzug={d === 0 ? 0 : 200 + Math.abs(d) * 160} neu={runde[i]} />}
+                </span>
+              ) : <i className="hd5-farbe" aria-hidden="true" />}
               <b>{tx(b.name)}</b>
               <ul className="hd5-stellen">{b.stellen.map((s) => <li key={s}>{tx(s)}</li>)}</ul>
             </button>

@@ -3,9 +3,12 @@
 import { useState, type CSSProperties } from "react";
 import "./s06.css";
 
-export type ZeichenArt = "stelle" | "suche" | "kennen" | "einstellen" | "gespraech" | "profil" | "termin";
+export type ZeichenArt = "stelle" | "suche" | "kennen" | "einstellen" | "gespraech" | "profil" | "termin"
+  // Bereiche der Headhunter-Seite (03.12.2026)
+  | "zahnrad" | "kurve" | "muenze" | "bildschirm" | "paket" | "megafon" | "krone" | "bank";
 
-type Teil = { d: string; b: number; dauer: number } | { punkt: [number, number, number]; b: number };
+// w = eigene Strichstärke (wahlweise; ohne Angabe die übliche)
+type Teil = { d: string; b: number; dauer: number; w?: number } | { punkt: [number, number, number]; b: number };
 
 // Feld 96 × 96. b = Beginn in ms, dauer = Zeichendauer in ms.
 const FORMEN: Record<ZeichenArt, Teil[]> = {
@@ -56,6 +59,59 @@ const FORMEN: Record<ZeichenArt, Teil[]> = {
     { d: "M12 62C16 44 22 16 30 16C38 16 30 62 38 62C45 62 44 40 51 40C57 40 53 58 60 58C66 58 66 46 72 46C77 46 78 52 84 48", b: 0, dauer: 900 },
     { d: "M14 80H82", b: 860, dauer: 300 },
   ],
+  // ── Bereiche (03.12.2026): Technik, Vertrieb, Finanzen, IT, Einkauf und Logistik, Marketing, Geschäftsführung
+  // Ein Zahnrad: Ring, acht Zähne, Achse.
+  zahnrad: [
+    { d: "M68 48A20 20 0 1 1 67.9 47.4", b: 0, dauer: 700 },
+    { d: "M48 14V24", b: 620, dauer: 110 }, { d: "M72 24L65 31", b: 680, dauer: 110 }, { d: "M82 48H72", b: 740, dauer: 110 }, { d: "M72 72L65 65", b: 800, dauer: 110 },
+    { d: "M48 82V72", b: 860, dauer: 110 }, { d: "M24 72L31 65", b: 920, dauer: 110 }, { d: "M14 48H24", b: 980, dauer: 110 }, { d: "M24 24L31 31", b: 1040, dauer: 110 },
+    { punkt: [48, 48, 6], b: 1120 },
+  ],
+  // Eine Kurve, die steigt, mit Pfeilspitze.
+  kurve: [
+    { d: "M14 72L38 50L54 62L82 28", b: 0, dauer: 800 },
+    { d: "M64 28H82V46", b: 760, dauer: 300 },
+  ],
+  // Eine Münze mit feinem Euro-Zeichen (Vorschlag A, 03.12.2026).
+  muenze: [
+    { d: "M84 48A36 36 0 1 1 83.9 47.4", b: 0, dauer: 800, w: 7 },
+    { d: "M60 37A13.5 13.5 0 1 0 60 59", b: 720, dauer: 340, w: 5 },
+    { d: "M33 44.5H51", b: 1000, dauer: 170, w: 5 },
+    { d: "M33 51.5H49", b: 1100, dauer: 170, w: 5 },
+  ],
+  // Eine Bank: Giebel, vier Säulen, Sockel (Finanzen, 03.12.2026).
+  bank: [
+    { d: "M14 38L48 16L82 38Z", b: 0, dauer: 560 },
+    { d: "M26 48V68", b: 480, dauer: 200 },
+    { d: "M41 48V68", b: 600, dauer: 200 },
+    { d: "M55 48V68", b: 720, dauer: 200 },
+    { d: "M70 48V68", b: 840, dauer: 200 },
+    { d: "M14 80H82", b: 1020, dauer: 280 },
+  ],
+  // Ein Bildschirm mit spitzen Klammern.
+  bildschirm: [
+    { d: "M14 20H82V66H14Z", b: 0, dauer: 800 },
+    { d: "M48 66V82", b: 720, dauer: 150 },
+    { d: "M36 82H60", b: 820, dauer: 170 },
+    { d: "M40 34L30 43L40 52", b: 940, dauer: 220 },
+    { d: "M56 34L66 43L56 52", b: 1080, dauer: 220 },
+  ],
+  // Ein Paket.
+  paket: [
+    { d: "M48 14L80 30V66L48 82L16 66V30Z", b: 0, dauer: 900 },
+    { d: "M16 30L48 46L80 30", b: 820, dauer: 300 },
+    { d: "M48 46V82", b: 1040, dauer: 220 },
+  ],
+  // Ein Megafon mit Schallbogen.
+  megafon: [
+    { d: "M16 40H32L64 22V74L32 56H16Z", b: 0, dauer: 900 },
+    { d: "M74 36Q84 48 74 60", b: 860, dauer: 280 },
+  ],
+  // Eine Krone.
+  krone: [
+    { d: "M16 66L22 30L40 50L48 24L56 50L74 30L80 66Z", b: 0, dauer: 950 },
+    { d: "M18 80H78", b: 900, dauer: 280 },
+  ],
 };
 
 /** Ein Zeichen. `an` = darf sich zeichnen, `verzug` = Wartezeit davor in ms, `neu` = Zähler von außen: jede
@@ -74,7 +130,7 @@ export function Zeichen({ art, an = true, verzug = 0, neu = 0, selbst = false, c
       <svg key={runde} viewBox="0 0 96 96" focusable="false">
         {FORMEN[art].map((t, i) =>
           "d" in t ? (
-            <path key={i} className="s06-zug" d={t.d} pathLength={1} style={{ "--b": `${t.b}ms`, "--d": `${t.dauer}ms` } as CSSProperties} />
+            <path key={i} className="s06-zug" d={t.d} pathLength={1} style={{ "--b": `${t.b}ms`, "--d": `${t.dauer}ms`, ...(t.w ? { strokeWidth: t.w } : null) } as CSSProperties} />
           ) : (
             <circle key={i} className="s06-tupf" cx={t.punkt[0]} cy={t.punkt[1]} r={t.punkt[2]} style={{ "--b": `${t.b}ms` } as CSSProperties} />
           ),

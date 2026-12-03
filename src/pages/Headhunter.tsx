@@ -2,13 +2,11 @@ import { useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import Einstieg from '@/startseite/neu/hd16-einstieg';
 import Leiste from '@/startseite/neu/hd2-leiste';
-import Klammer from '@/startseite/neu/hd3-klammer';
-import Bereiche from '@/startseite/neu/hd5-bereiche';
-import Einmal from '@/startseite/neu/hd4-einmal';
-import Weg from '@/startseite/neu/hd8-weg';
-import Honorar from '@/startseite/neu/hd7-honorar';
+import HonorarRegler from '@/startseite/neu/hd18-honorar-regler';
+import BereicheZeichen from '@/startseite/neu/hd19-bereiche-zeichen';
+import Schutz from '@/startseite/neu/hd6-schutz';
 import Buero from '@/startseite/neu/hd9-buero';
-import Anbindungen from '@/startseite/neu/hd10-anbindungen';
+import AnbindungenKompakt from '@/startseite/neu/hd20-anbindungen-kompakt';
 import Liga from '@/startseite/neu/hd11-liga';
 import Akademie from '@/startseite/neu/hd12-akademie';
 import Gruender from '@/startseite/neu/hd14-gruender';
@@ -22,19 +20,21 @@ import '@/startseite/seiten/seiten.css';
 import '@/startseite/schriften.css';
 
 /**
- * „Für Headhunter“: Seite HD („Für Headhunter D“) aus dem Website-Labor (03.12.2026, Marko: „die aktuelle Headhunter-Seite
- * ersetzt diese Seite D“). Kommt per `node scripts/startseite-aus-labor.mjs`. Oben steht der Kopf der Website mit Menü und
- * Sprachwahl (03.12.2026, Marko: „hier fehlt das Menü“); der Einstieg braucht die 3D-Bibliothek three; der Abschluss ist
- * die letzte Sektion der Seite. Die Sektionen sind in Englisch, Schwedisch und Norwegisch übersetzt (website/uebersetzung/hd-*).
+ * „Für Headhunter“: Seite HF („Für Headhunter F“) aus dem Website-Labor (03.12.2026, Marko: „lass den Stand live bringen“).
+ * Kommt per `node scripts/startseite-aus-labor.mjs`. Gegenüber Seite D: neue Reihenfolge mit zwölf statt vierzehn
+ * Sektionen, Honorar mit Regler (HD18), Bereiche mit Zeichen und Tinte (HD19), „Dein Kandidat bleibt deiner“ (HD6),
+ * Anbindungen kompakt (HD20). Oben der Kopf der Website mit Menü und Sprachwahl; der Einstieg braucht three; übersetzt in
+ * Englisch, Schwedisch und Norwegisch (website/uebersetzung/hd-*).
  */
 const SEKTIONEN = [
-  ['neu:hd16', Einstieg], ['neu:hd2', Leiste], ['neu:hd3', Klammer], ['neu:hd5', Bereiche], ['neu:hd4', Einmal],
-  ['neu:hd8', Weg], ['neu:hd7', Honorar], ['neu:hd9', Buero], ['neu:hd10', Anbindungen], ['neu:hd11', Liga],
+  ['neu:hd16', Einstieg], ['neu:hd2', Leiste], ['neu:hd18', HonorarRegler], ['neu:hd19', BereicheZeichen],
+  ['neu:hd6', Schutz], ['neu:hd9', Buero], ['neu:hd20', AnbindungenKompakt], ['neu:hd11', Liga],
   ['neu:hd12', Akademie], ['neu:hd14', Gruender], ['neu:hd13', Fragen], ['neu:hd15', Abschluss],
 ] as const;
 
-/** Sprungmarken der Kopfzeile dieser Seite („Ablauf“, „Verdienst“). */
-const ANKER: Record<string, string> = { 'neu:hd8': 'ablauf', 'neu:hd7': 'verdienst' };
+/** Sprungmarken der Kopfzeile dieser Seite. „Ablauf“ zeigt seit Seite F auf „Dein Büro ist eingerichtet“ (die Sektion
+ *  „Ein Weg von der Stelle bis zum Honorar“ ist entfallen), „Verdienst“ auf das Honorar mit Regler. */
+const ANKER: Record<string, string> = { 'neu:hd9': 'ablauf', 'neu:hd18': 'verdienst' };
 
 export default function Headhunter() {
   const code = useMemo(() => websiteSprache(), []);

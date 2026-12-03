@@ -8,13 +8,20 @@ export const D = 0.2;
 export type P = { x: number; y: number; r?: number };
 export type Pose = { dauer: number; f: (t: number) => P[] };
 export type Zeichen = { posen: Pose[]; still: number };
-export type Art = "stelle" | "suche" | "profil" | "gespraech" | "angebot" | "null" | "eins" | "paar";
+export type Art = "stelle" | "suche" | "profil" | "gespraech" | "angebot" | "null" | "eins" | "paar"
+  // Bereiche der Headhunter-Seite (03.12.2026)
+  | "technik" | "vertrieb" | "finanzen" | "it" | "logistik" | "personal" | "marketing" | "fuehrung" | "finanzenKr";
 
 const fest = (ps: P[]) => () => ps;
 const reihe = (n: number, abstand: number, y = 0, r = D): P[] =>
   Array.from({ length: n }, (_, i) => ({ x: (i - (n - 1) / 2) * abstand, y, r }));
 const ring = (n: number, R: number, dreh = 0, r = D): P[] =>
   Array.from({ length: n }, (_, i) => ({ x: Math.cos(dreh + (i / n) * TAU) * R, y: Math.sin(dreh + (i / n) * TAU) * R, r }));
+
+// Punkte aus einer Skizze im 96er-Feld (wie die Wireframes) in das Maß der Tinte umrechnen
+const px = (ps: [number, number][], r: number): P[] => ps.map(([x, y]) => ({ x: (x - 48) * 0.021, y: (y - 48) * 0.021, r }));
+// Der Bogen des Euro-Zeichens: ein Ring, rechts offen
+const EURO_BOGEN: P[] = px([[72, 68], [56, 76], [42, 70], [36, 56], [36, 40], [42, 26], [56, 20], [72, 28]], 0.125);
 
 export const ZEICHEN: Record<Art, Zeichen> = {
   // Stelle aufnehmen: ein Punkt → drei Textzeilen → ein Blatt
@@ -84,6 +91,89 @@ export const ZEICHEN: Record<Art, Zeichen> = {
     posen: [
       { dauer: 2.4, f: fest([{ x: -0.16, y: -0.16 }, { x: 0.16, y: 0.16 }]) },
       { dauer: 2, f: (t) => [{ x: -0.3 - Math.sin(t * 2) * 0.03, y: -0.3 }, { x: 0.3 + Math.sin(t * 2) * 0.03, y: 0.3 }] },
+    ],
+  },
+  // ── Bereiche (03.12.2026). Jede Geschichte endet in einem Bild des Bereichs.
+  // Technik und Produktion: Teile auf dem Band → werden zusammengesetzt → das Zahnrad dreht sich
+  technik: {
+    still: 2,
+    posen: [
+      { dauer: 1.3, f: (t) => reihe(4, 0.36, 0, 0.13).map((p) => ({ ...p, x: p.x + Math.sin(t * 2.4) * 0.06 })) },
+      { dauer: 1.5, f: fest([{ x: -0.16, y: -0.16, r: 0.18 }, { x: 0.16, y: -0.16, r: 0.18 }, { x: -0.16, y: 0.16, r: 0.18 }, { x: 0.16, y: 0.16, r: 0.18 }]) },
+      { dauer: 3.4, f: (t) => [{ x: 0, y: 0, r: 0.22 }, ...ring(6, 0.52, t * 0.9, 0.12)] },
+    ],
+  },
+  // Vertrieb: zwei Seiten → Handschlag → die Kurve steigt
+  vertrieb: {
+    still: 2,
+    posen: [
+      { dauer: 1.2, f: fest([{ x: -0.6, y: 0, r: 0.22 }, { x: 0.6, y: 0, r: 0.22 }]) },
+      { dauer: 1.6, f: (t) => [{ x: -0.2, y: Math.sin(t * 7) * 0.05, r: 0.22 }, { x: 0.2, y: Math.sin(t * 7) * 0.05, r: 0.22 }] },
+      { dauer: 3.2, f: (t) => [{ x: -0.57, y: 0.38, r: 0.13 }, { x: -0.19, y: 0.16, r: 0.14 }, { x: 0.19, y: -0.1, r: 0.15 }, { x: 0.57, y: -0.38, r: 0.19 + Math.sin(t * 2.6) * 0.02 }] },
+    ],
+  },
+  // Finanzen: Belege verstreut → in zwei Spalten → die Waage steht
+  // Finanzen: ein Ring dreht sich wie eine Münze → öffnet sich → zeigt die Währung. Euro (de, en) und Krone „kr“
+  // (sv, nb) haben je ein eigenes Schlussbild (03.12.2026).
+  finanzen: {
+    still: 2,
+    posen: [
+      { dauer: 1.6, f: (t) => ring(9, 0.58, t * 0.9, 0.125) },
+      { dauer: 1.2, f: fest(EURO_BOGEN) },
+      { dauer: 3.2, f: (t) => { const a = 1 + Math.sin(t * 2.4) * 0.012; return [...EURO_BOGEN, ...px([[18, 42], [28, 42], [47, 42], [18, 55], [28, 55], [47, 55]], 0.1)].map((p) => ({ ...p, x: p.x * a, y: p.y * a })); } },
+    ],
+  },
+  finanzenKr: {
+    still: 2,
+    posen: [
+      { dauer: 1.6, f: (t) => ring(9, 0.58, t * 0.9, 0.125) },
+      { dauer: 1.2, f: fest(px([[20, 30], [18, 48], [22, 66], [34, 40], [36, 60], [62, 44], [60, 62], [74, 38], [76, 58]], 0.125)) },
+      { dauer: 3.2, f: (t) => { const a = 1 + Math.sin(t * 2.4) * 0.012; return px([[20, 20], [20, 34], [20, 48], [20, 62], [20, 76], [31, 54], [41, 43], [34, 65], [44, 76], [60, 48], [60, 62], [60, 76], [70, 43], [80, 46]], 0.115).map((p) => ({ ...p, x: p.x * a, y: p.y * a })); } },
+    ],
+  },
+  // IT: ein Knoten → verbindet sich → das Netz läuft
+  it: {
+    still: 2,
+    posen: [
+      { dauer: 1.1, f: fest([{ x: 0, y: 0, r: 0.25 }]) },
+      { dauer: 1.6, f: fest([{ x: 0, y: 0, r: 0.19 }, ...ring(3, 0.46, -Math.PI / 2, 0.14)]) },
+      { dauer: 3.4, f: (t) => [{ x: 0, y: 0, r: 0.18 + Math.sin(t * 3) * 0.015 }, ...ring(3, 0.4, -Math.PI / 2, 0.13), ...ring(6, 0.78, -Math.PI / 2 + Math.PI / 6, 0.085).map((p, i) => ({ ...p, r: 0.085 + Math.max(0, Math.sin(t * 3 - i * 1.05)) * 0.03 }))] },
+    ],
+  },
+  // Einkauf und Logistik: drei Lieferanten → ein Weg → das Paket ist da
+  logistik: {
+    still: 2,
+    posen: [
+      { dauer: 1.2, f: fest([{ x: -0.6, y: -0.38, r: 0.14 }, { x: -0.6, y: 0, r: 0.14 }, { x: -0.6, y: 0.38, r: 0.14 }]) },
+      { dauer: 1.7, f: (t) => reihe(4, 0.3, 0, 0.12).map((p) => ({ ...p, x: p.x - 0.12 + Math.min(1, t / 1.5) * 0.24 })) },
+      { dauer: 3.2, f: (t) => { const a = 0.17 + Math.sin(t * 2.2) * 0.008; return [{ x: -a, y: -a, r: 0.2 }, { x: a, y: -a, r: 0.2 }, { x: -a, y: a, r: 0.2 }, { x: a, y: a, r: 0.2 }]; } },
+    ],
+  },
+  // Personal: ein Team mit freiem Platz → eine Person kommt → der Kreis schließt sich
+  personal: {
+    still: 2,
+    posen: [
+      { dauer: 1.3, f: fest(ring(5, 0.46, Math.PI / 2 + TAU / 5, 0.16).slice(0, 4)) },
+      { dauer: 1.7, f: (t) => [...ring(5, 0.46, Math.PI / 2 + TAU / 5, 0.16).slice(0, 4), { x: 0, y: 0.95 - Math.min(1, t / 1.4) * 0.3, r: 0.14 }] },
+      { dauer: 3.2, f: (t) => ring(5, 0.44 + Math.sin(t * 2) * 0.015, Math.PI / 2 + TAU / 5 + t * 0.25, 0.17) },
+    ],
+  },
+  // Marketing: eine Stimme → Wellen gehen raus → die Leute kommen
+  marketing: {
+    still: 2,
+    posen: [
+      { dauer: 1.1, f: fest([{ x: -0.5, y: 0, r: 0.25 }]) },
+      { dauer: 2.2, f: (t) => [{ x: -0.5, y: 0, r: 0.22 }, ...[0, 1].flatMap((k) => { const u = (t * 0.55 + k * 0.5) % 1; const R = 0.32 + u * 0.72; return [-0.6, 0, 0.6].map((w) => ({ x: -0.5 + Math.cos(w) * R, y: Math.sin(w) * R, r: 0.11 - u * 0.05 })); })] },
+      { dauer: 3.0, f: (t) => { const n = Math.min(1, t / 2.2); return [{ x: -0.22, y: 0, r: 0.3 + Math.sin(t * 2.4) * 0.012 }, { x: 0.62 - n * 0.3, y: -0.34 + n * 0.12, r: 0.1 }, { x: 0.7 - n * 0.3, y: 0.02, r: 0.1 }, { x: 0.58 - n * 0.28, y: 0.38 - n * 0.12, r: 0.1 }]; } },
+    ],
+  },
+  // Geschäftsführung: die Spitze → zwei darunter → das Haus steht
+  fuehrung: {
+    still: 2,
+    posen: [
+      { dauer: 1.1, f: fest([{ x: 0, y: -0.42, r: 0.23 }]) },
+      { dauer: 1.5, f: fest([{ x: 0, y: -0.42, r: 0.2 }, { x: -0.3, y: 0.02, r: 0.15 }, { x: 0.3, y: 0.02, r: 0.15 }]) },
+      { dauer: 3.4, f: (t) => [{ x: 0, y: -0.5, r: 0.19 + Math.sin(t * 2.4) * 0.015 }, { x: -0.29, y: -0.06, r: 0.14 }, { x: 0.29, y: -0.06, r: 0.14 }, { x: -0.57, y: 0.4, r: 0.11 }, { x: -0.19, y: 0.4, r: 0.11 }, { x: 0.19, y: 0.4, r: 0.11 }, { x: 0.57, y: 0.4, r: 0.11 }] },
     ],
   },
 };

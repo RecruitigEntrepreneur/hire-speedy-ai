@@ -2264,3 +2264,18 @@ auf `/headhunter` unter der Kopfzeile zu sehen (am Handy deutlich).
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
 ---
+
+## 85 — Website: Headhunter-Seite in neuer Gliederung (Seite F) (03.12.2026)
+
+Commit siehe `git log` („Website: Headhunter-Seite F“). Nach Nr. 84. Nur Frontend unter `src/startseite/` und
+`src/pages/Headhunter.tsx`: zwölf statt vierzehn Sektionen, Honorar mit Regler, Bereiche mit Zeichen und Tinte,
+„Dein Kandidat bleibt deiner“, Anbindungen kompakt. Keine neuen Pakete.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---

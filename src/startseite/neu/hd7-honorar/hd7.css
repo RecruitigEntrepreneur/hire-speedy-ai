@@ -68,3 +68,19 @@
 @media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
   .hd7-weg li::after { transform: scaleY(0); }
 }
+
+/* Regler (Fassung HD18): Jahresgehalt einstellen, das Honorar darüber rechnet mit */
+.hd7-regler { margin-top: 18px; display: grid; gap: 10px; }
+.hd7-regler label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 15px; }
+.hd7-regler label span { opacity: 0.85; }
+.hd7-regler label b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hd7-regler input { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
+.hd7-regler input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--mu-feld-tx) calc(var(--hd7-f) * 100%), color-mix(in srgb, var(--mu-feld-tx) 30%, transparent) 0); }
+.hd7-regler input::-moz-range-track { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--mu-feld-tx) 30%, transparent); }
+.hd7-regler input::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--mu-feld-tx); }
+.hd7-regler input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border: 0; border-radius: 50%; background: var(--mu-feld-tx); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 0 0 6px color-mix(in srgb, var(--mu-feld-tx) 22%, transparent); transition: box-shadow 0.2s; }
+.hd7-regler input::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--mu-feld-tx); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 0 0 6px color-mix(in srgb, var(--mu-feld-tx) 22%, transparent); }
+.hd7-regler input:hover::-webkit-slider-thumb, .hd7-regler input:active::-webkit-slider-thumb { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 0 0 10px color-mix(in srgb, var(--mu-feld-tx) 26%, transparent); }
+.hd7-regler input:focus-visible { outline: 2px solid var(--mu-feld-tx); outline-offset: 4px; border-radius: 6px; }
+.hd7-regler-rand { display: flex; justify-content: space-between; margin: 0; font-size: 12.5px; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.hd7-gross { font-variant-numeric: lining-nums tabular-nums; }

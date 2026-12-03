@@ -36,18 +36,18 @@ export const SEKTIONEN = [
   ['neu:dt4', 'neu/dt4-demo-buchen'],
   ['rl:5', 'matchunt/s80-fragen'],
 ];
-/** Die Headhunter-Seite (Labor: Seite HD „Für Headhunter D“), 03.12.2026 (Marko: „die aktuelle Headhunter-Seite ersetzt
- *  diese Seite D“). Der Einstieg HD16 braucht die 3D-Bibliothek three (package.json). Vorher: Seite H (27.11.2026). */
+/** Die Headhunter-Seite (Labor: Seite HF „Für Headhunter F“), 03.12.2026 (Marko: „lass den Stand live bringen“): neue
+ *  Gliederung mit Regler (HD18), Bereichen mit Zeichen und Tinte (HD19), Schutz (HD6) und kompakten Anbindungen (HD20).
+ *  HD18/HD19/HD20 bauen auf HD7/HD5/HD10 auf, die deshalb mitkommen. Der Einstieg HD16 braucht three (package.json).
+ *  Vorher: Seite HD (03.12.2026), davor Seite H (27.11.2026). */
 export const HEADHUNTER = [
   ['neu:hd16', 'neu/hd16-einstieg'],
   ['neu:hd2', 'neu/hd2-leiste'],
-  ['neu:hd3', 'neu/hd3-klammer'],
-  ['neu:hd5', 'neu/hd5-bereiche'],
-  ['neu:hd4', 'neu/hd4-einmal'],
-  ['neu:hd8', 'neu/hd8-weg'],
-  ['neu:hd7', 'neu/hd7-honorar'],
+  ['neu:hd18', 'neu/hd18-honorar-regler'],
+  ['neu:hd19', 'neu/hd19-bereiche-zeichen'],
+  ['neu:hd6', 'neu/hd6-schutz'],
   ['neu:hd9', 'neu/hd9-buero'],
-  ['neu:hd10', 'neu/hd10-anbindungen'],
+  ['neu:hd20', 'neu/hd20-anbindungen-kompakt'],
   ['neu:hd11', 'neu/hd11-liga'],
   ['neu:hd12', 'neu/hd12-akademie'],
   ['neu:hd14', 'neu/hd14-gruender'],

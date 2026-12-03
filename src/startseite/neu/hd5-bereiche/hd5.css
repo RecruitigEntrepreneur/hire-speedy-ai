@@ -24,3 +24,21 @@
 
 @media (max-width: 599px) { .hd5 { --hd5-schritt: 120px; } .hd5-karte { width: 220px; height: 300px; } }
 @media (prefers-reduced-motion: reduce) { .hd5-karte, .hd5-stellen { transition: none; } }
+
+/* Fassung mit Zeichen und Tinte (HD19): statt des Farbquadrats das Zeichen des Bereichs. Auf der Karte in der Mitte
+   zeichnet es sich, dann spielt die Tinte die Geschichte des Bereichs, danach kommt das Zeichen zurück – wie auf der
+   Kunden-Seite (K1, Sektion 19.1), einfarbig. */
+.hd19-bild { display: grid; place-items: center; flex: none; width: 60px; height: 60px; margin: -6px 0 0 -8px; transition: width 0.5s var(--mu-leicht), height 0.5s var(--mu-leicht); }
+.hd19-bild .s06-z { width: 74%; height: 74%; color: color-mix(in srgb, var(--mu-tx) 55%, transparent); transition: color 0.4s; }
+.hd5-karte[data-mitte="true"] .hd19-bild { width: 120px; height: 120px; }
+.hd5-karte[data-mitte="true"] .hd19-bild .s06-z { color: var(--mu-ak); }
+/* in der Mitte in den Markenfarben Blau → Lila (gezeichnet, nicht ausgefüllt) */
+.hd19 { --hd19-lila: #8e5cf6; }
+.mu[data-modus="dunkel"] .hd19 { --hd19-lila: #b79bff; }
+.hd19-defs { position: absolute; }
+.hd5-karte[data-mitte="true"] .hd19-bild .s06-zug { stroke: url(#hd19-verlauf); }
+.hd5-karte[data-mitte="true"] .hd19-bild .s06-tupf { fill: url(#hd19-verlauf); }
+.hd19-leinwand { display: block; width: 100%; height: 100%; animation: hd19-ein 0.35s ease both; }
+@keyframes hd19-ein { from { opacity: 0; } }
+@media (max-width: 599px) { .hd5-karte[data-mitte="true"] .hd19-bild { width: 96px; height: 96px; } }
+@media (prefers-reduced-motion: reduce) { .hd19-bild, .hd19-bild .s06-z { transition: none; } .hd19-leinwand { animation: none; } }

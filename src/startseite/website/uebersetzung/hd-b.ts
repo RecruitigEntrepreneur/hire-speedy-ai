@@ -19,6 +19,8 @@ import type { Woerterbuch } from "./typ";
 
 const W: Woerterbuch = {
   en: {
+    "Jahresgehalt der Stelle": "Annual salary of the position",
+    "Regler bewegen": "Move the slider",
     // ---- HD3 Klammer: Satz oben
     "Akquise kann": "Client acquisition can",
     "Eine Suche kann": "A search can",
@@ -173,6 +175,8 @@ const W: Woerterbuch = {
   },
 
   sv: {
+    "Jahresgehalt der Stelle": "Tjänstens årslön",
+    "Regler bewegen": "Dra i reglaget",
     // ---- HD3 Klammer
     "Akquise kann": "Kundanskaffning kan",
     "Eine Suche kann": "En sökning kan",
@@ -318,6 +322,8 @@ const W: Woerterbuch = {
   },
 
   nb: {
+    "Jahresgehalt der Stelle": "Stillingens årslønn",
+    "Regler bewegen": "Dra i glidebryteren",
     // ---- HD3 Klammer
     "Akquise kann": "Kundeakkvisisjon kan",
     "Eine Suche kann": "Et søk kan",

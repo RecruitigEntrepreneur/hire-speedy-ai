@@ -1,0 +1,39 @@
+/* Neue Sektion HD20 „Anbindungen, kompakt“: eine Reihe mit den verbundenen Werkzeugen, darunter Matchunt als Knoten.
+   Logo-Felder (.hd10-ik), Stand (.hd10-stand), Leitung mit Punkt (.hd10-leitung, hd10-auf) kommen aus hd10.css. */
+.hd10.hd20 { padding: clamp(56px, 6vw, 96px) 0; }
+.hd20-kopf { display: grid; gap: 14px; justify-items: center; text-align: center; margin-bottom: clamp(28px, 3vw, 44px); }
+.hd20-bild { display: grid; justify-items: center; }
+.hd20-reihe { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; width: 100%; margin: 0; padding: 0 0 28px; list-style: none; }
+/* Schiene unter den Karten und das Stück hinunter zu Matchunt */
+.hd20-reihe::after { content: ""; position: absolute; left: calc((100% - 72px) / 14); right: calc((100% - 72px) / 14); bottom: 27px; height: 2px; background: var(--mu-ln); }
+.hd20-reihe::before { content: ""; position: absolute; left: 50%; bottom: 0; width: 2px; height: 28px; margin-left: -1px; background: var(--mu-ln); }
+.hd20-werk { display: grid; grid-template-rows: 1fr 28px; justify-items: center; min-width: 0; }
+.hd20-karte { display: grid; justify-items: center; align-content: start; gap: 8px; width: 100%; height: 100%; padding: 18px 10px 16px; border-radius: var(--mu-r); background: var(--mu-fl); text-align: center; }
+.hd20-karte .hd10-ik { height: 44px; min-width: 44px; margin: 0; }
+.hd20-karte b { font-size: 15px; font-weight: 500; line-height: 1.25; }
+/* der Punkt läuft von Matchunt hinauf zum Werkzeug */
+.hd20 .hd10-leitung i { animation-name: hd10-auf; }
+.hd20-kern { height: 56px; padding: 0 22px 0 16px; font-size: 18px; }
+.hd20-folgt { margin: 24px 0 0; font-size: 14px; line-height: 1.5; color: var(--mu-ls); text-align: center; }
+
+/* schmal: Matchunt in der Mitte, die Werkzeuge im Kreis darum, jede mit einer Leitung (Wireframe „Handy C“, 03.12.2026) */
+@media (max-width: 899px) {
+  .hd20-kopf { justify-items: start; text-align: left; }
+  .hd20-bild { grid-template-columns: minmax(0, 1fr); }
+  .hd20-reihe { grid-area: 1 / 1; display: block; container-type: inline-size; width: 100%; max-width: 380px; aspect-ratio: 1; padding: 0; }
+  .hd20-reihe::before, .hd20-reihe::after { display: none; }
+  .hd20-werk { --a: calc(var(--i) * 51.4286deg - 90deg); position: absolute; left: calc(50% + cos(var(--a)) * 37cqw); top: calc(50% + sin(var(--a)) * 37cqw); display: block; width: 25cqw; transform: translate(-50%, -50%); }
+  .hd20-karte { position: relative; height: auto; padding: 9px 4px 8px; gap: 5px; border-radius: 14px; }
+  .hd20-karte .hd10-ik { height: 32px; min-width: 32px; padding: 4px; }
+  .hd20-karte .hd10-ik img { height: 22px; }
+  .hd20-karte .hd10-ik[data-breit="true"] { padding: 4px 6px; }
+  .hd20-karte .hd10-ik[data-breit="true"] img { height: 13px; }
+  .hd20-karte .hd10-ik[data-schrift="true"] { padding: 4px 7px; }
+  .hd20-karte .hd10-ik[data-schrift="true"] span { font-size: 12px; }
+  .hd20-karte b { font-size: 11px; line-height: 1.2; }
+  /* „Verbunden“ je Karte nur als blauer Punkt in der Ecke (das Wort bleibt für Vorleser) */
+  .hd20-karte .hd10-stand { position: absolute; top: 6px; right: 6px; gap: 0; font-size: 0; }
+  .hd20 .hd10-leitung { position: absolute; left: 50%; top: 50%; z-index: -1; width: 2px; height: 37cqw; margin-left: -1px; transform-origin: 50% 0; transform: rotate(calc(var(--a) + 90deg)); }
+  .hd20-kern { grid-area: 1 / 1; place-self: center; z-index: 2; height: 44px; padding: 0 16px 0 10px; font-size: 15px; gap: 8px; }
+  .hd20-folgt { margin-top: 16px; }
+}
