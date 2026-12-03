@@ -768,8 +768,9 @@ export function EinstiegHH() {
           {/* Auf der Website bringt der Rahmen den Kopf mit Menü und Sprachwahl mit (03.12.2026, Marko: „hier fehlt das
               Menü“); die eigene Leiste steht nur im Labor-Baukasten. */}
           {/* Die Box und die Karten holen ihr Matchunt-Zeichen aus dem Logo der Leiste (.hd16-logo svg). Fällt die Leiste
-              weg, liegt es hier unsichtbar bereit – sonst fehlt das Logo in der Box (Fehler 03.12.2026). */}
-          {kopfImRahmen && <span className="hd16-logo" hidden aria-hidden="true"><MatchuntLogo size={38} /></span>}
+              weg, liegt es hier unsichtbar bereit – sonst fehlt das Logo in der Box (Fehler 03.12.2026). Mit display: none,
+              nicht mit `hidden`: die Klasse .hd16-logo setzt selbst ein display und machte es wieder sichtbar. */}
+          {kopfImRahmen && <span className="hd16-logo" style={{ display: "none" }} aria-hidden="true"><MatchuntLogo size={38} /></span>}
           {!kopfImRahmen && <header className="hd16-leiste">
             <Link className="hd16-logo" href="/" aria-label={tx("Matchunt, Startseite")}>
               <MatchuntLogo size={38} />

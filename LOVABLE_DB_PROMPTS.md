@@ -2249,3 +2249,18 @@ Erster Satz neu: „Führende Unternehmen suchen bei Matchunt ihre Fach- und Fü
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
 ---
+
+## 84 — Website: doppeltes Logo unter der Kopfzeile der Headhunter-Seite entfernt (03.12.2026)
+
+Commit siehe `git log` („Website: doppeltes Logo auf der Headhunter-Seite entfernt“). Nach Nr. 83.
+Eine Zeile in `src/startseite/neu/hd16-einstieg/Einstieg.tsx`: Die unsichtbare Logo-Vorlage für die 3D-Box war
+auf `/headhunter` unter der Kopfzeile zu sehen (am Handy deutlich).
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
