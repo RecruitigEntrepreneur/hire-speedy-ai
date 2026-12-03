@@ -2279,3 +2279,27 @@ Commit siehe `git log` („Website: Headhunter-Seite F“). Nach Nr. 84. Nur Fro
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
 ---
+
+## 86 — Testkonten Luca (Headhunter Greeners) und Kanna Medics (Kunde) restlos löschen (03.12.2026)
+
+Commit siehe `git log` („Testkonten Greeners und Kanna Medics löschen …“). Nach Nr. 85.
+Luca soll sich als Headhunter und als Kunde neu registrieren und den Ablauf von vorn testen. Einmalige
+Bereinigung per Migration: beide Anmeldekonten, die Firma Kanna Medics GmbH und alles, was daran hängt
+(Kandidaten, Einreichungen, Stellen, Aufnahme, Rahmenvertrag, Einzelauftrag, Besetzung, Rechnungsentwurf,
+Protokolle). Die 63 Feedback-Tickets bleiben und werden nur vom Konto gelöst. Das Skript bricht ohne Änderung ab,
+wenn es fremde Firmen, Stellen, Kandidaten, Einreichungen oder Rollen treffen würde, eine nicht-Entwurfs-Rechnung
+löschen würde oder ein verwaister Verweis übrig bliebe; ohne Wirkung, wenn die Konten schon weg sind.
+Lokal an zwei Testkonten geprüft (zurückgerollt). Bewusst mit Daten-Löschung in der Migration.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese Migration ausführen: `20261203160000_testkonten_greeners_kanna_loeschen.sql`.
+>    Sie löscht absichtlich Daten (zwei Testkonten samt Anhang) und läuft als ein Block: alles oder nichts.
+>    Nicht umschreiben, nicht aufteilen. Bricht sie mit „Bereinigung abgebrochen: …“ ab, nichts anpassen,
+>    sondern den Wortlaut der Meldung zurückmelden.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Kein Publish nötig (kein Frontend geändert).
+> 6. Am Code nichts ändern. Am Ende melden: Migration angewendet (Journal-Nummer) und die NOTICE-Zeilen
+>    („Bereinigung Testkonten: … Zeilen werden gelöscht …“, „… fertig …“), falls sichtbar.
+
+---
