@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 import Link from "@/startseite/shims/link";
 import { START_URL } from "@/startseite/nachbau/basis";
 import { SprachMenue } from "@/startseite/website/SprachMenue";
-import { mitHerkunft } from "@/startseite/website/herkunft";
+import { oeffne } from "@/startseite/website/herkunft";
 import { texte } from "@/startseite/website/texte";
 import { useKopfImRahmen, useSeitenSprache } from "@/startseite/website/kontext";
 import { useTx, uebersetzer } from "@/startseite/website/uebersetzen";
@@ -346,7 +346,7 @@ export function Einstieg({ namen, h1 = "Die beste Person für Ihre Stelle hat sc
           {/* Variante A (27.11.2026): mit Suchfeld steht der Satz unter dem Feld, bei den Gesichtern. */}
           {!eingabe && <p className="mu-text k1-satz">{tx(satz)}</p>}
           {eingabe ? (
-            <form className="k1-such" onSubmit={(e) => { e.preventDefault(); window.location.href = mitHerkunft(mitStelle(knopfUrl, stelle)); }}>
+            <form className="k1-such" onSubmit={(e) => { e.preventDefault(); oeffne(mitStelle(knopfUrl, stelle)); }}>
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
               <input type="text" value={stelle} onChange={(e) => setStelle(e.target.value)} placeholder={platz ?? tx("Welche Stelle wollen Sie besetzen?")} maxLength={40} aria-label={tx("Welche Stelle wollen Sie besetzen?")} autoComplete="off" enterKeyHint="go" />
               <button type="submit" className="k1-such-knopf">{knopf}</button>

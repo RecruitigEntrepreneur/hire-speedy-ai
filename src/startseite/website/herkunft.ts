@@ -17,3 +17,25 @@ export function mitHerkunft(ziel: string): string {
   if (app && code && !u.searchParams.has("lang")) u.searchParams.set("lang", code);
   return eigen ? `${u.pathname}${u.search}${u.hash}` : u.toString();
 }
+
+// Onboarding in neuem Tab (03.12.2026, Marko: „wenn man die CTA klickt und ins Onboarding starten soll, als neuer Tab,
+// so dass wir die Website offen behalten“): Kunden-Aufnahme /start/… und Headhunter-Bewerbung /recruiter/onboarding.
+// Anmelden und alle übrigen Links bleiben im selben Tab.
+export function istOnboarding(ziel: string): boolean {
+  if (typeof window === "undefined" || !ziel) return false;
+  let u: URL;
+  try { u = new URL(ziel, window.location.href); } catch { return false; }
+  if (u.origin !== window.location.origin && !ist(u.hostname)) return false;
+  return u.pathname === "/start" || u.pathname.startsWith("/start/") || u.pathname.startsWith("/recruiter/onboarding");
+}
+
+/** Für Weiterleitungen per Skript (Suchfeld, Aufnahme-Fenster): Onboarding in neuem Tab, sonst wie bisher im selben.
+ *  Blockt der Browser das neue Fenster, geht es im selben Tab weiter. */
+export function oeffne(ziel: string): void {
+  const url = mitHerkunft(ziel);
+  if (istOnboarding(url)) {
+    const tab = window.open(url, "_blank");
+    if (tab) { tab.opener = null; return; }
+  }
+  window.location.href = url;
+}

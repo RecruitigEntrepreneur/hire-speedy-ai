@@ -5,7 +5,7 @@ import type { Code } from "./sprachen";
 import { KopfImRahmen, SeitenSprache } from "./kontext";
 import { SprachHinweis } from "./SprachHinweis";
 import { Fuss } from "./Fuss";
-import { mitHerkunft } from "./herkunft";
+import { istOnboarding, mitHerkunft } from "./herkunft";
 import "./website.css";
 
 /** `kopf`: Kopfzeile der Seite (website/Kopf). Der Rahmen hält sie beim Scrollen oben fest; Sektionen mit eigener
@@ -21,7 +21,13 @@ export function Rahmen({ code, stil, modus, kopf, children }: { code: Code; stil
     if (!el) return;
     const klick = (e: MouseEvent) => {
       const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
-      if (a) a.setAttribute("href", mitHerkunft(a.getAttribute("href") ?? ""));
+      if (!a) return;
+      a.setAttribute("href", mitHerkunft(a.getAttribute("href") ?? ""));
+      // Ins Onboarding in einem neuen Tab, die Website bleibt offen (03.12.2026)
+      if (istOnboarding(a.href) && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+        a.target = "_blank";
+        a.rel = "noopener";
+      }
     };
     el.addEventListener("click", klick, true);
     return () => el.removeEventListener("click", klick, true);

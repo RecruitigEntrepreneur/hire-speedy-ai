@@ -8,7 +8,7 @@
 // Dinge, die man wirklich klickt oder zieht (24.11.: nicht mehr Stände, Gesichter, Glocke, Etiketten); ohne Ziel blendet er aus.
 import { createContext, Fragment, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { START_URL } from "@/startseite/nachbau/basis";
-import { mitHerkunft } from "@/startseite/website/herkunft";
+import { oeffne } from "@/startseite/website/herkunft";
 import { useTx } from "@/startseite/website/uebersetzen";
 import { MatchuntLogo } from "@/startseite/seite/Logo";
 import { hhFoto } from "@/startseite/matchunt/fotos";
@@ -451,7 +451,9 @@ export function Fenster({ aktiv, ruhig, stelle = "" }: { aktiv: boolean; ruhig: 
   }, [szene, s, zeigen]);
 
   // mitHerkunft: auf der Website (/w/…) gehen Kampagnen-Quelle und Sprache mit in die Aufnahme
-  const starteAufnahme = () => { setWeiter(true); setTimeout(() => { window.location.href = mitHerkunft(START_URL); }, 1300); };
+  // Seit 03.12.2026 in neuem Tab: sofort im Klick öffnen (nach 1,3 s Warten blockt Safari das Fenster), die Website
+  // bleibt offen und der Film läuft nach kurzer Pause weiter.
+  const starteAufnahme = () => { setWeiter(true); oeffne(START_URL); setTimeout(() => setWeiter(false), 2500); };
   const tippe = (f: () => void, tief = false) => {
     f();
     const n = klicks + 1;
