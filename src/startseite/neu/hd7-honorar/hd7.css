@@ -1,0 +1,70 @@
+/* Neue Sektion HD7 „15 % vom Jahresgehalt. Für dich.“ (Fassung von Sektion 68 „Beleg“ für Headhunter): links Aussage,
+   rechts großer Beleg (volles blaues Feld) mit dem Weg der vier Schritte und zwei kleine Karten. Beide Hälften steigen
+   auf; die Linie im Beleg läuft bis „Einstellung“. */
+.hd7 { padding: clamp(56px, 8vw, 120px) 0; background: var(--mu-bg); color: var(--mu-tx); overflow: hidden; }
+.hd7-innen { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+.hd7-links { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
+.hd7-links .mu-h2 { max-width: 9em; }
+.hd7-links .mu-text { max-width: 23em; }
+.hd7-links .mu-knopf { margin-top: 8px; }
+
+.hd7-karten { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.hd7-beleg { grid-column: 1 / -1; display: flex; flex-direction: column; gap: clamp(32px, 3.6vw, 52px); padding: clamp(22px, 2.4vw, 32px); border-radius: var(--mu-r); }
+.hd7-wort { margin: 0 0 10px; font-size: 17px; line-height: 1.3; opacity: 0.85; }
+.hd7-gross { margin: 0; font-family: var(--mu-fh), sans-serif; font-size: clamp(40px, 4.8vw, 68px); line-height: 1; font-weight: var(--mu-hw); letter-spacing: var(--mu-hs); font-variant-numeric: lining-nums; white-space: nowrap; }
+/* Zeile unter der großen Zahl: das Beispielgehalt (gleiche Art wie das Wort darüber) */
+.hd7-unter { margin: 12px 0 0; font-size: 15px; line-height: 1.35; opacity: 0.85; }
+
+/* Der Weg: vier Punkte auf einer Linie. Jedes Stück Linie gehört zu seinem Punkt und reicht bis zum nächsten. */
+.hd7-weg { --hd7-start: 0.55s; --hd7-takt: 0.65s; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.hd7-weg li { --hd7-ab: calc(var(--hd7-start) + var(--hd7-i) * var(--hd7-takt)); position: relative; display: flex; flex-direction: column; gap: 4px; padding: 28px 12px 0 0; }
+.hd7-weg li::before, .hd7-weg li::after { content: ""; position: absolute; left: 7px; top: 6px; width: 100%; height: 2px; }
+.hd7-weg li::before { background: color-mix(in srgb, var(--mu-feld-tx) 30%, transparent); }
+.hd7-weg li::after { background: var(--mu-feld-tx); transform-origin: 0 0; }
+.hd7-weg li:last-child::before, .hd7-weg li:last-child::after { display: none; }
+.hd7-punkt { position: absolute; left: 0; top: 0; z-index: 1; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--mu-feld-tx); background: var(--mu-feld-tx); }
+.hd7-weg li[data-ende="true"] .hd7-punkt { box-shadow: 0 0 0 6px color-mix(in srgb, var(--mu-feld-tx) 28%, transparent); }
+.hd7-weg b { font-size: 16px; line-height: 1.25; font-weight: 500; }
+.hd7-weg span { font-size: 14px; line-height: 1.35; opacity: 0.8; }
+.hd7-weg li[data-ende="true"] b, .hd7-weg li[data-ende="true"] span { font-weight: 600; opacity: 1; }
+
+.hd7-klein { display: flex; flex-direction: column; min-height: clamp(180px, 16vw, 228px); padding: clamp(18px, 2vw, 28px) clamp(16px, 1.8vw, 24px); }
+.hd7-klein strong { font-family: var(--mu-fh), sans-serif; font-size: clamp(44px, 4.4vw, 64px); line-height: 1.05; font-weight: var(--mu-hw); letter-spacing: var(--mu-hs); font-variant-numeric: lining-nums; white-space: nowrap; }
+.hd7-klein b { margin-top: 12px; font-size: 17px; line-height: 1.25; font-weight: 500; }
+.hd7-klein span { margin-top: 6px; font-size: 16px; line-height: 1.4; color: var(--mu-ls); }
+
+/* Bewegung: Hälften steigen auf, dann läuft die Linie von Schritt zu Schritt */
+@media (prefers-reduced-motion: no-preference) {
+  .hd7-steig { opacity: 0; transform: translateY(72px); transition: opacity 1s var(--mu-leicht), transform 1s var(--mu-leicht); }
+  .hd7-karten.hd7-steig { transition-delay: 0.14s; }
+  .hd7[data-da="true"] .hd7-steig { opacity: 1; transform: none; }
+
+  .hd7-weg li::after { transform: scaleX(0); transition: transform var(--hd7-takt) linear var(--hd7-ab); }
+  .hd7-punkt { background: var(--mu-feld); border-color: color-mix(in srgb, var(--mu-feld-tx) 55%, var(--mu-feld)); transition: background-color 0.25s var(--hd7-ab), border-color 0.25s var(--hd7-ab), box-shadow 0.5s var(--hd7-ab); }
+  .hd7-weg li[data-ende="true"] .hd7-punkt { box-shadow: 0 0 0 0 color-mix(in srgb, var(--mu-feld-tx) 28%, transparent); }
+  .hd7-weg b, .hd7-weg span, .hd7-weg li[data-ende="true"] b, .hd7-weg li[data-ende="true"] span { opacity: 0.5; transition: opacity 0.4s var(--hd7-ab); }
+
+  .hd7[data-da="true"] .hd7-weg li::after { transform: none; }
+  .hd7[data-da="true"] .hd7-punkt { background: var(--mu-feld-tx); border-color: var(--mu-feld-tx); }
+  .hd7[data-da="true"] .hd7-weg li[data-ende="true"] .hd7-punkt { box-shadow: 0 0 0 6px color-mix(in srgb, var(--mu-feld-tx) 28%, transparent); }
+  .hd7[data-da="true"] .hd7-weg b { opacity: 1; }
+  .hd7[data-da="true"] .hd7-weg span { opacity: 0.8; }
+  .hd7[data-da="true"] .hd7-weg li[data-ende="true"] b, .hd7[data-da="true"] .hd7-weg li[data-ende="true"] span { opacity: 1; }
+}
+
+@media (max-width: 1023px) {
+  .hd7-innen { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .hd7-links .mu-h2 { max-width: 12em; }
+}
+@media (max-width: 639px) {
+  .hd7-karten { gap: 12px; }
+  .hd7-weg { grid-template-columns: minmax(0, 1fr); }
+  .hd7-weg li { padding: 0 0 22px 30px; gap: 2px; }
+  .hd7-weg li:last-child { padding-bottom: 0; }
+  .hd7-weg li::before, .hd7-weg li::after { left: 6px; top: 10px; width: 2px; height: 100%; }
+  .hd7-punkt { top: 3px; }
+  .hd7-klein { min-height: 0; }
+}
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  .hd7-weg li::after { transform: scaleY(0); }
+}

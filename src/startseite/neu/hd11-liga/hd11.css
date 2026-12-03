@@ -1,0 +1,116 @@
+/* Neue Sektion HD11 „Die Liga“ (Für Headhunter, 02.12.2026): Fassung von Kreisbahn 63.3 (src/neu/kb3-bahnen).
+   Hier stehen s63.css, s631.css und kb3.css zusammen, alle Klassen mit hd11- statt s63-, s631- und kb3-, damit nichts
+   mit dem Vorbild zusammenstößt. Neu sind nur die Überzeile über der Überschrift und die Namen der drei Bahnen
+   (Stufen). Vom Seiten-Grund ins volle blaue Feld, darin das große Netz aus Kreisbahnen. Farben nur aus stil.css. */
+.hd11 { position: relative; height: 240vh; background: var(--mu-bg); color: var(--mu-tx); --f: 0;
+  --u: min(0.111vh, 0.0695vw); --cx: 68%; --cy: 50%; --kn: 46px;
+  --ring: var(--mu-ln); --kn-bg: var(--mu-fl); --kn-tx: var(--mu-ls); --an-bg: var(--mu-ak); --an-tx: var(--mu-akt); --punkt: var(--mu-ak);
+  --st-bg: var(--mu-bg); --st-tx: var(--mu-tx); }
+.hd11-buehne { position: sticky; top: 0; height: 100vh; overflow: hidden; background: var(--mu-bg); }
+@supports (height: 100svh) { .hd11-buehne { height: 100svh; } }
+
+/* das blaue Feld wächst als Kreis aus der Mitte */
+.hd11-blau { position: absolute; inset: 0; clip-path: circle(calc(var(--u) * 78 + var(--f) * 118vmax) at var(--cx) var(--cy));
+  --ring: color-mix(in srgb, var(--mu-feld-tx) 26%, transparent); --kn-bg: color-mix(in srgb, var(--mu-feld-tx) 18%, var(--mu-feld)); --kn-tx: var(--mu-feld-tx);
+  --an-bg: var(--mu-feld-tx); --an-tx: var(--mu-feld); --punkt: var(--mu-feld-tx); --st-bg: var(--mu-feld); --st-tx: var(--mu-feld-tx); }
+.hd11-lage { position: absolute; inset: 0; }
+
+/* Netz aus Kreisbahnen */
+.hd11-netz { position: absolute; inset: 0; overflow: hidden; }
+.hd11-halt { position: absolute; left: var(--cx); top: var(--cy); width: 0; height: 0; }
+.hd11-bahn { position: absolute; left: 0; top: 0; width: calc(var(--r) * 2 * var(--u)); height: calc(var(--r) * 2 * var(--u)); margin: calc(var(--r) * -1 * var(--u)) 0 0 calc(var(--r) * -1 * var(--u)); border: 1px solid var(--ring); border-radius: 50%; animation: hd11-dreh var(--t) linear infinite; }
+.hd11-bahn.hd11-gegenlauf { animation-direction: reverse; }
+@keyframes hd11-dreh { to { transform: rotate(360deg); } }
+.hd11-arm { position: absolute; inset: 0; pointer-events: none; }
+.hd11-sitz { position: absolute; left: 50%; top: 0; width: 0; height: 0; }
+.hd11-aufrecht { animation: hd11-dreh var(--t) linear infinite reverse; }
+.hd11-gegenlauf .hd11-aufrecht { animation-direction: normal; }
+.hd11-knoten { display: grid; place-items: center; width: var(--kn); height: var(--kn); margin: calc(var(--kn) / -2) 0 0 calc(var(--kn) / -2); border-radius: 50%; background: var(--kn-bg); color: var(--kn-tx); box-shadow: 0 0 0 1px var(--ring), 0 0 0 0 transparent; transition: background 0.5s, color 0.5s, box-shadow 0.6s, transform 0.6s var(--mu-leicht); }
+.hd11-knoten svg { width: 56%; height: 56%; fill: currentColor; }
+.hd11-knoten[data-an="true"] { background: var(--an-bg); color: var(--an-tx); transform: scale(1.16); box-shadow: 0 0 0 1px var(--an-bg), 0 0 0 9px color-mix(in srgb, var(--an-bg) 22%, transparent); }
+.hd11[data-ruht="true"] .hd11-bahn, .hd11[data-ruht="true"] .hd11-aufrecht { animation-play-state: paused; }
+/* aus 63.1: Foto im Kreis statt Personen-Zeichen; aus 63.3: Zeichen ohne Foto etwas kleiner */
+.hd11-knoten img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.hd11 .hd11-knoten[data-foto="false"] svg { width: 50%; height: 50%; }
+
+/* Neu in HD11: der Name jeder Bahn (Stufe), oben auf der Bahn. Er dreht sich nicht mit. */
+.hd11-stufe { position: absolute; left: 0; top: calc(var(--r) * -1 * var(--u)); z-index: 1; transform: translate(-50%, -50%); padding: 4px 11px; border-radius: var(--mu-rk); background: var(--st-bg); color: var(--st-tx); box-shadow: 0 0 0 1px var(--ring); font-size: 13px; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+
+/* eine Vorstellung: Punkt läuft vom Headhunter zur Mitte */
+.hd11-punkt { position: absolute; left: 50%; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--punkt); box-shadow: 0 0 12px var(--punkt); opacity: 0; animation: hd11-lauf 1.5s cubic-bezier(0.5, 0, 0.3, 1) 0.5s both; }
+@keyframes hd11-lauf { 0% { top: 0; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { top: 50%; opacity: 0; } }
+
+.hd11-mitte { position: absolute; left: 0; top: 0; z-index: 2; transform: translate(-50%, -50%); display: grid; place-items: center; }
+.hd11-mitte span { position: relative; padding: 9px 18px; border-radius: var(--mu-rk); background: var(--mu-feld-tx); color: var(--mu-feld); font-family: var(--mu-fh), sans-serif; font-size: 17px; font-weight: 600; white-space: nowrap; }
+.hd11-welle { position: absolute; inset: -6px; border-radius: var(--mu-rk); border: 2px solid var(--mu-feld-tx); opacity: 0; animation: hd11-welle 1.2s ease-out 1.85s both; }
+@keyframes hd11-welle { 0% { opacity: 0; transform: scale(0.9); } 25% { opacity: 0.9; } 100% { opacity: 0; transform: scale(1.3, 1.7); } }
+
+/* Text */
+.hd11-innen { position: absolute; inset: 0; margin: 0 auto; display: flex; align-items: center; pointer-events: none; }
+.hd11-kopf { width: min(38%, 470px); pointer-events: auto; }
+.hd11-dach { margin: 0 0 14px; color: var(--mu-ak); font-size: 15px; font-weight: 600; }
+.hd11-blau .hd11-dach { color: var(--mu-feld-tx); }
+.hd11-kopf .mu-text { margin-top: 20px; color: var(--mu-ls); }
+.hd11-blau .hd11-kopf .mu-text { color: color-mix(in srgb, var(--mu-feld-tx) 84%, transparent); }
+
+/* aus 63.1: Lupe mit Tinte hinter der Überschrift (wie im Satz der Sektionen 7.3 / 18.3) */
+.hd11-fest { white-space: nowrap; }
+.hd11-feld { position: relative; display: inline-block; line-height: 0; cursor: default; }
+.hd11-kopf .s06-z { width: 1em; height: 1em; margin: 0 -0.02em 0 0.14em; vertical-align: -0.17em; transition: opacity 0.3s ease, color 0.25s; }
+.hd11-kopf .s06-zug { stroke-width: 9.5; }
+.hd11-feld[data-tinte="true"] .s06-z { opacity: 0; }
+.hd11-tinte { position: absolute; left: -30%; top: -30%; width: 160%; height: 160%; pointer-events: none; animation: hd11-tinte 0.35s ease both; }
+.hd11-leinwand { display: block; width: 100%; height: 100%; pointer-events: none; }
+@keyframes hd11-tinte { from { opacity: 0; scale: 0.7; } }
+/* auf dem blauen Feld ist das Zeichen weiß */
+.hd11-blau .hd11-kopf .s06-z { color: var(--mu-feld-tx); }
+/* Die untere Lage (weißer Grund) bleibt für sich: nichts aus ihr darf sich über das blaue Feld legen. */
+.hd11-buehne > .hd11-lage { isolation: isolate; }
+
+/* aus 63.3: die Bilderreihe unter dem Text */
+.hd11 .hd11-reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 28px; }
+.hd11 .hd11-gesichter { display: flex; padding-left: 10px; }
+.hd11 .hd11-gesichter i { display: grid; place-items: center; width: 42px; height: 42px; margin-left: -10px; overflow: hidden; border-radius: 50%; background: var(--kn-bg); color: var(--kn-tx); box-shadow: 0 0 0 2.5px var(--mu-bg); font-style: normal; transform: scale(0); transition: transform .5s var(--mu-leicht); transition-delay: calc(var(--i) * 70ms + 200ms); }
+.hd11-blau .hd11-gesichter i { box-shadow: 0 0 0 2.5px var(--mu-feld); }
+.hd11 .hd11-reihe[data-da="true"] .hd11-gesichter i { transform: none; }
+.hd11 .hd11-gesichter img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hd11 .hd11-gesichter svg { width: 56%; height: 56%; fill: currentColor; }
+.hd11 .hd11-mehr { background: var(--mu-ak) !important; color: var(--mu-akt) !important; font-size: 20px; font-weight: 600; }
+.hd11-blau .hd11-mehr { background: var(--mu-feld-tx) !important; color: var(--mu-feld) !important; }
+.hd11 .hd11-zahl { display: grid; gap: 2px; }
+.hd11 .hd11-zahl b { font-size: 17px; font-weight: 600; }
+.hd11 .hd11-zahl small { font-size: 14px; color: var(--mu-ls); }
+.hd11-blau .hd11-zahl small { color: color-mix(in srgb, var(--mu-feld-tx) 84%, transparent); }
+
+@media (max-width: 899px) {
+  /* Werte aus s63, s631 und kb3 zusammen: Kreise tiefer und etwas kleiner, damit nichts den Text überdeckt.
+     Neu in HD11: der Text ist länger als in 63.3 (Überzeile, drei Sätze). Darum etwas kleinere Kreise (0.15vw statt
+     0.17vw), und die Mitte steht mindestens so tief, dass der äußere Ring samt Namen unter dem Text beginnt
+     (--kopf = Unterkante des Texts, kommt aus Liga.tsx). Bei kurzem Text bleibt es bei 80svh wie in 63.3. */
+  .hd11 { --u: 0.15vw; --cx: 50%; --cy: max(80svh, calc(var(--kopf, 0px) + 64px + 360 * var(--u))); --kn: 38px; height: 220vh; }
+  .hd11-bahn:nth-child(n + 4) { display: none; }
+  .hd11-innen { align-items: flex-start; padding-top: clamp(44px, 8vh, 72px); }
+  .hd11-kopf { width: 100%; }
+  .hd11-kopf .mu-text { margin-top: 12px; }
+  .hd11-mitte span { font-size: 16px; padding: 8px 15px; }
+  .hd11-stufe { font-size: 12px; padding: 3px 9px; }
+  /* Am Handy oben mehr Luft (aus 63.1): eine feste Leiste darüber verdeckte sonst die erste Zeile der Überschrift. */
+  .hd11 .hd11-innen { padding-top: clamp(104px, 13.5vh, 124px); }
+  /* Kreise nicht abschneiden (aus 63.3): das Blau reicht unten so weit, bis der äußere Ring samt Gesichtern drin ist. */
+  .hd11 { --unten: max(0px, calc(var(--cy) + 360 * var(--u) + 64px - 100svh)); }
+  .hd11 .hd11-buehne { height: calc(100svh + var(--unten)); }
+  .hd11 .hd11-reihe { margin-top: 18px; gap: 8px 12px; }
+  .hd11 .hd11-gesichter i { width: 34px; height: 34px; margin-left: -9px; }
+  .hd11 .hd11-zahl b { font-size: 15px; }
+  .hd11 .hd11-zahl small { font-size: 13px; }
+}
+
+/* „weniger Bewegung“: Endzustand, das volle blaue Feld, nichts kreist */
+@media (prefers-reduced-motion: reduce) {
+  .hd11 { height: auto; }
+  .hd11-buehne { position: relative; }
+  .hd11-blau { clip-path: none; }
+  .hd11-bahn, .hd11-aufrecht { animation: none; }
+  .hd11-knoten { transition: none; }
+  .hd11 .hd11-gesichter i { transform: none; transition: none; }
+}

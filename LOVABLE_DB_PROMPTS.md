@@ -2212,3 +2212,22 @@ neues Vorschaubild `og-matchunt-2026-12.png` für WhatsApp und LinkedIn, Titel
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
 ---
+
+## 81 — Website: neue Seite „Für Headhunter“ (Seite D aus dem Website-Labor) (03.12.2026)
+
+Commit siehe `git log` („Website: Headhunter-Seite D ersetzt die bisherige Seite“). Nach Nr. 80.
+Die Seite `/headhunter` zeigt jetzt die 14 Sektionen von „Für Headhunter D“ aus dem Website-Labor
+(`src/startseite/neu/hd*`, `src/pages/Headhunter.tsx`); die elf bisherigen Sektionen sind entfernt.
+Der Einstieg zeichnet in 3D und braucht dafür die Bibliothek `three` – sie steht neu in `package.json`
+(`three` und `@types/three`, je `^0.180.0`). Keine Datenbank, keine Functions, keine Secrets.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Abhängigkeiten installieren: neu sind `three` und `@types/three` (stehen schon in `package.json`).
+>    Die Lock-Datei darfst du dafür aktualisieren.
+> 3. Keine Migration ausführen.
+> 4. Keine Edge Function deployen.
+> 5. Keine Secrets anlegen oder ändern.
+> 6. Publish.
+> 7. Am Code sonst nichts ändern. Am Ende melden: Publish durch, und ob `three` installiert wurde.
+
+---

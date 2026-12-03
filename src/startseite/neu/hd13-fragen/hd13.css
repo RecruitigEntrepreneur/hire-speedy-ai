@@ -1,0 +1,31 @@
+/* Neue Sektion HD13 „Fragen für Headhunter“ (Für Headhunter, 02.12.2026): Fassung von Sektion 80 „Häufige Fragen“,
+   alle Klassen mit hd13- statt s80-. Links Überschrift, rechts aufklappbare Zeilen. Farben nur aus stil.css. */
+.hd13 { padding: clamp(64px, 9vw, 128px) 0; background: var(--mu-bg); color: var(--mu-tx); }
+.hd13-innen { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 96px); align-items: start; }
+.hd13-kopf { position: sticky; top: clamp(24px, 12vh, 120px); }
+.hd13-kopf .mu-text { margin-top: clamp(14px, 1.6vw, 22px); }
+
+.hd13-liste { border-top: 1px solid var(--mu-ln); }
+.hd13-frage { border-bottom: 1px solid var(--mu-ln); transition: background-color 0.3s; }
+.hd13-frage[data-auf="true"] { background: var(--mu-fl); }
+.hd13-frage h3 { margin: 0; font: inherit; }
+.hd13-frage button { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; min-height: 76px; padding: 20px clamp(16px, 2vw, 28px); border: 0; background: none; color: inherit; font-family: var(--mu-fh), sans-serif; font-size: clamp(19px, 1.6vw, 24px); line-height: 1.25; font-weight: var(--mu-hw); letter-spacing: var(--mu-hs); text-align: left; cursor: pointer; }
+.hd13-frage button:focus-visible { outline: 2px solid var(--mu-tx); outline-offset: -2px; }
+.hd13-frage button svg { flex: none; width: 22px; height: 22px; color: var(--mu-ls); transition: transform 0.35s var(--mu-leicht), color 0.2s; }
+.hd13-frage button:hover svg, .hd13-frage[data-auf="true"] button svg { color: var(--mu-ak); }
+.hd13-frage[data-auf="true"] button svg { transform: rotate(180deg); }
+.hd13-antwort { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.45s var(--mu-leicht), opacity 0.3s; }
+.hd13-antwort > div { overflow: hidden; min-height: 0; }
+.hd13-antwort p { margin: 0; max-width: 34em; padding: 0 clamp(16px, 2vw, 28px) 26px; font-size: clamp(17px, 1.3vw, 19px); line-height: 1.5; color: var(--mu-ls); }
+.hd13-frage[data-auf="true"] .hd13-antwort { grid-template-rows: 1fr; opacity: 1; }
+
+@media (max-width: 899px) {
+  .hd13-innen { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .hd13-kopf { position: static; }
+  .hd13-liste { margin: 0 calc(-1 * var(--mu-rand)); }
+  .hd13-frage button { min-height: 68px; padding: 18px var(--mu-rand); }
+  .hd13-antwort p { padding: 0 var(--mu-rand) 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd13-frage, .hd13-frage button svg, .hd13-antwort { transition: none; }
+}

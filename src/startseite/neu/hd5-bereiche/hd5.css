@@ -1,0 +1,26 @@
+/* Neue Sektion HD5 „Such dort, wo du dich auskennst.“: Tiefen-Galerie der acht Bereiche (Fassung von Q3 für Headhunter). */
+.hd5 { --hd5-schritt: clamp(150px, 17vw, 240px); padding: clamp(72px, 9vw, 136px) 0; overflow: clip; }
+.hd5-kopf { display: grid; justify-items: center; gap: 14px; text-align: center; }
+.hd5-raum { position: relative; height: clamp(360px, 34vw, 440px); margin-top: clamp(24px, 4vw, 48px); perspective: 1100px; touch-action: pan-y; user-select: none; cursor: grab; outline: none; }
+.hd5-raum:focus-visible { outline: 2px solid var(--mu-tx); outline-offset: -2px; border-radius: var(--mu-r); }
+.hd5-karte { position: absolute; left: 50%; top: 50%; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; width: clamp(230px, 22vw, 300px); height: clamp(300px, 28vw, 380px); margin: 0; padding: clamp(18px, 2vw, 26px); border: 0; border-radius: calc(var(--mu-r) + 4px); background: var(--mu-fl); color: var(--mu-tx); font: inherit; text-align: left; cursor: pointer;
+  transform: translate(-50%, -50%) translateX(calc(var(--d) * var(--hd5-schritt))) translateZ(calc(var(--a) * -140px)) rotateY(calc(clamp(-1, var(--d), 1) * -40deg));
+  z-index: calc(10 - var(--a)); opacity: calc(1 - min(var(--a), 4) * 0.25); transition: transform .8s var(--mu-leicht), opacity .6s, background .4s, box-shadow .4s; }
+.hd5-karte[data-mitte="true"] { background: var(--mu-bg); box-shadow: 0 0 0 1px var(--mu-ln), 0 24px 60px color-mix(in srgb, var(--mu-tx) 12%, transparent); cursor: default; }
+.hd5-karte:focus-visible { outline: 2px solid var(--mu-tx); outline-offset: 3px; }
+.hd5-farbe { width: 44px; height: 44px; border-radius: 12px; background: color-mix(in srgb, var(--mu-ak) var(--ton), var(--mu-bg)); }
+.hd5-karte b { margin-top: auto; font-family: var(--mu-fh), sans-serif; font-size: clamp(20px, 1.8vw, 26px); font-weight: var(--mu-hw); letter-spacing: var(--mu-hs); line-height: 1.15; }
+.hd5-stellen { display: grid; gap: 6px; width: 100%; margin: 4px 0 0; padding: 12px 0 0; border-top: 1px solid var(--mu-ln); list-style: none; font-size: 15px; color: var(--mu-ls); opacity: 0; transform: translateY(8px); transition: opacity .5s .2s, transform .5s var(--mu-leicht) .2s; }
+.hd5-karte[data-mitte="true"] .hd5-stellen { opacity: 1; transform: none; }
+.hd5-stellen li::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 10px; border-radius: 50%; background: var(--mu-ak); vertical-align: 0.15em; }
+
+.hd5-fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: clamp(20px, 3vw, 36px); }
+.hd5-steuer { display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--mu-ls); font-variant-numeric: tabular-nums; }
+.hd5-steuer button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--mu-ln); border-radius: 50%; background: var(--mu-bg); color: var(--mu-tx); cursor: pointer; }
+.hd5-steuer button:hover { background: var(--mu-fl); }
+.hd5-steuer button:focus-visible { outline: 2px solid var(--mu-tx); outline-offset: 2px; }
+.hd5-steuer svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hd5-fuss .mu-klein { margin: 0; }
+
+@media (max-width: 599px) { .hd5 { --hd5-schritt: 120px; } .hd5-karte { width: 220px; height: 300px; } }
+@media (prefers-reduced-motion: reduce) { .hd5-karte, .hd5-stellen { transition: none; } }

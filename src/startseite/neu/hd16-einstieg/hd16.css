@@ -1,0 +1,157 @@
+/* Neue Sektion HD16 „Einstieg für Headhunter“ (02.12.2026): Fassung von Sektion 1 „Wolke“, Stellen statt Profile, Matchunt-Logo in der Box.
+   Klassen von s01 auf hd16 umbenannt, damit nichts mit dem Original kollidiert. */
+.hd16 { position: relative; height: 640vh; background: var(--mu-bg); color: var(--mu-tx); --t: 0; --k: 0; --h: 1; --e: 0; }
+.hd16-marke { position: absolute; left: 0; top: calc(0.42 * (100% - 100vh)); width: 1px; height: 1px; pointer-events: none; }
+.hd16-buehne { position: sticky; top: 0; height: 100vh; overflow: hidden; background: var(--mu-bg); }
+@supports (height: 100svh) { .hd16-buehne { height: 100svh; } }
+.hd16-bild { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* 3) ruhiger Grund hinter dem Text: größer und etwas dichter als in Sektion 1 (02.12.2026) */
+.hd16-buehne::after { content: ""; position: absolute; left: 0; bottom: 0; width: 82%; height: 74%; background: radial-gradient(ellipse at 0% 100%, color-mix(in srgb, var(--mu-bg) 97%, transparent) 36%, color-mix(in srgb, var(--mu-bg) 70%, transparent) 55%, transparent 76%); opacity: var(--h); pointer-events: none; z-index: 1; }
+
+.hd16-innen { position: absolute; inset: 0; margin: 0 auto; z-index: 2; pointer-events: none; }
+.hd16-innen a { pointer-events: auto; }
+
+.hd16-leiste { position: absolute; left: var(--mu-rand); right: var(--mu-rand); top: 0; height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 16px; z-index: 3; }
+.hd16-logo { display: inline-flex; align-items: center; gap: 10px; color: var(--mu-tx); text-decoration: none; font-family: var(--mu-fh), sans-serif; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+.hd16-knopf-klein.mu-knopf { min-height: 40px; padding: 0 18px; font-size: 15px; }
+
+.hd16-platz { position: absolute; right: calc(var(--mu-rand) + 5%); top: 52%; width: min(34vw, 500px); height: 300px; transform: translateY(-50%); display: grid; place-items: center; }
+.hd16-eine { width: min(340px, 78vw); padding: 24px; opacity: var(--e); border: 1px solid var(--mu-ln); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.14); }
+.hd16-eine-kopf { display: flex; align-items: center; gap: 14px; }
+.hd16-eine-kreis { width: 52px; height: 52px; flex: none; border-radius: 50%; background: var(--mu-ak); color: var(--mu-akt); display: grid; place-items: center; font-size: 17px; font-weight: 600; }
+.hd16-eine-name { display: block; width: 9em; margin-bottom: 8px; }
+.hd16-eine-wer { font-size: 16px; line-height: 1.2; }
+.hd16-eine .mu-h3 { margin-top: 20px; }
+.hd16-eine-daten { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.hd16-eine-daten li { font-size: 16px; line-height: 1.2; padding: 6px 12px; border-radius: var(--mu-r-klein); background: var(--mu-fl2); }
+.hd16-eine-fuss { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--mu-ln); font-size: 16px; }
+
+.hd16-kopf { position: absolute; left: var(--mu-rand); bottom: clamp(32px, 7vh, 72px); max-width: 760px; opacity: var(--h); transform: translateY(calc((1 - var(--h)) * -48px)); }
+.hd16[data-kopf="weg"] .hd16-kopf a { pointer-events: none; }
+.hd16-kopf .mu-text { margin-top: 20px; }
+.hd16-wahl { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin-top: 30px; }
+
+.hd16-stationen { position: absolute; left: var(--mu-rand); top: 52%; width: min(38%, 470px); }
+.hd16-station { position: absolute; left: 0; right: 0; top: 0; transform: translateY(-50%); opacity: 0; transition: opacity 0.45s ease; }
+.hd16-station.hd16-an { opacity: 1; }
+.hd16-station .mu-text { margin-top: 18px; color: var(--mu-ls); }
+
+@media (max-width: 899px) {
+  .hd16-leiste { height: 60px; }
+  .hd16-logo { font-size: 17px; }
+  .hd16-platz { right: auto; left: 50%; top: 35%; width: 78vw; height: 200px; transform: translate(-50%, -50%); }
+  .hd16-eine { width: min(300px, 82vw); padding: 18px; }
+  .hd16-eine .mu-h3 { margin-top: 14px; }
+  .hd16-eine-fuss { margin-top: 14px; padding-top: 12px; }
+  .hd16-buehne::after { width: 100%; height: 66%; background: linear-gradient(to top, color-mix(in srgb, var(--mu-bg) 96%, transparent) 55%, transparent); }
+  .hd16-kopf { right: var(--mu-rand); bottom: 36px; }
+  .hd16-kopf .mu-text { margin-top: 14px; }
+  .hd16-wahl { margin-top: 22px; }
+  .hd16-stationen { right: var(--mu-rand); width: auto; top: 57%; }
+  .hd16-station { transform: none; }
+  .hd16-station .mu-text { margin-top: 12px; }
+}
+
+/* Ohne WebGL oder bei „weniger Bewegung“: Endzustand, ruhig gesetzt. */
+.hd16-statisch { height: auto; --h: 1; --e: 1; }
+.hd16-statisch .hd16-buehne { position: relative; height: auto; min-height: 0; padding: 0 0 clamp(56px, 9vh, 96px); }
+.hd16-statisch .hd16-buehne::after, .hd16-statisch .hd16-bild, .hd16-statisch .hd16-stationen, .hd16-statisch .hd16-ablauf { display: none; }
+.hd16-statisch .hd16-innen { position: relative; inset: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 48px; padding-top: calc(72px + clamp(32px, 8vh, 88px)); }
+.hd16-statisch .hd16-kopf, .hd16-statisch .hd16-platz { position: static; transform: none; height: auto; width: auto; }
+.hd16-statisch .hd16-kopf { flex: 1 1 420px; }
+@media (prefers-reduced-motion: reduce) { .hd16-station { transition: none; } }
+
+/* Schluss-Karte: die Kandidatenmaske des Kunden in klein */
+.hd16-eine { width: min(470px, 86vw); padding: 28px; }
+.hd16-sch-kopf { display: flex; align-items: center; gap: 14px; }
+.hd16-sch-wer span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hd16-sch-wer { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 16px; line-height: 1.25; }
+.hd16-sch-wer b { font-family: var(--mu-fh), sans-serif; font-size: 20px; font-weight: var(--mu-hw); letter-spacing: var(--mu-hs); }
+.hd16-sch-stand { flex: none; align-self: flex-start; padding: 5px 11px; border-radius: var(--mu-rk); background: color-mix(in srgb, var(--mu-ak) 14%, transparent); color: var(--mu-ak); font-size: 13px; font-weight: 500; white-space: nowrap; animation: hd16-rein 0.4s var(--mu-leicht) both; }
+.hd16-sch-fakten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 20px 0 0; }
+.hd16-sch-fakten div { padding: 10px 12px; border-radius: var(--mu-r-klein); background: var(--mu-fl2); }
+.hd16-sch-fakten dt { font-size: 13px; color: var(--mu-ls); }
+.hd16-sch-fakten dd { margin: 2px 0 0; font-size: 16px; font-weight: 500; white-space: nowrap; }
+.hd16-sch .hd16-eine-daten { margin-top: 8px; }
+.hd16-sch .hd16-eine-daten li { font-size: 14px; background: none; border: 1px solid var(--mu-ln); }
+.hd16-sch-von { display: flex; align-items: center; gap: 10px; margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--mu-ln); font-size: 14px; line-height: 1.35; }
+.hd16-sch-von i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--mu-fl2); font-style: normal; font-size: 11px; font-weight: 500; }
+.hd16-sch-tat { position: relative; margin-top: 18px; }
+.hd16-sch-knopf { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: var(--mu-rk); background: var(--mu-ak); color: var(--mu-akt); font-size: 17px; font-weight: 500; transition: transform 0.16s var(--mu-leicht), background 0.4s, color 0.4s; }
+.hd16-sch-knopf[data-druck="true"] { transform: scale(0.96); }
+.hd16-sch-knopf[data-ruhe="true"] { background: var(--mu-fl2); color: var(--mu-tx); }
+.hd16-sch-knopf > span { animation: hd16-rein 0.35s var(--mu-leicht) both; }
+.hd16-sch-zeiger { position: absolute; right: 22%; top: 55%; width: 18px; height: 18px; border-radius: 50%; background: var(--mu-tx); border: 2px solid var(--mu-bg); opacity: 0; transform: translate(70px, -90px); transition: transform 0.8s var(--mu-leicht), opacity 0.35s; pointer-events: none; }
+.hd16-sch-zeiger[data-da="true"] { opacity: 0.85; transform: none; }
+.hd16-sch-zeiger[data-da="true"][data-druck="true"] { transform: scale(0.78); }
+.hd16-sch-weg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 16px 0 0; padding: 0; list-style: none; }
+.hd16-sch-weg li { padding-top: 9px; border-top: 3px solid var(--mu-ln); font-size: 13px; color: var(--mu-ls); transition: border-color 0.45s, color 0.45s; }
+.hd16-sch-weg li[data-an="true"] { border-color: var(--mu-ak); color: var(--mu-tx); }
+.hd16-sch-fuss { display: grid; grid-template-rows: 0fr; margin: 0; font-size: 16px; opacity: 0; transition: grid-template-rows 0.5s var(--mu-leicht), opacity 0.5s, margin 0.5s; }
+.hd16-sch-fuss[data-da="true"] { grid-template-rows: 1fr; margin-top: 14px; opacity: 1; }
+@keyframes hd16-rein { from { opacity: 0; transform: translateY(5px); } }
+@media (max-width: 640px) {
+  .hd16-eine { width: min(330px, 78vw); padding: 14px; }
+  .hd16-platz { top: 27%; }
+  .hd16-sch-kopf { flex-wrap: wrap; gap: 10px; } .hd16-sch-kopf .hd16-eine-kreis { width: 40px; height: 40px; font-size: 14px; }
+  .hd16-sch-wer { flex: 1 1 60%; } .hd16-sch-wer span { white-space: normal; }
+  .hd16-sch-stand { order: 3; margin-left: 50px; }
+  .hd16-sch-fakten { grid-template-columns: 0.85fr 1.3fr 1.15fr; } .hd16-sch-fakten div { padding: 7px 7px; }
+  .hd16-sch .hd16-eine-daten, .hd16-sch-von { display: none; }
+  .hd16-sch-fakten { margin-top: 14px; } .hd16-sch-fakten dt { font-size: 12px; }
+  .hd16-sch-tat { margin-top: 14px; } .hd16-sch-knopf { min-height: 44px; font-size: 16px; }
+  .hd16-sch-weg { margin-top: 12px; } .hd16-sch-weg li { font-size: 12px; }
+  .hd16-sch-fuss { font-size: 14px; }
+  .hd16-sch-fakten { gap: 5px; } .hd16-sch-fakten div { padding: 7px 8px; } .hd16-sch-fakten dd { font-size: 13px; }
+  .hd16-sch-stand { font-size: 12px; padding: 4px 9px; }
+  .hd16-sch-wer b { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .hd16-sch-stand, .hd16-sch-knopf > span { animation: none; } .hd16-sch-zeiger { display: none; } }
+
+.hd16-nav { display: flex; align-items: center; gap: 22px; }
+.hd16-anmelden { color: var(--mu-tx); font-size: 15px; font-weight: 500; text-decoration: none; opacity: 0.8; transition: opacity 0.2s; }
+.hd16-anmelden:hover { opacity: 1; }
+.hd16-anmelden:focus-visible { outline: 2px solid var(--mu-tx); outline-offset: 3px; border-radius: 4px; }
+.hd16-h1 > span { display: block; }
+.hd16-dach { margin: 0 0 16px; font-family: var(--mu-ft), sans-serif; font-size: 17px; line-height: 1.3; font-weight: 500; letter-spacing: 0; color: var(--mu-ak); }
+/* Etikett statt loser Zeile (03.12.2026, Marko: „der Teil geht unter“): deckende Fläche, damit die Karten dahinter
+   nicht durchscheinen, und ein Punkt in der Akzentfarbe davor */
+.hd16-h1 > .hd16-dach { display: flex; align-items: center; gap: 9px; width: fit-content; margin-bottom: 20px; padding: 7px 15px 7px 12px; border-radius: 999px;
+  background: color-mix(in srgb, var(--mu-ak) 9%, var(--mu-bg)); border: 1px solid color-mix(in srgb, var(--mu-ak) 24%, transparent); font-weight: 600; font-size: 16px; }
+.hd16-h1 > .hd16-dach::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--mu-ak); box-shadow: 0 0 0 4px color-mix(in srgb, var(--mu-ak) 18%, transparent); }
+@media (max-width: 640px) { .hd16-h1 > .hd16-dach { font-size: 14px; padding: 6px 12px 6px 10px; margin-bottom: 14px; } }
+@media (max-width: 479px) { .hd16-anmelden { display: none; } .hd16-knopf-klein.mu-knopf { padding: 0 14px; font-size: 14px; } }
+/* Handy: die Suchkarte ist höher als die Kandidatenkarte von Sektion 1, darum Karte etwas höher und Text tiefer setzen. */
+@media (max-width: 640px) {
+  .hd16-platz { top: 29%; }
+  .hd16-stationen { top: 64%; }
+  .hd16-station .mu-h2 { font-size: 30px; }
+  .hd16-station .mu-text { font-size: 16px; }
+  .hd16-sch-wer span { white-space: nowrap; }
+  .hd16-sch-fuss { display: none; }
+}
+/* Sätze mit Tinte (wie Sektion 18.2/18.3): die Bühne lässt sonst keine Zeigerereignisse durch, die Worte mit Zeichen
+   schon – im Einstieg, solange er sichtbar ist, und im gerade aktiven Schritt. */
+.hd16[data-kopf="da"] .hd16-kopf .sw-fest[data-tinte], .hd16-station.hd16-an .sw-fest[data-tinte] { pointer-events: auto; }
+.hd16-satz .sw-wort { will-change: opacity, transform; }
+
+/* 5) Schon dabei: Gesichter unter den Knöpfen */
+.hd16-dabei { flex-basis: 100%; display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.hd16-gesichter { flex: none; display: inline-flex; }
+.hd16-gesichter img, .hd16-gesichter i { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--mu-bg); object-fit: cover; background: var(--mu-fl2); }
+.hd16-gesichter > * + * { margin-left: -10px; }
+.hd16-dabei-text { min-width: 0; font-size: 15px; line-height: 1.3; color: var(--mu-ls); }
+/* Variante A: feiner Strich, dann das Logo von KMB Partners, einfarbig wie in HD2 (im Dunkelmodus hell) */
+.hd16-dabei-trenn { flex: none; width: 1px; height: 28px; background: var(--mu-ln); }
+.hd16-dabei-logo { flex: none; display: block; width: auto; height: 34px; filter: brightness(0); opacity: 0.82; }
+.mu[data-modus="dunkel"] .hd16-dabei-logo { filter: brightness(0) invert(1); }
+
+/* 4) Hinweis zum Scrollen: unten rechts (seit 03.12.2026, in der Mitte stieß er an die längere Zeile „Schon dabei“), eine Linie läuft nach unten; geht mit dem Einstieg */
+.hd16-weiter { position: absolute; right: var(--mu-rand); bottom: 18px; display: grid; justify-items: center; gap: 8px; font-size: 13px; letter-spacing: 0.02em; color: var(--mu-ls); opacity: var(--h); pointer-events: none; z-index: 2; }
+.hd16-weiter i { position: relative; display: block; width: 1px; height: 34px; background: color-mix(in srgb, var(--mu-tx) 16%, transparent); overflow: hidden; }
+.hd16-weiter i::after { content: ""; position: absolute; left: 0; top: -40%; width: 100%; height: 40%; background: var(--mu-ak); animation: hd16-weiter 1.8s var(--mu-leicht) infinite; }
+@keyframes hd16-weiter { to { top: 100%; } }
+@media (max-width: 899px) { .hd16-weiter { display: none; } }
+@media (max-width: 640px) { .hd16-dabei { flex-wrap: wrap; gap: 8px 10px; } .hd16-dabei-text { flex-basis: 100%; font-size: 13.5px; } .hd16-gesichter img, .hd16-gesichter i { width: 30px; height: 30px; } .hd16-dabei-logo { height: 28px; } .hd16-dabei-trenn { height: 24px; } }
+@media (prefers-reduced-motion: reduce) { .hd16-weiter i::after { animation: none; top: 30%; } }
+.hd16-statisch .hd16-weiter { display: none; }

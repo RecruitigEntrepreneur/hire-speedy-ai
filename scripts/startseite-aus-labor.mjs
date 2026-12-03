@@ -36,20 +36,23 @@ export const SEKTIONEN = [
   ['neu:dt4', 'neu/dt4-demo-buchen'],
   ['rl:5', 'matchunt/s80-fragen'],
 ];
-/** Die Headhunter-Seite (Labor: Seite H), 27.11.2026 übernommen; Inhalt noch nicht final, Marko geht sie durch. */
+/** Die Headhunter-Seite (Labor: Seite HD „Für Headhunter D“), 03.12.2026 (Marko: „die aktuelle Headhunter-Seite ersetzt
+ *  diese Seite D“). Der Einstieg HD16 braucht die 3D-Bibliothek three (package.json). Vorher: Seite H (27.11.2026). */
 export const HEADHUNTER = [
-  ['neu:h1', 'neu/h1-einstieg'],
-  ['lo:5', 'matchunt/s19-hhschritte'],
-  ['r1:7', 'matchunt/s49-hhfilm'],
-  // jo:3 „Geflecht“ (matchunt/s61-geflecht) fehlt: braucht die 3D-Bibliothek three, die die App nicht hat.
-  ['neu:h2', 'neu/h2-fertig'],
-  ['neu:h5', 'neu/h5-werkzeug'],
-  ['neu:h7', 'neu/h7-name'],
-  ['neu:h4', 'neu/h4-deins'],
-  ['neu:h6', 'neu/h6-regeln'],
-  ['neu:h9', 'neu/h9-fragen'],
-  ['neu:h8', 'neu/h8-start'],
-  ['neu:h3', 'neu/h3-verdienst'],
+  ['neu:hd16', 'neu/hd16-einstieg'],
+  ['neu:hd2', 'neu/hd2-leiste'],
+  ['neu:hd3', 'neu/hd3-klammer'],
+  ['neu:hd5', 'neu/hd5-bereiche'],
+  ['neu:hd4', 'neu/hd4-einmal'],
+  ['neu:hd8', 'neu/hd8-weg'],
+  ['neu:hd7', 'neu/hd7-honorar'],
+  ['neu:hd9', 'neu/hd9-buero'],
+  ['neu:hd10', 'neu/hd10-anbindungen'],
+  ['neu:hd11', 'neu/hd11-liga'],
+  ['neu:hd12', 'neu/hd12-akademie'],
+  ['neu:hd14', 'neu/hd14-gruender'],
+  ['neu:hd13', 'neu/hd13-fragen'],
+  ['neu:hd15', 'neu/hd15-abschluss'],
 ];
 const RAHMEN = ['website/Rahmen.tsx', 'website/Fuss.tsx', 'website/SprachHinweis.tsx', 'website/SprachMenue.tsx',
   'website/texte.ts', 'website/sprachen.ts', 'website/herkunft.ts', 'website/kontext.tsx', 'website/website.css',

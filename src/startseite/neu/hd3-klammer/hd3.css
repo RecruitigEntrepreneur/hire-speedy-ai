@@ -1,0 +1,219 @@
+/* Neue Sektion HD3 „Akquise oder Suche“ (Für Headhunter, 02.12.2026): Fassung von Sektion 12.1 „Klammer“.
+   Sektion 12.1 holt ihre Stile aus drei Dateien (s12.css: Tafel, Rahmen, Klammern · s111.css: Karten und kleine Bilder ·
+   s121.css: Karten in der Klammer, Umschwung, Logo). Hier stehen alle benutzten Regeln in einer Datei, jede Klasse,
+   jeder Keyframe und jede eigene Variable mit dem Vorsatz hd3-, damit nichts mit dem Original zusammenstößt.
+   Werte und Abläufe sind unverändert. Farben nur aus stil.css. */
+
+/* ── aus s12.css: blaue Tafel, Rahmen öffnet sich, Klammern ── */
+.hd3 { height: 430vh; background: var(--mu-bg); overflow: clip; }
+.hd3-klebt { position: sticky; top: 0; height: 100vh; display: grid; place-items: stretch; }
+@supports (height: 100svh) { .hd3-klebt { height: 100svh; } }
+.hd3-tafel { --ein: calc(1 - var(--rein, 1)); --hd3-linie: color-mix(in srgb, var(--mu-feld-tx) 26%, transparent); position: relative; margin: calc(var(--ein) * 5vh) calc(var(--ein) * 5vw); border-radius: calc(var(--ein) * var(--mu-r)); overflow: hidden; }
+
+/* Rahmen: vier durchlaufende Linien mit Eckpunkten, rückt beim Scrollen nach außen */
+.hd3-rahmen, .hd3-inhalt { --bx: calc(18.5vw * (1 - var(--a, 0)) + 40px * var(--a, 0)); --by: calc(31vh * (1 - var(--a, 0)) + 16vh * var(--a, 0)); position: absolute; left: var(--bx); right: var(--bx); top: var(--by); bottom: var(--by); }
+.hd3-l { position: absolute; background: var(--hd3-linie); }
+.hd3-l-o, .hd3-l-u { left: -50vw; right: -50vw; height: 1px; }
+.hd3-l-o { top: 0; } .hd3-l-u { bottom: 0; }
+.hd3-l-l, .hd3-l-r { top: -50vh; bottom: -50vh; width: 1px; }
+.hd3-l-l { left: 0; } .hd3-l-r { right: 0; }
+.hd3-p { position: absolute; width: 5px; height: 5px; margin: -2.5px; background: var(--mu-feld-tx); }
+.hd3-p-ol { left: 0; top: 0; } .hd3-p-or { left: 100%; top: 0; } .hd3-p-ul { left: 0; top: 100%; } .hd3-p-ur { left: 100%; top: 100%; }
+
+.hd3-inhalt { display: grid; grid-template-columns: 1fr 1fr; padding: clamp(24px, 2.6vw, 40px); }
+.hd3-h2 { align-self: start; max-width: 9.4em; }
+.hd3-satz { grid-column: 2; align-self: end; justify-self: end; margin: 0; max-width: 15em; text-align: right; font-family: var(--mu-fh), sans-serif; font-size: clamp(20px, 2vw, 30px); line-height: 1.2; font-weight: var(--mu-hw); letter-spacing: -0.01em; text-wrap: balance; }
+
+/* Block in der Mitte: Karten, zwei Klammern, am Ende das Logo */
+.hd3-block { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.hd3-klammer { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 72px; line-height: 1; font-weight: 300; color: var(--mu-feld-tx); pointer-events: none; will-change: transform; }
+
+@media (max-width: 899px) {
+  .hd3 { height: 390vh; }
+  .hd3-rahmen, .hd3-inhalt { --bx: calc(9vw * (1 - var(--a, 0)) + 14px * var(--a, 0)); --by: calc(22vh * (1 - var(--a, 0)) + 7vh * var(--a, 0)); }
+  .hd3-inhalt { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; padding: 18px 14px; }
+  .hd3-h2.mu-h2 { font-size: 28px; }
+  .hd3-satz { grid-column: 1; font-size: 19px; }
+  .hd3-block { position: relative; left: auto; top: auto; transform: none; place-self: center; }
+  .hd3-klammer { font-size: 48px; }
+}
+
+/* Weniger Bewegung: alles steht. (In 12.1 behielt die Sektion hier ihre volle Höhe, weil .s121.s12 die Regel aus
+   s12.css überstimmt; hier gewinnt height: auto, damit unter dem stehenden Bild keine leere Fläche bleibt.) */
+.hd3.hd3-still { height: auto; }
+.hd3-still .hd3-klebt { position: static; }
+.hd3-still .hd3-klammer { display: none; }
+.hd3-still .hd3-block { display: grid; justify-items: center; gap: 28px; }
+
+/* ── aus s111.css: Karten mit kleinem bewegtem Bild (Liste trägt hier .hd3-karten statt .s111) ── */
+.hd3-karte { border: 1px solid var(--mu-ln); border-radius: var(--mu-r-klein); background: var(--mu-fl); box-shadow: 0 14px 28px -16px rgba(0, 0, 0, 0.28); overflow: hidden; transition: border-color 0.4s ease, background 0.4s ease; }
+.hd3-karten[data-neu="true"] .hd3-karte { background: var(--mu-bg); border-color: var(--hd3-blau); }
+.hd3-fuss { display: flex; align-items: center; min-height: 56px; padding: 8px 14px; }
+.hd3-fuss > b { flex: none; display: grid; place-items: center; width: 0; height: 28px; border-radius: 8px; background: color-mix(in srgb, var(--mu-ak) 14%, transparent); color: var(--mu-ak); font-size: 15px; font-weight: 600; opacity: 0; overflow: hidden; transition: width 0.5s var(--hd3-feder), margin 0.5s var(--hd3-feder), opacity 0.3s ease; }
+.hd3-karten[data-neu="true"] .hd3-fuss > b { width: 28px; margin-right: 10px; opacity: 1; }
+.hd3-worte { display: grid; align-items: center; min-width: 0; flex: 1; }
+.hd3-worte p { grid-area: 1 / 1; margin: 0; font-size: 16px; font-weight: 500; line-height: 1.25; transition: opacity 0.3s ease; }
+.hd3-w0 { color: var(--mu-ls); }
+.hd3-w1, .hd3-karten[data-neu="true"] .hd3-w0 { opacity: 0; }
+.hd3-karten[data-neu="true"] .hd3-w1 { opacity: 1; transition-delay: 0.25s; }
+
+/* Bild je Karte: bisher (b0) und mit Matchunt (b1) liegen übereinander */
+.hd3-bild { position: relative; height: 84px; border-bottom: 1px solid var(--mu-ln); background: var(--mu-fl2); overflow: hidden; transition: background 0.4s; }
+.hd3-karten[data-neu="true"] .hd3-bild { background: color-mix(in srgb, var(--mu-ak) 8%, var(--mu-bg)); border-bottom-color: color-mix(in srgb, var(--mu-ak) 22%, transparent); }
+.hd3-b0, .hd3-b1 { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity 0.3s ease, transform 0.5s var(--hd3-feder); }
+.hd3-b1, .hd3-karten[data-neu="true"] .hd3-b0 { opacity: 0; transform: scale(0.6); }
+.hd3-karten[data-neu="true"] .hd3-b1 { opacity: 1; transform: none; transition-delay: 0.2s; }
+/* Zeichen des Schritts (aus Sektion 6), zeichnet sich nach dem Wechsel Strich für Strich */
+.hd3-b1 .s06-z { width: 54px; height: 54px; }
+/* Tinte beim Überfahren: das Bild blendet nur aus, an seiner Stelle spielt die Tinte */
+.hd3-tinte { position: absolute; left: 50%; top: 0; width: 150px; height: 100%; margin-left: -75px; pointer-events: none; animation: hd3-tinte-ein 0.35s ease both; }
+.hd3-leinwand { display: block; width: 100%; height: 100%; pointer-events: none; }
+@keyframes hd3-tinte-ein { from { opacity: 0; } }
+.hd3-bild svg { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 4 bisher: Wochen zählen, bis die Rechnung bezahlt ist (Kalender aus 11.1) */
+.hd3-kal { position: relative; display: grid; justify-items: center; width: 52px; height: 58px; padding-top: 14px; border: 1.5px solid var(--hd3-rot); border-radius: 8px; background: var(--mu-bg); overflow: hidden; animation: hd3-hoch 3.6s cubic-bezier(0.3, 1.5, 0.4, 1) infinite; }
+.hd3-kal u { position: absolute; left: 0; right: 0; top: 0; height: 11px; background: var(--hd3-rot); }
+.hd3-kal b { display: block; height: 24px; overflow: hidden; font-size: 22px; font-weight: 600; line-height: 24px; color: var(--hd3-rot); }
+.hd3-kal b span { display: block; animation: hd3-zaehl 3.6s steps(6, end) infinite; }
+.hd3-kal small { font-size: 10px; line-height: 1; color: var(--mu-ls); }
+@keyframes hd3-hoch { 0% { transform: translateY(80px); } 14%, 92% { transform: none; } 100% { transform: translateY(80px); } }
+@keyframes hd3-zaehl { 0% { transform: none; } 80%, 100% { transform: translateY(-144px); } }
+
+/* 2 bisher: Stapel Pitch-Unterlagen wächst (Stapel aus 11.1) */
+.hd3-stapel { position: relative; width: 60px; height: 64px; }
+.hd3-stapel i { position: absolute; left: 6px; bottom: calc(var(--i) * 7px); width: 48px; height: 26px; border: 1.5px solid var(--mu-ls); border-radius: 5px; background: var(--mu-bg); rotate: calc((var(--i) - 2.5) * 5deg); animation: hd3-fall 3.6s cubic-bezier(0.3, 1.3, 0.4, 1) infinite; animation-delay: calc(var(--i) * 0.28s); }
+.hd3-stapel i::after { content: ""; position: absolute; left: 7px; right: 14px; top: 9px; height: 4px; border-radius: 2px; background: var(--hd3-grau); }
+@keyframes hd3-fall { 0% { opacity: 0; translate: 0 -46px; } 12%, 88% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 0; } }
+
+/* 1 bisher: Anrufe laufen ins Leere (E-Mail-Stapel aus 11.1) */
+.hd3-post { display: grid; gap: 4px; width: 78%; }
+.hd3-post span { display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 7px; border: 1.5px solid var(--mu-ls); border-radius: 5px; background: var(--mu-bg); font-size: 11px; line-height: 1; white-space: nowrap; overflow: hidden; color: var(--mu-ls); rotate: calc((var(--i) - 1) * -2.5deg); translate: calc((var(--i) - 1) * 7px) 0; animation: hd3-rein 3.6s cubic-bezier(0.3, 1.3, 0.4, 1) infinite; animation-delay: calc(var(--i) * 0.5s); }
+.hd3-post u { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--hd3-rot); }
+@keyframes hd3-rein { 0% { opacity: 0; transform: translateX(60px); } 12%, 86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+
+/* 3 bisher: je Firma ein Vertrag (Fächer aus 11.1) */
+.hd3-faecher { position: relative; width: 44px; height: 56px; }
+.hd3-faecher i { position: absolute; inset: 0; display: grid; align-content: center; gap: 6px; padding: 0 8px; border: 1.5px solid var(--mu-ls); border-radius: 6px; background: var(--mu-bg); transform-origin: 50% 110%; rotate: calc((var(--i) - 1.5) * 15deg); animation: hd3-wackel 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * -0.6s); }
+.hd3-faecher u { display: block; height: 4px; border-radius: 2px; background: var(--hd3-grau); }
+@keyframes hd3-wackel { 50% { rotate: calc((var(--i) - 1.5) * 23deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hd3-karten *, .hd3-karten *::before { transition: none !important; animation: none !important; }
+}
+
+/* ── aus s121.css: Karten in der Klammer, Umschwung, Logo, markierter Satzteil als Knopf ── */
+.hd3-karten { --hd3-feder: cubic-bezier(0.3, 1.25, 0.4, 1); --hd3-rot: #e5484d; --hd3-blau: color-mix(in srgb, var(--mu-ak) 55%, var(--mu-ln)); --hd3-grau: color-mix(in srgb, var(--mu-tx) 16%, transparent);
+  display: grid; grid-template-columns: repeat(2, clamp(170px, 13.6vw, 206px)); gap: clamp(8px, 1vw, 14px) clamp(16px, 2vw, 30px); margin: 0; padding: 0; list-style: none; color: var(--mu-tx); }
+.hd3-pk { transition: margin 0.6s var(--hd3-feder); }
+/* Umschwung: sauberes Raster, ein kurzer Ruck durch alle Karten */
+.hd3[data-neu="true"] .hd3-pk:nth-child(n) { margin: 0; }
+.hd3[data-neu="true"] .hd3-pk .hd3-karte { animation: hd3-ruck 0.55s cubic-bezier(0.3, 1.5, 0.4, 1) both; }
+@keyframes hd3-ruck { 0% { scale: 1; } 30% { scale: 0.93; } 100% { scale: 1; } }
+/* zwei Texte an einer Stelle: beim Umschwung kippt der eine weg, der andere herein */
+.hd3-titel { align-self: start; }
+.hd3-kipp { display: grid; }
+.hd3-kipp > span { grid-area: 1 / 1; transition: opacity 0.4s ease, transform 0.55s cubic-bezier(0.3, 1.25, 0.4, 1); }
+.hd3-kipp > .hd3-t1, .hd3[data-neu="true"] .hd3-kipp > .hd3-t0 { opacity: 0; }
+.hd3-kipp > .hd3-t1 { transform: translateY(0.35em); }
+.hd3[data-neu="true"] .hd3-kipp > .hd3-t0 { transform: translateY(-0.35em); }
+.hd3[data-neu="true"] .hd3-kipp > .hd3-t1 { opacity: 1; transform: none; }
+.hd3 .hd3-satz.hd3-kipp > span { justify-self: end; align-self: end; }
+/* leicht versetzt, damit es nach Durcheinander aussieht und nicht nach Raster */
+.hd3-pk:nth-child(1) { margin-top: -10px; } .hd3-pk:nth-child(2) { margin-top: 16px; }
+.hd3-pk:nth-child(3) { margin-left: -14px; } .hd3-pk:nth-child(4) { margin-left: 10px; margin-top: 12px; }
+.hd3 .hd3-karte { box-shadow: 0 22px 40px -20px rgba(0, 0, 0, 0.45); }
+.hd3 .hd3-worte p { font-size: 15px; }
+.hd3 .hd3-bild { height: 66px; }
+.hd3 .hd3-fuss { min-height: 48px; }
+.hd3 .hd3-klammer { font-size: clamp(196px, 17.6vw, 264px); font-weight: 200; transform-origin: 50% 50%; }
+/* Überschrift kleiner und zweizeilig; der Block mit Karten und Klammern steht mittig, etwas tiefer */
+.hd3 .hd3-h2.mu-h2 { max-width: none; font-size: clamp(32px, 3.2vw, 50px); }
+.hd3 .hd3-kipp > span { white-space: nowrap; }
+.hd3 .hd3-satz.hd3-kipp > span { white-space: normal; }
+.hd3 .hd3-block { top: 56%; }
+/* Balken wie mit dem Textmarker hinter dem Satzende der Überschrift: vorher blass, nach dem Umschwung voll weiß */
+.hd3-titel .hd3-kipp { margin-top: 0.1em; }
+.hd3-titel .hd3-kipp > span { justify-self: start; margin-left: -0.2em; padding: 0.04em 0.2em 0.08em; border-radius: 0.16em; }
+.hd3-titel .hd3-t0 { background: color-mix(in srgb, var(--mu-feld-tx) 20%, transparent); }
+.hd3-titel .hd3-t1 { background: var(--mu-feld-tx); color: var(--mu-feld); }
+/* Neu in HD3: auch der Satzanfang wechselt („Akquise kann“ → „Eine Suche kann“). Er kippt wie das Satzende,
+   bekommt aber keinen Balken und bleibt leise. */
+.hd3-anfang { display: grid; }
+.hd3-anfang > span { grid-area: 1 / 1; justify-self: start; white-space: nowrap; transition: opacity 0.4s ease, transform 0.55s cubic-bezier(0.3, 1.25, 0.4, 1); }
+.hd3-anfang > .hd3-a1, .hd3[data-neu="true"] .hd3-anfang > .hd3-a0 { opacity: 0; }
+.hd3-anfang > .hd3-a1 { transform: translateY(0.35em); }
+.hd3[data-neu="true"] .hd3-anfang > .hd3-a0 { transform: translateY(-0.35em); }
+.hd3[data-neu="true"] .hd3-anfang > .hd3-a1 { opacity: 1; transform: none; }
+/* Derselbe Balken unten: kurz vor dem Ende läuft er von links hinter „die Richtigen finden.“ und kehrt die Schrift um */
+.hd3-marke { display: inline-block; white-space: nowrap; margin-right: -0.2em; padding: 0.02em 0.2em 0.06em; border-radius: 0.16em; background: linear-gradient(var(--mu-feld-tx), var(--mu-feld-tx)) 0 0 / 0% 100% no-repeat; transition: background-size 0.55s cubic-bezier(0.3, 0, 0.2, 1), color 0.3s ease 0.15s, box-shadow 0.18s; }
+.hd3[data-schluss="true"] .hd3-marke { background-size: 100% 100%; color: var(--mu-feld); }
+/* Logo zwischen den Klammern am Ende: 1 nur das Zeichen · 2 Stoß von unten, Münzdrehung · 3 der Name rollt aus */
+.hd3-logo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; padding: 0 6px; opacity: 0; visibility: hidden; color: var(--mu-feld-tx); font-family: var(--mu-fh), sans-serif; font-size: clamp(24px, 2.2vw, 32px); white-space: nowrap; perspective: 420px; }
+.hd3-zeichen { display: grid; transform-style: preserve-3d; }
+.hd3-logo b { display: block; max-width: 0; margin-left: 0; overflow: hidden; font-weight: 600; letter-spacing: -0.01em; clip-path: inset(0 100% 0 0); opacity: 0; }
+.hd3[data-logo="true"] .hd3-zeichen { animation: hd3-muenze 0.95s cubic-bezier(0.3, 0.1, 0.3, 1) 0.7s both; }
+.hd3[data-logo="true"] .hd3-logo b { animation: hd3-ausrollen 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) 1.45s both; }
+@keyframes hd3-muenze {
+  0% { transform: translateY(0) rotateY(0deg); }
+  16% { transform: translateY(-18px) rotateY(70deg); }
+  55% { transform: translateY(-6px) rotateY(290deg); }
+  82% { transform: translateY(2px) rotateY(360deg); }
+  100% { transform: translateY(0) rotateY(360deg); }
+}
+@keyframes hd3-ausrollen {
+  0% { max-width: 0; margin-left: 0; clip-path: inset(0 100% 0 0); opacity: 0; transform: translateX(-0.5em); }
+  25% { opacity: 1; }
+  100% { max-width: 7em; margin-left: 12px; clip-path: inset(0 0 0 0); opacity: 1; transform: none; }
+}
+.hd3-still .hd3-logo b { max-width: none; margin-left: 12px; clip-path: none; opacity: 1; }
+.hd3-still .hd3-logo { position: static; transform: none; opacity: 1; visibility: visible; }
+/* der markierte Satzteil unten ist der Knopf */
+a.hd3-marke { text-decoration: none; color: inherit; cursor: pointer; }
+.hd3[data-schluss="true"] a.hd3-marke:hover { box-shadow: 0 0 0 5px color-mix(in srgb, var(--mu-feld-tx) 30%, transparent); }
+a.hd3-marke:focus-visible { outline: 2px solid var(--mu-feld-tx); outline-offset: 3px; }
+/* Zeiger am Knopf unten: fährt nach dem Balken von rechts unten heran und klickt in Abständen (Ring) */
+a.hd3-marke { position: relative; }
+.hd3-zeiger { position: absolute; right: 0.5em; bottom: -0.55em; width: 26px; height: 26px; pointer-events: none; opacity: 0; transform: translate(34px, 30px); transition: opacity 0.3s ease, transform 0.7s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.hd3-zeiger svg { position: relative; display: block; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35)); }
+.hd3-zeiger path { fill: var(--mu-tx); stroke: var(--mu-feld-tx); stroke-width: 1.6; stroke-linejoin: round; }
+.hd3-zeiger i { position: absolute; left: -9px; top: -10px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--mu-feld-tx); opacity: 0; }
+.hd3[data-schluss="true"] .hd3-zeiger { opacity: 1; transform: none; transition-delay: 0.7s; }
+.hd3[data-schluss="true"] .hd3-zeiger svg { animation: hd3-tipp 2.6s ease-in-out 1.5s infinite; }
+.hd3[data-schluss="true"] .hd3-zeiger i { animation: hd3-ring 2.6s ease-out 1.5s infinite; }
+@keyframes hd3-tipp { 0%, 14%, 100% { transform: none; } 7% { transform: translate(-2px, -2px) scale(0.88); } }
+@keyframes hd3-ring { 0%, 6% { opacity: 0; transform: scale(0.4); } 10% { opacity: 0.9; } 34%, 100% { opacity: 0; transform: scale(1.5); } }
+/* gelesen wird das Satzende: der Anfang tritt zurück, das Ende steht voll da */
+.hd3-leise { opacity: 0.66; }
+/* Lösung mit etwas Farbe: Zeichen im Blau der Marke, Tinte tritt an ihre Stelle */
+.hd3[data-neu="true"] .hd3-b1 { color: var(--mu-ak); }
+.hd3[data-neu="true"] .hd3-pk[data-tinte="true"] .hd3-b1 { opacity: 0; transition-delay: 0s; }
+.hd3[data-neu="true"] .hd3-pk { cursor: default; }
+.hd3 .hd3-satz { max-width: 17em; }
+
+@media (max-width: 899px) {
+  .hd3 .hd3-h2.mu-h2 { font-size: 28px; }
+  /* oben mehr Luft: eine feste Leiste über der Seite verdeckt sonst die erste Zeile */
+  .hd3 .hd3-inhalt { padding-top: 62px; }
+  .hd3 .hd3-block { top: auto; }
+  .hd3 .hd3-tinte { width: 110px; margin-left: -55px; }
+  .hd3-karten { grid-template-columns: repeat(2, minmax(0, 132px)); gap: 10px 12px; }
+  .hd3 .hd3-fuss > b { height: 22px; font-size: 12px; border-radius: 6px; }
+  .hd3[data-neu="true"] .hd3-fuss > b { width: 22px; margin-right: 6px; }
+  .hd3-pk:nth-child(n) { margin: 0; }
+  .hd3 .hd3-bild { height: 58px; }
+  .hd3 .hd3-fuss { min-height: 44px; padding: 6px 9px; }
+  .hd3 .hd3-worte p { font-size: 12.5px; }
+  .hd3 .hd3-klammer { font-size: 190px; }
+  .hd3 .hd3-kal, .hd3 .hd3-stapel, .hd3 .hd3-faecher, .hd3 .hd3-post { scale: 0.78; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd3[data-neu="true"] .hd3-pk .hd3-karte { animation: none; }
+  .hd3-kipp > span, .hd3-anfang > span, .hd3-pk, .hd3-marke, .hd3-zeiger { transition: none !important; }
+  .hd3-zeiger svg, .hd3-zeiger i, .hd3-zeichen, .hd3-logo b { animation: none !important; }
+}
+
+/* Block ohne Verschiebung um halbe Pixel mittig setzen (sonst wirken die Karten unscharf). Nur am Rechner. */
+@media (min-width: 900px) {
+  .hd3 .hd3-block { left: 0; top: 0; right: 0; bottom: 0; margin: auto; width: fit-content; height: fit-content; transform: none; }
+}

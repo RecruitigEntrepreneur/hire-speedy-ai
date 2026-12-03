@@ -1,0 +1,96 @@
+/* Neue Sektion HD14 „Gespräch mit dem Gründer“ (Für Headhunter, 02.12.2026): Fassung von DT4 „Demo buchen“
+   (neu/dt4-demo-buchen/dt4.css), alle Klassen und Keyframes auf hd14- umbenannt. Links Text und Gründer, rechts ein
+   Kalender zum Klicken, Angaben im Fenster. Maße, Farben und Bewegung unverändert. */
+.hd14 { padding: clamp(72px, 9vw, 136px) 0 clamp(48px, 6vw, 88px); }
+.hd14-raster { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: clamp(32px, 5vw, 80px); align-items: center; }
+.hd14-text { display: grid; gap: 22px; align-content: start; }
+.hd14-text .mu-h1 { max-width: 14ch; }
+.hd14-wer { display: flex; align-items: center; gap: 14px; }
+.hd14-wer > span:last-child { display: grid; gap: 3px; }
+.hd14-wer b { font-size: 16px; font-weight: 600; }
+.hd14-wer small { font-size: 14px; color: var(--mu-ls); }
+.hd14-foto { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 1px dashed var(--mu-ln); background: var(--mu-fl); }
+.hd14-foto img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.hd14-foto:has(img) { border: 0; }
+.hd14-foto svg { width: 24px; height: 24px; fill: none; stroke: var(--mu-ls); stroke-width: 1.5; stroke-linecap: round; }
+.hd14-punkte { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: 17px; }
+.hd14-punkte li { display: flex; align-items: center; gap: 12px; }
+.hd14-punkte li span { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, var(--mu-ak) 14%, transparent); color: var(--mu-ak); }
+.hd14-zweit { justify-self: start; color: var(--mu-ak); font-size: 16px; font-weight: 500; text-decoration: none; }
+.hd14-zweit:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* Kalender */
+.hd14-kalender { display: grid; gap: 14px; padding: clamp(20px, 2.4vw, 28px); border-radius: calc(var(--mu-r) + 4px); }
+.hd14-kopf { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.hd14-kopf b { font-size: 18px; font-weight: 600; white-space: nowrap; }
+.hd14-blaettern { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--mu-ls); }
+.hd14-blaettern span { min-width: 9.5em; text-align: center; white-space: nowrap; }
+.hd14-blaettern button { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--mu-ln); border-radius: 50%; background: var(--mu-bg); color: var(--mu-tx); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; transition: border-color 0.2s; }
+.hd14-blaettern button:hover:not(:disabled) { border-color: var(--mu-ak); }
+.hd14-blaettern button:disabled { opacity: 0.35; cursor: default; }
+.hd14-tage { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.hd14-tage small { font-size: 12px; color: var(--mu-ls); padding-bottom: 2px; }
+.hd14-tage button, .hd14-platzhalter { display: grid; place-items: center; height: 42px; border: 0; border-radius: var(--mu-r-klein); background: transparent; color: var(--mu-ls); font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; }
+.hd14-tage button { opacity: 0.45; transition: background 0.2s, color 0.2s; }
+.hd14-tage button.frei { opacity: 1; color: var(--mu-tx); font-weight: 600; background: color-mix(in srgb, var(--mu-ak) 9%, var(--mu-bg)); cursor: pointer; }
+.hd14-tage button.frei:hover { background: color-mix(in srgb, var(--mu-ak) 18%, var(--mu-bg)); }
+.hd14-tage button.wahl, .hd14-tage button.wahl:hover { background: var(--mu-ak); color: var(--mu-akt); }
+.hd14-platzhalter { background: color-mix(in srgb, var(--mu-tx) 4%, transparent); }
+.hd14-zeiten-kopf { padding-top: 12px; border-top: 1px solid var(--mu-ln); font-size: 14px; font-weight: 500; }
+.hd14-zeiten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-height: 44px; }
+.hd14-zeiten button { padding: 11px 0; border: 1px solid var(--mu-ln); border-radius: var(--mu-r-klein); background: var(--mu-bg); color: var(--mu-tx); font: inherit; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; animation: hd14-rein 0.3s var(--mu-leicht) both; transition: border-color 0.2s, background 0.2s, color 0.2s; }
+.hd14-zeiten button:hover { border-color: var(--mu-ak); color: var(--mu-ak); }
+.hd14-zeiten button:active { transform: scale(0.98); }
+@keyframes hd14-rein { from { opacity: 0; transform: translateY(6px); } }
+.hd14-hinweis { font-size: 12px; color: var(--mu-ls); }
+.hd14-kalender :focus-visible, .hd14-fenster :focus-visible { outline: 2px solid var(--mu-ak); outline-offset: 2px; }
+.hd14-platz { display: inline-block; margin-top: 18px; padding: 4px 10px; border: 1px dashed var(--mu-ln); border-radius: var(--mu-rk); font-size: 13px; color: var(--mu-ls); }
+
+/* Fenster */
+.hd14-fenster { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: calc(var(--mu-r) + 6px); background: var(--mu-bg); color: var(--mu-tx); box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.4); overflow: auto; }
+.hd14-fenster::backdrop { background: rgb(0 0 0 / 0.4); }
+.hd14-fenster[open] { animation: hd14-auf 0.28s var(--mu-leicht); }
+.hd14-fenster[open]::backdrop { animation: hd14-schleier 0.28s ease; }
+@keyframes hd14-auf { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+@keyframes hd14-schleier { from { opacity: 0; } }
+.hd14-innen { position: relative; padding: 28px 28px 24px; }
+.hd14-zu { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--mu-fl); color: var(--mu-tx); font-size: 22px; line-height: 1; cursor: pointer; }
+.hd14-oben { display: block; font-size: 13px; color: var(--mu-ls); margin-bottom: 4px; }
+.hd14-innen .mu-h3 { font-size: 24px; padding-right: 40px; }
+.hd14-unter { margin: 6px 0 0; font-size: 15px; color: var(--mu-ls); }
+.hd14-link { padding: 0; border: 0; background: none; color: var(--mu-ak); font: inherit; cursor: pointer; }
+.hd14-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.hd14-felder { display: grid; gap: 12px; margin: 20px 0; }
+.hd14-feld { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+.hd14-feld small { font-weight: 400; color: var(--mu-ls); }
+.hd14-feld input { height: 46px; padding: 0 14px; border: 1px solid var(--mu-ln); border-radius: var(--mu-r-klein); background: var(--mu-bg); color: var(--mu-tx); font: inherit; font-size: 16px; font-weight: 400; }
+.hd14-feld input:focus { outline: none; border-color: var(--mu-ak); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mu-ak) 22%, transparent); }
+.hd14-feld input[aria-invalid="true"] { border-color: #d93025; }
+.hd14-feld em { font-style: normal; font-size: 13px; font-weight: 400; color: #d93025; }
+.hd14-buchen { width: 100%; }
+.hd14-buchen:disabled { opacity: 0.6; cursor: default; transform: none; }
+.hd14-recht { margin: 12px 0 0; font-size: 13px; color: var(--mu-ls); text-align: center; }
+.hd14-recht a { color: inherit; }
+.hd14-fertig { display: grid; gap: 10px; justify-items: center; padding: 8px 0 0; text-align: center; }
+.hd14-fertig .mu-h3 { padding-right: 0; }
+.hd14-fertig .hd14-buchen { margin-top: 8px; }
+.hd14-fertig .hd14-platz { margin-top: 4px; }
+.hd14-fertig-haken { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: color-mix(in srgb, var(--mu-ak) 12%, transparent); }
+.hd14-fertig-haken svg { width: 28px; height: 28px; fill: none; stroke: var(--mu-ak); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (max-width: 900px) {
+  .hd14-raster { grid-template-columns: minmax(0, 1fr); }
+  .hd14-kalender { max-width: 520px; }
+}
+@media (max-width: 600px) {
+  .hd14-fenster { width: 100vw; max-width: 100vw; margin: auto 0 0; bottom: 0; max-height: 92dvh; border-radius: 20px 20px 0 0; }
+  .hd14-fenster[open] { animation-name: hd14-hoch; }
+  @keyframes hd14-hoch { from { transform: translateY(40px); opacity: 0; } }
+  .hd14-innen { padding: 24px 20px calc(20px + env(safe-area-inset-bottom)); }
+  .hd14-tage button, .hd14-platzhalter { height: 40px; }
+  .hd14-blaettern span { min-width: 0; padding: 0 4px; font-size: 13px; }
+  .hd14-zeiten button { padding: 10px 0; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd14-zeiten button, .hd14-fenster[open], .hd14-fenster[open]::backdrop { animation: none; }
+}
