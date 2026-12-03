@@ -6,7 +6,8 @@ import { supabase } from '@/integrations/supabase/client';
 /** Ein Tag mit freien Startzeiten (ISO). tag = Datum in Berlin, YYYY-MM-DD. */
 export interface DemoTag { tag: string; zeiten: string[] }
 export interface DemoZeiten { verbunden: boolean; dauer: number; tage: DemoTag[] }
-export interface DemoBuchung { start: string; name: string; firma: string; email: string; telefon?: string; stelle?: string; website?: string; lang?: string }
+/** art „headhunter“ (HD14, 03.12.2026): ohne Firma, mit Fachgebiet; die Bestätigung kommt in der Du-Form. */
+export interface DemoBuchung { art?: 'kunde' | 'headhunter'; start: string; name: string; firma?: string; email: string; telefon?: string; stelle?: string; fach?: string; website?: string; lang?: string }
 export type DemoErgebnis = { ok: true } | { ok: false; meldung: string; feld?: string; tage?: DemoTag[] };
 
 export const DEMO_ECHT = true;

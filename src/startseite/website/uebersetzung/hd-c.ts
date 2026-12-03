@@ -14,6 +14,7 @@ import type { Woerterbuch } from "./typ";
 
 const W: Woerterbuch = {
   en: {
+    "Das hat gerade nicht geklappt. Versuche es gleich noch einmal.": "That didn't work just now. Please try again in a moment.",
     // HD9 „Dein Büro ist eingerichtet“ · Kopf und Galerie
     "Dein Büro ist eingerichtet.": "Your office is set up.",
     "Stellen, Kandidaten, Gespräche, Termine und Verdienst an einem Ort.": "Positions, candidates, calls, appointments and earnings in one place.",
@@ -273,6 +274,7 @@ const W: Woerterbuch = {
     "Ja. Matchunt ist ein zusätzlicher Kanal, kein Ersatz für euer Geschäft.": "Yes. Matchunt is an additional channel, not a replacement for your business.",
   },
   sv: {
+    "Das hat gerade nicht geklappt. Versuche es gleich noch einmal.": "Det fungerade inte just nu. Försök igen om en stund.",
     "Dein Büro ist eingerichtet.": "Ditt kontor står klart.",
     "Stellen, Kandidaten, Gespräche, Termine und Verdienst an einem Ort.": "Tjänster, kandidater, samtal, möten och intäkter på ett ställe.",
     "Als Headhunter bewerben": "Ansök som headhunter",
@@ -514,6 +516,7 @@ const W: Woerterbuch = {
     "Ja. Matchunt ist ein zusätzlicher Kanal, kein Ersatz für euer Geschäft.": "Ja. Matchunt är en extra kanal, ingen ersättning för er verksamhet.",
   },
   nb: {
+    "Das hat gerade nicht geklappt. Versuche es gleich noch einmal.": "Det fungerte ikke akkurat nå. Prøv igjen om litt.",
     "Dein Büro ist eingerichtet.": "Kontoret ditt står klart.",
     "Stellen, Kandidaten, Gespräche, Termine und Verdienst an einem Ort.": "Stillinger, kandidater, samtaler, møter og inntekter på ett sted.",
     "Als Headhunter bewerben": "Søk som headhunter",

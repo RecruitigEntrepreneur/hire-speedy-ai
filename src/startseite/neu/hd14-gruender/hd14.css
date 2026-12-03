@@ -94,3 +94,7 @@
 @media (prefers-reduced-motion: reduce) {
   .hd14-zeiten button, .hd14-fenster[open], .hd14-fenster[open]::backdrop { animation: none; }
 }
+
+/* Echte Buchung (03.12.2026): Bot-Falle und Fehlermeldung wie DT4 */
+.hd14-falle { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.hd14-meldung { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--mu-r-klein); background: color-mix(in srgb, #d93025 8%, var(--mu-bg)); color: #b3261e; font-size: 14px; }

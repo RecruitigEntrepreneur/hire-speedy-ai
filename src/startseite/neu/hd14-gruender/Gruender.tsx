@@ -2,11 +2,11 @@
 // (neu/dt4-demo-buchen) mit Inhalten für Headhunter. Aussehen, Maße und Bewegung wie DT4: links Überschrift, Gründer
 // und drei Punkte; rechts ein Kalender zum Klicken (zwei Wochen Mo–Fr, blättern, Tag wählen, freie Zeiten erscheinen).
 // Ein Klick auf eine Zeit öffnet ein Fenster mit Name, E-Mail und Fachgebiet und „Gespräch buchen“.
-// Anders als DT4 ohne Anbindung (kein website/demoApi): Die Zeiten sind Beispiele (fest aus dem Datum abgeleitet wie in
-// DT4), Buchen tut nur so, es wird nichts verschickt. Der Hinweis „Zeiten nur Beispiel“ steht unter der Sektion.
+// Anbindung wie DT4 über website/demoApi.ts (03.12.2026, Marko: „Luca hat versucht zu buchen, aber keine Bestätigung
+// bekommen“ – bis dahin war Buchen nur ein Beispiel): In der App freie Zeiten aus Markos Kalender (Function demo-termin),
+// „Gespräch buchen“ legt den Termin mit Teams-Link an, der Headhunter bekommt die Bestätigung in der Du-Form
+// (art: "headhunter", mit Fachgebiet). Im Labor Beispielzeiten, mit ?demo=echt die echten.
 // Offene Prüfpunkte:
-// - Echte Buchung: eigene Anbindung für Gespräche mit Headhuntern (Kalender des Gründers, Teams-Link) oder die
-//   Demo-Termin-Function von DT4 mitnutzen? Bis dahin nur Beispiel.
 // - Fachgebiet Pflicht oder freiwillig? (Hier Pflicht, wie Name und E-Mail.)
 // - Dauer 20 Minuten aus DT4 übernommen; für das Gespräch mit Headhuntern bestätigen.
 /* eslint-disable @next/next/no-img-element */
@@ -16,6 +16,7 @@ import { kl } from "@/startseite/nachbau/rampTakt";
 import { useTx } from "@/startseite/website/uebersetzen";
 import { useSeitenSprache } from "@/startseite/website/kontext";
 import { RECHT } from "@/startseite/website/texte";
+import { DEMO_ECHT, demoBuchen, demoZeiten, type DemoErgebnis, type DemoTag, type DemoZeiten } from "@/startseite/website/demoApi";
 import "./hd14.css";
 
 const DAUER = 20;
@@ -49,8 +50,20 @@ function beispielZeiten(d: Date): Zeit[] {
   });
 }
 
-/** Zehn Werktage (zwei Wochen Mo–Fr) ab dem Montag der aktuellen Woche, je Seite zwei Wochen weiter; frühestens morgen. */
-function werktage(heute: Date, seite: number): Tag[] {
+/** Echte freie Zeiten nach Tag in der Ortszeit des Besuchers (die Function liefert ISO-Zeiten), wie DT4. */
+function nachOrtstag(tage: DemoTag[], ort: string): Map<string, Zeit[]> {
+  const uhr = new Intl.DateTimeFormat(ort, { hour: "2-digit", minute: "2-digit" });
+  const karte = new Map<string, Zeit[]>();
+  for (const iso of tage.flatMap((t) => t.zeiten).sort()) {
+    const d = new Date(iso);
+    const k = schluessel(d);
+    karte.set(k, [...(karte.get(k) ?? []), { iso, label: uhr.format(d) }]);
+  }
+  return karte;
+}
+
+/** Zehn Werktage (zwei Wochen Mo–Fr) ab dem Montag der aktuellen Woche, je Seite zwei Wochen weiter. */
+function werktage(heute: Date, seite: number, echt: Map<string, Zeit[]> | null): Tag[] {
   const start = montag(heute);
   start.setDate(start.getDate() + seite * 14);
   const tage: Tag[] = [];
@@ -58,8 +71,9 @@ function werktage(heute: Date, seite: number): Tag[] {
     const d = new Date(start);
     d.setDate(start.getDate() + i);
     if (d.getDay() === 0 || d.getDay() === 6) continue;
-    const vorbei = d <= heute;
-    tage.push({ d, k: schluessel(d), vorbei, zeiten: vorbei ? [] : beispielZeiten(d) });
+    const vorbei = d < heute || (!echt && d <= heute); // Beispiel: frühestens morgen; echt: wie die Function rechnet
+    const k = schluessel(d);
+    tage.push({ d, k, vorbei, zeiten: vorbei ? [] : echt ? (echt.get(k) ?? []) : beispielZeiten(d) });
   }
   return tage;
 }
@@ -82,8 +96,16 @@ export function Gruender() {
   const [seite, setSeite] = useState(0);
   const [wahl, setWahl] = useState<string | null>(null);
   const [zeit, setZeit] = useState<Zeit | null>(null);
+  // Echte Zeiten (App) oder null (Labor: Beispielzeiten). „laedt“ bis die Antwort da ist.
+  const [api, setApi] = useState<DemoZeiten | null | "laedt">(DEMO_ECHT ? "laedt" : null);
+  const laden = () => demoZeiten().then(setApi).catch(() => setApi({ verbunden: false, dauer: DAUER, tage: [] }));
+  useEffect(() => { void laden(); }, []);
+  const echt = api && api !== "laedt" ? api : null;
+  const dauer = echt?.dauer ?? DAUER;
+  const karte = echt ? nachOrtstag(echt.tage, ort) : null;
+  const keineZeiten = !!echt && (!echt.verbunden || !echt.tage.length);
 
-  const tage = heute ? werktage(heute, seite) : [];
+  const tage = heute && api !== "laedt" ? werktage(heute, seite, karte) : [];
   const tag = tage.find((t) => t.k === wahl && t.zeiten.length) ?? tage.find((t) => t.zeiten.length) ?? null;
   // Monat des ersten buchbaren Tags (heute zählt nicht, wenn nichts mehr frei ist).
   const monat = tage.length ? fmt((tage.find((t) => t.zeiten.length) ?? tage.find((t) => !t.vorbei) ?? tage[0]).d, { month: "long", year: "numeric" }) : "";
@@ -94,17 +116,17 @@ export function Gruender() {
   const [fehler, setFehler] = useState<Partial<Record<keyof Felder, string>>>({});
   const [fertig, setFertig] = useState(false);
   const [sendet, setSendet] = useState(false);
-  const warte = useRef(0);
-  useEffect(() => () => window.clearTimeout(warte.current), []);
+  const [meldung, setMeldung] = useState<string | null>(null);
+  const [falle, setFalle] = useState("");
   const kurz = (d: Date) => `${fmt(d, { weekday: "short" }).replace(/\.$/, "")}, ${fmt(d, { day: "numeric", month: "short" }).replace(/\.$/, "")}`;
   const termin = zeit ? `${kurz(new Date(zeit.iso))} · ${zeit.label}` : "";
 
-  const oeffnen = (z: Zeit) => { setZeit(z); setFertig(false); setFehler({}); fenster.current?.showModal(); };
+  const oeffnen = (z: Zeit) => { setZeit(z); setFertig(false); setFehler({}); setMeldung(null); fenster.current?.showModal(); };
   const schliessen = () => fenster.current?.close();
   const setze = (k: keyof Felder, v: string) => { setFelder((f) => ({ ...f, [k]: v })); if (fehler[k]) setFehler((e) => ({ ...e, [k]: undefined })); };
 
-  // Beispiel: prüft die Angaben wie DT4, verschickt aber nichts (keine Anbindung).
-  const buchen = (e: FormEvent<HTMLFormElement>) => {
+  // Wie DT4, mit art „headhunter“ und Fachgebiet: Die Function bucht und schickt die Bestätigung in der Du-Form.
+  const buchen = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const neu: typeof fehler = {};
     if (!felder.name.trim()) neu.name = tx("Bitte deinen Namen eintragen.");
@@ -112,10 +134,22 @@ export function Gruender() {
     if (!felder.fach.trim()) neu.fach = tx("Bitte dein Fachgebiet eintragen.");
     setFehler(neu);
     const erster = (Object.keys(neu) as (keyof Felder)[])[0];
-    if (erster) { e.currentTarget.querySelector<HTMLInputElement>(`[name="${erster}"]`)?.focus(); return; }
+    const form = e.currentTarget;
+    if (erster) { form.querySelector<HTMLInputElement>(`[name="${erster}"]`)?.focus(); return; }
     if (!zeit || sendet) return;
     setSendet(true);
-    warte.current = window.setTimeout(() => { setSendet(false); setFertig(true); }, 600);
+    setMeldung(null);
+    const r: DemoErgebnis = await demoBuchen({
+      art: "headhunter", start: zeit.iso, name: felder.name.trim(), email: felder.email.trim(), fach: felder.fach.trim(),
+      website: falle, lang: code ?? "de",
+    }).catch((): DemoErgebnis => ({ ok: false, meldung: tx("Das hat gerade nicht geklappt. Versuche es gleich noch einmal.") }));
+    setSendet(false);
+    if (r.ok) { setFertig(true); void laden(); return; }
+    // Ausdrücklich der Fehlerfall (die App prüft ohne strictNullChecks und engt sonst nicht ein).
+    const f = r as Extract<DemoErgebnis, { ok: false }>;
+    if (f.tage && echt) setApi({ ...echt, tage: f.tage }); // Zeit eben vergeben: frische Zeiten
+    if (f.feld && f.feld in LEER) { setFehler({ [f.feld as keyof Felder]: f.meldung }); form.querySelector<HTMLInputElement>(`[name="${f.feld}"]`)?.focus(); return; }
+    setMeldung(f.meldung);
   };
 
   const feld = (k: keyof Felder, titel: string, typ: string, auto: string) => (
@@ -140,7 +174,7 @@ export function Gruender() {
             </span>
             <span>
               <b>{tx("Mit Marko Benko, Gründer")}</b>
-              <small>{tx("Besetzt selbst Stellen · {n} Minuten per Video", { n: DAUER })}</small>
+              <small>{tx("Besetzt selbst Stellen · {n} Minuten per Video", { n: dauer })}</small>
             </span>
           </div>
           <ul className="hd14-punkte">{PUNKTE.map((p) => <li key={p}><span><Haken /></span>{tx(p)}</li>)}</ul>
@@ -167,21 +201,25 @@ export function Gruender() {
             ) : <span key={i} className="hd14-platzhalter" />)}
           </div>
           <div className="hd14-zeiten-kopf">
-            {tag ? tx("Freie Zeiten am {tag}", { tag: fmt(tag.d, { weekday: "long", day: "numeric", month: "long" }) })
+            {api === "laedt" ? tx("Freie Zeiten werden geladen …")
+              : keineZeiten ? tx("Gerade sind keine Zeiten frei.")
+              : tag ? tx("Freie Zeiten am {tag}", { tag: fmt(tag.d, { weekday: "long", day: "numeric", month: "long" }) })
               : heute ? tx("In diesen zwei Wochen ist nichts mehr frei. Blättere weiter.") : " "}
           </div>
           <div className="hd14-zeiten" key={tag?.k ?? "leer"}>
-            {tag?.zeiten.map((z, i) => (
-              <button key={z.iso} type="button" style={{ animationDelay: `${i * 40}ms` }} onClick={() => oeffnen(z)}>{tx("{z} Uhr", { z: z.label })}</button>
-            ))}
+            {keineZeiten
+              ? <a className="hd14-zweit" href={BEWERBEN_URL}>{tx("Lieber gleich als Headhunter bewerben ›")}</a>
+              : tag?.zeiten.map((z, i) => (
+                <button key={z.iso} type="button" style={{ animationDelay: `${i * 40}ms` }} onClick={() => oeffnen(z)}>{tx("{z} Uhr", { z: z.label })}</button>
+              ))}
           </div>
-          <small className="hd14-hinweis">{tx("{n} Min · Video · Zeiten in deiner Ortszeit", { n: DAUER })}</small>
+          <small className="hd14-hinweis">{tx("{n} Min · Video · Zeiten in deiner Ortszeit", { n: dauer })}</small>
         </div>
       </div>
-      <div className="mu-wrap"><small className="hd14-platz">{tx(GRUENDER_FOTO ? "Buchung folgt · Zeiten nur Beispiel" : "Foto und Buchung folgen · Zeiten nur Beispiel")}</small></div>
+      {!echt && api !== "laedt" && <div className="mu-wrap"><small className="hd14-platz">{tx(GRUENDER_FOTO ? "Buchung folgt · Zeiten nur Beispiel" : "Foto und Buchung folgen · Zeiten nur Beispiel")}</small></div>}
 
       <dialog ref={fenster} className="hd14-fenster" aria-labelledby="hd14-titel"
-        onClose={() => { window.clearTimeout(warte.current); setSendet(false); setFelder(LEER); setFehler({}); setFertig(false); }}
+        onClose={() => { setFelder(LEER); setFehler({}); setFertig(false); setMeldung(null); setFalle(""); }}
         onClick={(e) => { if (e.target === e.currentTarget) schliessen(); }}>
         <div className="hd14-innen">
           <button type="button" className="hd14-zu" onClick={schliessen} aria-label={tx("Schließen")}>×</button>
@@ -190,7 +228,7 @@ export function Gruender() {
               <small className="hd14-oben">{tx("Dein Gespräch mit dem Gründer")}</small>
               <h3 className="mu-h3" id="hd14-titel">{termin}</h3>
               <p className="hd14-unter">
-                {tx("{n} Minuten per Video.", { n: DAUER })}{" "}
+                {tx("{n} Minuten per Video.", { n: dauer })}{" "}
                 <button type="button" className="hd14-link" onClick={schliessen}>{tx("Andere Zeit wählen")}</button>
               </p>
               <div className="hd14-felder">
@@ -198,6 +236,9 @@ export function Gruender() {
                 {feld("email", "E-Mail", "email", "email")}
                 {feld("fach", "Dein Fachgebiet", "text", "off")}
               </div>
+              {/* Bot-Falle: für Menschen unsichtbar, Bots füllen es aus. */}
+              <input className="hd14-falle" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={falle} onChange={(e) => setFalle(e.target.value)} />
+              {meldung && <p className="hd14-meldung" role="alert">{meldung}</p>}
               <button type="submit" className="mu-knopf hd14-buchen" disabled={sendet} aria-busy={sendet}>{sendet ? tx("Wird gebucht …") : tx("Gespräch buchen")}</button>
               <p className="hd14-recht">
                 {tx("Deine Angaben nutzen wir für dieses Gespräch.")} <a href={RECHT.datenschutz} target="_blank" rel="noreferrer">{tx("Datenschutz")}</a>
@@ -208,7 +249,7 @@ export function Gruender() {
               <span className="hd14-fertig-haken"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
               <h3 className="mu-h3" id="hd14-titel">{tx("Gespräch steht: {termin}", { termin })}</h3>
               <p className="hd14-unter">{tx("Die Einladung mit dem Teams-Link kommt an {email}.", { email: felder.email.trim() })}</p>
-              <small className="hd14-platz">{tx("Beispiel: Es wird noch nichts verschickt")}</small>
+              {!echt && <small className="hd14-platz">{tx("Beispiel: Es wird noch nichts verschickt")}</small>}
               <button type="button" className="mu-knopf hd14-buchen" onClick={schliessen}>{tx("Fertig")}</button>
             </div>
           )}
