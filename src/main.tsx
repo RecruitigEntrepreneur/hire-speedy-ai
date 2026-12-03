@@ -19,12 +19,11 @@ const IntakeApp = lazy(() => import("./IntakeApp.tsx"));
 // Die öffentliche Website (/, /headhunter, /karriere, Rechtstexte) ebenso: eigenes, leichtes Bündel.
 const WebsiteApp = lazy(() => import("./WebsiteApp.tsx"));
 
-// Hell oder dunkel schon vor dem ersten Zeichnen (kein Aufblitzen). Wie useTheme/startTheme: Es zählt nur eine echte
-// Wahl; sonst starten die Einstiege von außen hell (Kunden-Aufnahme, Kunden-Anmeldung, Headhunter-Onboarding).
+// Hell oder dunkel schon vor dem ersten Zeichnen (kein Aufblitzen). Wie useTheme/startTheme: überall hell, dunkel nur
+// nach einer echten Wahl (Knopf oder Einstellungen; 03.12.2026, Marko: „immer alle hell starten“).
 const themeSpeicher = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
-const themeGewaehlt = themeSpeicher('matchunt-theme-gewaehlt') === '1';
-const hellerEinstieg = isGuestIntakePath() || window.location.pathname === '/anmelden' || window.location.pathname.startsWith('/recruiter/onboarding');
-if (themeGewaehlt ? themeSpeicher('matchunt-theme') === 'light' : hellerEinstieg) {
+const dunkelGewaehlt = themeSpeicher('matchunt-theme-gewaehlt') === '1' && themeSpeicher('matchunt-theme') === 'dark';
+if (!dunkelGewaehlt) {
   document.documentElement.classList.add('light');
 }
 

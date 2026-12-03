@@ -10,7 +10,7 @@ export const WAHL_KEY = 'matchunt-theme-gewaehlt';
 /**
  * Hell oder dunkel beim Öffnen (03.12.2026, Marko: „einfach hell Standard“ – Luca sah die Kunden-Aufnahme dunkel,
  * weil sein Dashboard vorher den eigenen Standard „dunkel“ gespeichert hatte): Es zählt nur eine echte Wahl; sonst
- * gilt der Standard der Seite (Kunden-Aufnahme, Anmeldung und Onboarding hell, Dashboard dunkel).
+ * gilt der Standard der Seite – seit „immer alle hell starten“ (03.12.2026) überall hell.
  */
 export function startTheme(standard: Theme, gespeichert: string | null, gewaehlt: boolean): Theme {
   return gewaehlt && (gespeichert === 'light' || gespeichert === 'dark') ? gespeichert : standard;
@@ -24,8 +24,10 @@ const merke = () => { try { localStorage.setItem(WAHL_KEY, '1'); } catch { /* pr
  * (Kunden-Aufnahme, Anmeldung, Headhunter-Onboarding) starten hell (26.11.2026);
  * die Wahl wird gespeichert und gilt danach überall. Seit 03.12.2026 zählt dafür nur eine
  * echte Wahl (WAHL_KEY), nicht der Standard, den eine andere Seite beim Öffnen gespeichert hat.
+ * Ebenfalls seit 03.12.2026 (Marko: „immer alle hell starten und dunkel, wer es eingestellt hat oder selbst
+ * umstellt“): Standard ist überall hell – Dashboards von Kunden und Headhuntern und der Admin eingeschlossen.
  */
-export function useTheme(standard: Theme = 'dark') {
+export function useTheme(standard: Theme = 'light') {
   const [theme, setThemeState] = useState<Theme>(() => {
     if (typeof window === 'undefined') return standard;
     return startTheme(standard, lies(STORAGE_KEY), lies(WAHL_KEY) === '1');
