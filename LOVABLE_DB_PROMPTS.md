@@ -2579,3 +2579,21 @@ oder „IT wartet“ bleiben sichtbar. Nur Frontend.
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
 ---
+
+## 104 — Auftrag aus dem Rahmenvertrag bei der Freigabe (05.12.2026)
+
+Commit siehe `git log` („Freigabe: Auftrag aus dem Rahmenvertrag, Konditionen fest statt 20 %“). Nach Nr. 103 und 105 (105 lag schon auf `main`); beide sind unabhängig.
+Stellen, die Kunden mit Rahmenvertrag im Dashboard einreichen, hatten keinen Auftrag: Die Freigabe zeigte die 20 % der
+Standardvorlage, und die Besetzung hätte nach Core abgerechnet (bei Luca: Rahmenvertrag Continuity 90 mit 23 %).
+Jetzt zeigt die Freigabe die Konditionen aus dem Rahmenvertrag fest an (oder das Upgrade, das der Kunde beim Einreichen
+nur für diese Stelle gewählt hat, nie ein günstigeres Paket), und „Genehmigen & Veröffentlichen“ legt den Auftrag an
+(neue Aktion `position_auftrag` in `client-tasks`, nur Admins). Keine Migration.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Genau diese Edge Function deployen: `client-tasks` (neues Modul `_shared/position-auftrag.ts`).
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Function deployt, Publish durch.
+
+---

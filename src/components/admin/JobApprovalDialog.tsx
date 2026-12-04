@@ -41,7 +41,9 @@ import {
   FileSignature,
   ExternalLink,
   AlertTriangle,
+  Lock,
 } from 'lucide-react';
+import { positionAuftrag, recruiterGesamt, type PositionAuftrag } from '@/lib/positionAuftrag';
 import { formatAnonymousCompany } from '@/lib/anonymousCompanyFormat';
 import { RecruiterTextReview, type TextEntwurf } from '@/components/admin/RecruiterTextReview';
 import {
@@ -127,6 +129,8 @@ export function JobApprovalDialog({ job, open, onOpenChange, onApproved }: JobAp
   const [mandate, setMandate] = useState<Record<string, any> | null>(null);
   /** Der Rahmenvertrag unter dem Auftrag (Nummer, Fassung, Stand). */
   const [rahmen, setRahmen] = useState<Record<string, any> | null>(null);
+  /** Konditionen aus dem Rahmenvertrag des Kunden, solange die Stelle noch keinen Auftrag hat (05.12.2026). */
+  const [ausRv, setAusRv] = useState<PositionAuftrag | null>(null);
   const [gateLoading, setGateLoading] = useState(false);
   /** Anzeige & Ansprache: der geprüfte Entwurf, der beim Freigeben live geht. */
   const [textEntwurf, setTextEntwurf] = useState<TextEntwurf | null>(null);
@@ -159,10 +163,23 @@ export function JobApprovalDialog({ job, open, onOpenChange, onApproved }: JobAp
         rv = data ?? null;
       }
 
+      // Stelle aus dem Dashboard eines Kunden mit Rahmenvertrag: noch kein Auftrag, die Konditionen kommen aus
+      // dem Vertrag (oder dem Upgrade beim Einreichen). Angelegt wird der Auftrag erst mit „Freigeben“.
+      let vorschau: PositionAuftrag | null = null;
+      if (!m && job.employment_type !== 'freelance') {
+        try {
+          const r = await positionAuftrag(job.id);
+          if (r.zustand === 'vorschau' && r.clientFeePct) vorschau = r;
+        } catch (e) {
+          console.warn('[freigabe] Konditionen aus dem Rahmenvertrag nicht ermittelt', e);
+        }
+      }
+
       if (cancelled) return;
       setTerms(tpl ?? null);
       setMandate(m);
       setRahmen(rv);
+      setAusRv(vorschau);
       // Ein bestätigtes Mandat schlägt alles: der Kunde hat GENAU diese Zahl
       // bestätigt, sie darf hier nicht still überschrieben werden. Contracting
       // ohne Auftrag rechnet mit der Contracting-Kondition, nicht mit den
@@ -170,8 +187,8 @@ export function JobApprovalDialog({ job, open, onOpenChange, onApproved }: JobAp
       const standard = m || job.employment_type !== 'freelance'
         ? { fee: job.fee_percentage ?? tpl?.fee_percentage ?? 20, recruiter: job.recruiter_fee_percentage ?? tpl?.recruiter_fee_percentage ?? 15 }
         : { fee: CONTRACTING_AUFTRAG.fee_percentage, recruiter: CONTRACTING_AUFTRAG.recruiter_fee_percentage };
-      setFeePercentage(Number(m?.fee_percentage ?? standard.fee));
-      setRecruiterFeePercentage(Number(m?.recruiter_fee_percentage ?? standard.recruiter));
+      setFeePercentage(Number(m?.fee_percentage ?? vorschau?.clientFeePct ?? standard.fee));
+      setRecruiterFeePercentage(Number(m?.recruiter_fee_percentage ?? (vorschau ? recruiterGesamt(vorschau) : standard.recruiter)));
       setGateLoading(false);
     })();
 
@@ -186,7 +203,7 @@ export function JobApprovalDialog({ job, open, onOpenChange, onApproved }: JobAp
     !fromIntake ||
     (mandate?.status === 'accepted' &&
       ['signed', 'not_required'].includes(mandate?.signature_status ?? ''));
-  const feeLocked = Boolean(mandate?.client_confirmed_at);
+  const feeLocked = Boolean(mandate?.client_confirmed_at) || !!ausRv;
   // Welche Konditionen gezeigt werden, bestimmt der Auftrag -- nach ihm wird
   // abgerechnet. Passt die Stelle nicht dazu, steht oben die Warnung.
   const contracting = (modellDesAuftrags(mandate) ?? modellDerStelle(job?.employment_type)) === 'contracting';
@@ -220,6 +237,12 @@ export function JobApprovalDialog({ job, open, onOpenChange, onApproved }: JobAp
       const bisher = (job as { formatted_content?: Record<string, unknown> | null }).formatted_content;
       const formattedContent = textEntwurf?.content
         ?? (bisher?.anzeige ? bisher : await formatJobForRecruiters(job.id));
+
+      // Auftrag aus dem Rahmenvertrag anlegen, bevor die Stelle live geht: nach ihm wird später abgerechnet
+      if (ausRv && !mandate) {
+        const r = await positionAuftrag(job.id, true);
+        if (!['angelegt', 'vorhanden'].includes(r.zustand)) throw new Error(r.grund || 'Der Auftrag aus dem Rahmenvertrag konnte nicht angelegt werden.');
+      }
 
       // Update job with approval data
       const { error } = await supabase
@@ -264,7 +287,7 @@ export function JobApprovalDialog({ job, open, onOpenChange, onApproved }: JobAp
       onOpenChange(false);
     } catch (error) {
       console.error('Error approving job:', error);
-      toast.error('Fehler beim Genehmigen des Jobs');
+      toast.error(error instanceof Error && ausRv && !mandate ? error.message : 'Fehler beim Genehmigen des Jobs');
     } finally {
       setLoading(false);
     }
@@ -553,9 +576,17 @@ export function JobApprovalDialog({ job, open, onOpenChange, onApproved }: JobAp
           <div className="space-y-6">
             <h4 className="font-semibold flex items-center gap-2">
               <Euro className="h-4 w-4" />
-              Konditionen festlegen
+              {ausRv ? 'Konditionen' : 'Konditionen festlegen'}
+              {ausRv && (
+                <span className="ml-auto inline-flex items-center gap-1 rounded-md bg-emerald/10 px-2 py-0.5 text-xs font-normal text-emerald">
+                  <Lock className="h-3 w-3" /> aus Rahmenvertrag
+                </span>
+              )}
             </h4>
 
+            {ausRv ? (
+              <KonditionenAusRahmenvertrag a={ausRv} gehalt={job.salary_min && job.salary_max ? (job.salary_min + job.salary_max) / 2 : job.salary_min || job.salary_max || null} />
+            ) : (<>
             {/* Fee Percentage (Client pays) */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
@@ -611,6 +642,7 @@ export function JobApprovalDialog({ job, open, onOpenChange, onApproved }: JobAp
                 </p>
               )}
             </div>
+            </>)}
 
             {dringlichkeit}
           </div>
@@ -720,5 +752,35 @@ export function JobApprovalDialog({ job, open, onOpenChange, onApproved }: JobAp
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+const prozent = (n: number | null | undefined) => `${Number(n ?? 0).toLocaleString('de-DE')} %`;
+const euro = (n: number) => `${Math.round(n).toLocaleString('de-DE')} €`;
+
+/** Konditionen aus dem Rahmenvertrag, fest (Wireframe 05.12.2026): kein Regler, kein Unterschreiten. */
+function KonditionenAusRahmenvertrag({ a, gehalt }: { a: PositionAuftrag; gehalt: number | null }) {
+  const zeile = (k: string, v: React.ReactNode) => (
+    <div className="flex gap-3 border-b py-2 text-sm last:border-b-0">
+      <span className="w-32 shrink-0 text-muted-foreground">{k}</span>
+      <span className="min-w-0 flex-1">{v}</span>
+    </div>
+  );
+  return (
+    <div className="rounded-lg border px-4 py-1">
+      {zeile('Rahmenvertrag', a.agreementNumber ?? '–')}
+      {zeile('Paket', <>{a.publicName}{a.upgrade && a.rahmenPaket && <span className="text-muted-foreground"> · Upgrade für diese Stelle (Rahmenvertrag: {a.rahmenPaket.publicName}, {prozent(a.rahmenPaket.clientFeePct)})</span>}</>)}
+      {zeile('Kunde zahlt', <span className="font-semibold">{prozent(a.clientFeePct)} vom Bruttojahreszielgehalt</span>)}
+      {zeile('Headhunter', <>
+        {prozent(a.recruiterInitialPct)} sofort{a.recruiterRetentionPct ? <>, {prozent(a.recruiterRetentionPct)} nach {a.continuityDays ?? 90} Tagen</> : null}
+        {gehalt ? <span className="text-muted-foreground"> · ca. {euro(gehalt * (a.recruiterInitialPct ?? 0) / 100)}{a.recruiterRetentionPct ? ` + ${euro(gehalt * a.recruiterRetentionPct / 100)}` : ''}</span> : null}
+      </>)}
+      {zeile('Matchunt', prozent(a.matchuntPct))}
+      {a.continuityDays ? zeile('Ersatzsuche', `${a.continuityDays} Tage`) : null}
+      <p className="py-2 text-xs text-muted-foreground">
+        {a.bestaetigtAm ? `Vom Kunden bestätigt beim Einreichen am ${new Date(a.bestaetigtAm).toLocaleDateString('de-DE')}. ` : ''}
+        Nicht änderbar. Der Auftrag wird mit „Freigeben“ angelegt.
+      </p>
+    </div>
   );
 }
