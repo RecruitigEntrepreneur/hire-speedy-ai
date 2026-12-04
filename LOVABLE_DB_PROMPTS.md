@@ -2454,9 +2454,9 @@ Nur Frontend.
 > 5. Publish.
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
-## 98 — Länderregel: Land Pflicht, Steuernummer je Land, Rechnung/Storno/Mahnung in vier Sprachen (04.12.2026)
+## 98 — Länderregel: Land Pflicht, Steuernummer je Land, Rechnung/Storno/Mahnung in vier Sprachen, Export mit ZM (04.12.2026)
 
-Commits siehe `git log` („Rechnung prüfen: Land des Kunden …“ und „Länderregel …“). Nach Nr. 97.
+Commits siehe `git log` („Rechnung prüfen: Land des Kunden …“, „Länderregel …“ und „Export: Erlöskonto, Land, Zusammenfassende Meldung“). Nach Nr. 97.
 Eine Länderregel (`supabase/functions/_shared/laender.ts`) für alles, was vom Land des Kunden abhängt:
 - Land ist Pflicht für die Freigabe (kein Raten mehr über die PLZ; schwedische PLZ haben auch fünf Ziffern).
   Im Prüfen-Fenster „Land und Steuer“: Vorschlag aus Steuernummer oder Kontosprache, alle Länder der Welt,
@@ -2466,12 +2466,15 @@ Eine Länderregel (`supabase/functions/_shared/laender.ts`) für alles, was vom 
 - Rechnung, Storno und Mahnung als PDF und Mail auf Deutsch, Englisch, Schwedisch oder Norwegisch (vorgewählt aus
   dem Konto des Kunden, im Prüfen-Fenster umstellbar). Die Sprache wird an der Rechnung gemerkt (neue Spalte).
 - Kundenformular „Rechnungsdaten“: alle Länder in der Sprache der Oberfläche, kein stilles „Deutschland“.
+- Export für den Steuerberater: Buchungsstapel mit Land und Erlöskonto (SKR03 8400/8336/8338), Erlöse je Konto,
+  Zusammenfassende Meldung je Quartal als Liste und als Datei fürs BZSt-Portal (neue Admin-Aktion `export_zm`).
 
 > 1. Aktuellen Stand von `main` übernehmen.
 > 2. Genau diese Migration ausführen: `supabase/migrations/20261204150000_rechnung_sprache.sql`
 >    (Spalte `invoices.document_language` mit Prüfregel de/en/sv/nb; mehrfach ausführbar). Keine Daten ändern.
-> 3. Genau diese 11 Edge Functions deployen (Module `billing-config`, `laender` neu, `invoice-texte` neu,
->    `invoice-pdf`, `placement-service`, `buchhaltung-service`, `billing-service`, `mahnwesen` geändert):
+> 3. Genau diese 11 Edge Functions deployen (Module `laender`, `invoice-texte`, `zusammenfassende-meldung` neu;
+>    `billing-config`, `invoice-pdf`, `placement-service`, `buchhaltung-service`, `buchhaltung-export`,
+>    `billing-service`, `mahnwesen` geändert):
 >    `abrechnung`, `aufgaben-mail`, `buchhaltung`, `buchhaltung-taeglich`, `client-tasks`, `contract-followups`,
 >    `contract-sign`, `contract-status`, `employment-contract`, `employment-docusign-webhook`, `placement`.
 > 4. Keine Secrets anlegen oder ändern.

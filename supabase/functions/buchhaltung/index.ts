@@ -19,7 +19,7 @@ import { createCreditRun, creditNotePreview, creditNoteUrl, creditRunOverview, r
 import {
   caseDetail, caseDocument, casesList, decideCase, decideJokerAction, endResearchAction, handleReport, jokerDetail, researchDetail, resolveStart, startDetail,
 } from '../_shared/buchhaltung-faelle.ts';
-import { exportBookings, exportDocuments, exportOpenItems, exportOverview, lockPeriod } from '../_shared/buchhaltung-export.ts';
+import { exportBookings, exportDocuments, exportOpenItems, exportOverview, exportZm, lockPeriod } from '../_shared/buchhaltung-export.ts';
 import { announceConditions, conditionsOverview, setConditionsDate } from '../_shared/buchhaltung-konditionen.ts';
 import { cooperationAction, cooperationDetail, cooperationList } from '../_shared/buchhaltung-zusammenarbeit.ts';
 import { loadBillingSettings } from '../_shared/billing-config.ts';
@@ -79,6 +79,7 @@ serve(async (req) => {
       case 'export_bookings': return json(await exportBookings(ctx, user, body));
       case 'export_documents': return json(await exportDocuments(ctx, user, body));
       case 'export_open_items': return json(await exportOpenItems(ctx, user));
+      case 'export_zm': return json(await exportZm(ctx, user, body));
       case 'period_lock': return json(await lockPeriod(ctx, user, body));
       // A10, J6
       case 'conditions': return json(await conditionsOverview(ctx, user));

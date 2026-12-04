@@ -50,7 +50,7 @@ function checks() {
       if (kunde.taxId) out.push({ key: 'taxId', state: 'ok', label: `${spec.label.de} ${kunde.taxId}${spec.check(kunde.taxId) ? ' · Format stimmt' : ''}` });
       else if (rule.region !== 'DE' && spec.placeholder) out.push({ key: 'taxId', state: 'info', fix: 'tax', label: `${spec.label.de} fehlt (empfohlen)` });
       out.push({ key: 'tax', state: 'ok', label: `Steuer: ${taxRuleText(rule)}${rule.legalRef ? ` (${rule.legalRef})` : ''}` });
-      if (rule.zm) out.push({ key: 'zm', state: 'info', label: 'Kommt in die Zusammenfassende Meldung (Q4 2026)' });
+      if (rule.zm) out.push({ key: 'zm', state: 'info', label: 'Kommt in die Zusammenfassende Meldung (Q4 2026, Quartal der Leistung)' });
     }
     if (rule.region !== 'DE' && !s.bank_bic) out.push({ key: 'config', state: 'fail', label: 'Bankverbindung: BIC fehlt (Pflicht bei Kunden im Ausland)' });
   }

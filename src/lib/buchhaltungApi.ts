@@ -175,6 +175,18 @@ export interface ExportOverview {
   period: string; label: string; months: { period: string; label: string }[]; locked: boolean; lockedAt: string | null;
   checks: Check[]; counts: { bookings: number; invoices: number; cancellations: number; creditNotes: number; documents: number };
   canLock: boolean; lockWhy: string | null;
+  /** Erlöse des Monats je Konto (SKR03, Länderregel) */
+  revenue?: { account: string; label: string; count: number; netCents: number }[];
+  /** Zusammenfassende Meldung für das Quartal des Monats; null, wenn sie nicht berechnet werden konnte */
+  zm?: ZmOverview | null;
+}
+
+export interface ZmOverview {
+  quarter: string; label: string; deadline: string; euro: number;
+  rows: { vatId: string; customer: string; euro: number; netCents: number; documents: string[]; note: string | null }[];
+  problems: { number: string; customer: string; why: string }[];
+  nachtraege: { quarter: string; netCents: number; numbers: string[] }[];
+  zeroed: string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -259,6 +271,7 @@ export const buchhaltungApi = {
   exportBookings: (period: string) => call<{ fileName: string; csv: string; rows: number; hint: string }>('export_bookings', { period }),
   exportDocuments: (period: string) => call<{ fileName: string; files: { name: string; url: string }[]; missing: string[] }>('export_documents', { period }),
   exportOpenItems: () => call<{ fileName: string; csv: string; rows: number }>('export_open_items'),
+  exportZm: (period: string) => call<{ label: string; deadline: string; rows: number; problems: number; list: { fileName: string; csv: string }; portal: { fileName: string; csv: string } | null }>('export_zm', { period }),
   lockPeriod: (period: string) => call<{ ok: true; period: string }>('period_lock', { period }),
 
   conditions: () => call<ConditionsOverview>('conditions'),

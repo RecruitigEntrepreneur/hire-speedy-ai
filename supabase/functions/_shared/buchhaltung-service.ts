@@ -238,7 +238,7 @@ async function checksFor(ctx: PlacementCtx, raw: any, langWanted?: unknown) {
         checks.push({ key: 'taxId', state: 'info', fix: 'tax', label: `${spec.label.de} fehlt (empfohlen)` });
       }
       checks.push({ key: 'tax', state: 'ok', label: `Steuer: ${taxRuleText(rule)}${rule.legalRef ? ` (${rule.legalRef})` : ''}` });
-      if (rule.zm) checks.push({ key: 'zm', state: 'info', label: `Kommt in die Zusammenfassende Meldung (${quarterOf(today)})` });
+      if (rule.zm) checks.push({ key: 'zm', state: 'info', label: `Kommt in die Zusammenfassende Meldung (${quarterOf(signedOnOf(inv) ?? today)}, Quartal der Leistung)` });
     }
     if (rule.region !== 'DE' && !BANK.bic) checks.push({ key: 'config', state: 'fail', label: 'Bankverbindung: BIC fehlt (Pflicht bei Kunden im Ausland)' });
   }
