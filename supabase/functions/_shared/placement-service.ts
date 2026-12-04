@@ -8,13 +8,14 @@ import type { SupabaseClient, User } from 'https://esm.sh/@supabase/supabase-js@
 import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 import { billingOwnerOfJob, billingScope, canSeeInvoice } from './billing-access.ts';
 import { dbFail, must, type ServiceCtx } from './interview-service.ts';
-import { PAYMENT_TERMS_DAYS, VAT_RATE, NUMBERING, counterYear, formatNumber, releaseBlockers, taxCaseFor } from './billing-config.ts';
+import { BANK, PAYMENT_TERMS_DAYS, VAT_RATE, NUMBERING, counterYear, formatNumber, releaseBlockers, taxCaseFor } from './billing-config.ts';
+import { docLangFor, normCountry, normDocLang, regionOf, type DocLang } from './laender.ts';
 import { eur, renderInvoicePdf, type InvoiceDoc } from './invoice-pdf.ts';
 import { esc, layout } from './intake-mail.ts';
 import { bountyFor, differenceFeeCents, isPackageKey, snapshotWithConditions, splitFor, versionOfSnapshot, type PackageKey } from './konditionen.ts';
 import { recruiterVersionForJob } from './konditionen-db.ts';
 import { dateKeyIn, eurCentsIn, m, textsFor, tx, type LangText } from './notify-i18n.ts';
-import { clientLanguage } from './recipient-language.ts';
+import { clientLanguage, languageOfUser } from './recipient-language.ts';
 
 export interface FilePort {
   put(path: string, bytes: Uint8Array, contentType?: string): Promise<void>;
@@ -380,6 +381,8 @@ export function docOf(inv: any, overrides: Partial<InvoiceDoc> = {}): InvoiceDoc
     netCents: Number(inv.amount_cents ?? 0), vatRate: Number(inv.vat_rate ?? VAT_RATE), vatCents: Number(inv.tax_amount_cents ?? 0),
     totalCents: Number(inv.total_amount_cents ?? 0), reverseCharge: !!inv.reverse_charge,
     taxCase: inv.tax_case ?? null,
+    // Sprache des Dokuments (Länderregel 04.12.2026); fehlt die Spalte noch, Deutsch
+    lang: normDocLang(inv.document_language) ?? 'de',
     ...overrides,
   };
 }
@@ -390,10 +393,12 @@ export function docOf(inv: any, overrides: Partial<InvoiceDoc> = {}): InvoiceDoc
  * Auftrag. Nur für Entwürfe – gestellte Rechnungen ändert niemand.
  */
 export async function refreshDraft(db: SupabaseClient, inv: any) {
-  const cp = await billingCompany(db, inv);
+  const ownerId = await billingOwnerOf(db, inv);
+  const cp = await companyOfOwner(db, ownerId);
   const refs = await orderRefs(db, inv);
   const vatId = (cp.tax_id ?? '').trim() || inv.recipient?.vatId || null;
-  const country = (cp.billing_country ?? '').trim().toUpperCase() || inv.recipient?.country || null;
+  // Land nur, wenn es eindeutig ist (Länderregel): kein Raten über die PLZ
+  const country = normCountry(cp.billing_country) ?? normCountry(inv.recipient?.country);
   const tax = taxCaseFor(country, vatId);
   const net = Number(inv.amount_cents ?? 0);
   const vat = Math.round(net * tax.vatRate / 100);
@@ -423,6 +428,8 @@ export async function refreshDraft(db: SupabaseClient, inv: any) {
     tax,
     termsSource,
     postalCode: (cp.postal_code ?? '') as string,
+    country,
+    ownerId,
   };
 }
 
@@ -455,7 +462,9 @@ export async function billingOwnerOf(db: SupabaseClient, inv: any): Promise<stri
 
 /** Firmenprofil mit den Rechnungsdaten zur Rechnung: Inhaber der Organisation, sonst der Kunde. */
 async function billingCompany(db: SupabaseClient, inv: any) {
-  const ownerId = await billingOwnerOf(db, inv);
+  return await companyOfOwner(db, await billingOwnerOf(db, inv));
+}
+async function companyOfOwner(db: SupabaseClient, ownerId: string) {
   const { data } = await db.from('company_profiles').select('company_name, legal_name, street, postal_code, city, address, tax_id, billing_email, billing_cc_emails, purchase_order_required, default_cost_center, billing_country').eq('user_id', ownerId).maybeSingle();
   return (data ?? {}) as any;
 }
@@ -501,7 +510,7 @@ export const signedOnOf = (inv: any): string | null => (inv?.lines?.[0]?.service
  * poFollows: Bestellnummer ist beim Kunden Pflicht, fehlt aber noch; ab Tag 7
  * nach der Unterschrift darf die Rechnung mit „Bestellnummer folgt“ raus.
  */
-export async function releaseInvoiceCore(ctx: PlacementCtx, rawInv: any, actorId: string | null, emailOverride: string | null = null, opts: { poFollows?: boolean } = {}) {
+export async function releaseInvoiceCore(ctx: PlacementCtx, rawInv: any, actorId: string | null, emailOverride: string | null = null, opts: { poFollows?: boolean; lang?: string | null } = {}) {
   const blockers = releaseBlockers('invoice');
   must(blockers.length === 0, `Freigabe noch gesperrt. Es fehlt: ${blockers.join(', ')}.`, 'conflict');
   const body = { email: emailOverride };
@@ -514,7 +523,11 @@ export async function releaseInvoiceCore(ctx: PlacementCtx, rawInv: any, actorId
   const inv = fresh.inv;
   const cp = fresh.company;
   must(Number(inv.amount_cents ?? 0) > 0, 'Der Betrag ist 0 €. Bitte Paket und Gehalt der Besetzung prüfen.', 'conflict');
+  // Länderregel (04.12.2026): Land ist Pflicht (es bestimmt Steuer, Vermerk, Sprache), BIC bei Kunden im Ausland
+  must(fresh.country, 'Das Land des Kunden fehlt. Bitte in „Rechnung prüfen“ wählen; es bestimmt die Steuer.', 'conflict');
   must(!fresh.tax.missing, `Es fehlt: ${fresh.tax.missing}.`, 'conflict');
+  must(regionOf(fresh.country) === 'DE' || !!BANK.bic, 'Die BIC fehlt. Bei Kunden im Ausland gehört sie auf die Rechnung (Rechnung prüfen › Bankverbindung).', 'conflict');
+  const lang: DocLang = normDocLang(opts.lang) ?? normDocLang(rawInv.document_language) ?? docLangFor(fresh.country, await languageOfUser(ctx.db, fresh.ownerId));
   const refs = await orderRefs(ctx.db, inv);
   let poFollows = false;
   if (cp.purchase_order_required && !refs.purchaseOrder) {
@@ -534,7 +547,7 @@ export async function releaseInvoiceCore(ctx: PlacementCtx, rawInv: any, actorId
   must(!nErr && typeof n === 'number', 'Die Rechnungsnummer konnte nicht vergeben werden.');
   const number = formatNumber(NUMBERING.invoice.template, year, n as number);
   const due = plusDays(today, inv.payment_terms_days ?? PAYMENT_TERMS_DAYS);
-  const final = { ...inv, status: 'open', invoice_number: number, issued_at: today, due_date: due, purchase_order: refs.purchaseOrder, cost_center: refs.costCenter, po_follows: poFollows };
+  const final = { ...inv, status: 'open', invoice_number: number, issued_at: today, due_date: due, purchase_order: refs.purchaseOrder, cost_center: refs.costCenter, po_follows: poFollows, document_language: lang };
   const bytes = await renderInvoicePdf(docOf(final));
   const path = `${year}/${number.replace(/[^\w.-]/g, '_')}.pdf`;
   await ctx.invoiceFiles.put(path, bytes);
@@ -549,13 +562,16 @@ export async function releaseInvoiceCore(ctx: PlacementCtx, rawInv: any, actorId
   }).eq('id', inv.id).eq('status', 'draft').select('*').maybeSingle();
   dbFail(error, 'Die Rechnung');
   must(updated, 'Die Rechnung wurde gerade schon freigegeben.', 'conflict');
+  // Sprache merken (Storno und Mahnung schreiben in derselben). Eigener Schritt: fehlt die Spalte noch, bleibt die Freigabe gültig.
+  { const { error: lErr } = await ctx.db.from('invoices').update({ document_language: lang }).eq('id', inv.id); if (lErr) console.warn('[rechnung] Sprache nicht gespeichert', lErr.message); }
   if (['placement_fee', 'salary_difference'].includes(inv.invoice_type ?? 'placement_fee')) {
     await ctx.db.from('placements').update({ invoice_state: 'invoiced' }).eq('id', inv.placement_id).neq('invoice_state', 'paid');
   }
 
-  // Versand an die Rechnungs-E-Mail, PDF im Anhang. Die Rechnung (PDF) bleibt deutsch; der
-  // Mailtext folgt der Sprache des Kunden (Profil der Adresse, sonst Land der Rechnungsanschrift).
-  const ml = await clientLanguage(ctx.db, { email: recipientEmail, country: cp.billing_country ?? inv.recipient?.country ?? null });
+  // Versand an die Rechnungs-E-Mail, PDF im Anhang. Mail und PDF in derselben Sprache (Länderregel 04.12.2026);
+  // bei Deutsch bleibt die Variante des Kunden (de-AT, de-CH).
+  const clientLang = await clientLanguage(ctx.db, { email: recipientEmail, country: fresh.country });
+  const ml = lang === 'de' ? (String(clientLang).startsWith('de') ? clientLang : 'de') : lang;
   const mlDe = ml === 'de' || ml === 'de-AT' || ml === 'de-CH';
   const amountText = mlDe ? eur(Number(inv.total_amount_cents)) : eurCentsIn(Number(inv.total_amount_cents), ml);
   const dueText = mlDe ? dateDe(due) : dateKeyIn(due, ml);
@@ -569,7 +585,6 @@ export async function releaseInvoiceCore(ctx: PlacementCtx, rawInv: any, actorId
     `<p style="margin:0 0 12px 0;">${tx(ml, m`anbei unsere Rechnung <strong>${esc(number)}</strong> über <strong>${esc(amountText)}</strong> für ${what} (${lineTitle}).`, m`please find attached our invoice <strong>${esc(number)}</strong> for <strong>${esc(amountText)}</strong> for ${what} (${lineTitle}).`, m`bifogat finns vår faktura <strong>${esc(number)}</strong> på <strong>${esc(amountText)}</strong> för ${what} (${lineTitle}).`, m`vedlagt er vår faktura <strong>${esc(number)}</strong> på <strong>${esc(amountText)}</strong> for ${what} (${lineTitle}).`)}</p>`,
     ...(poFollows ? [`<p style="margin:0 0 12px 0;">${tx(ml, 'Ihre Bestellnummer lag noch nicht vor; auf der Rechnung steht „Bestellnummer folgt“.', 'Your purchase order number was not yet available; the invoice says “Bestellnummer folgt” (PO number to follow).', 'Ert inköpsordernummer fanns inte än; på fakturan står ”Bestellnummer folgt” (inköpsordernummer följer).', 'Innkjøpsordrenummeret deres forelå ikke ennå; på fakturaen står «Bestellnummer folgt» (innkjøpsordrenummer følger).')}</p>`] : []),
     `<p style="margin:0 0 12px 0;">${tx(ml, m`Zahlbar bis ${esc(dueText)}. Bei Fragen antworten Sie einfach auf diese Mail.`, m`Payable by ${esc(dueText)}. If you have any questions, simply reply to this email.`, m`Betalas senast ${esc(dueText)}. Har du frågor svarar du bara på det här mejlet.`, m`Betales innen ${esc(dueText)}. Har du spørsmål, svarer du bare på denne e-posten.`)}</p>`,
-    ...(mlDe ? [] : [`<p style="margin:0 0 12px 0;color:#6b7280;">${tx(ml, '', 'The invoice itself (PDF) is issued in German.', 'Själva fakturan (PDF) är utfärdad på tyska.', 'Selve fakturaen (PDF) er utstedt på tysk.')}</p>`]),
   ].join('');
   const invoiceMail = (to: string) => ctx.mail({
     fromEmail: ctx.fromEmail, fromName: 'Matchunt', to, replyTo: 'info@bluewater-bridge.de',

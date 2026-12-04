@@ -12,7 +12,8 @@ import {
   base64Url, buchhaltungApi, dateShort, eur, euroInput, parseEuro, todayIso, type CorrectionChanges, type InvoiceItem,
 } from '@/lib/buchhaltungApi';
 import { CheckList, Loading, errText, useRefresh } from './ui';
-import { KundenlandWaehlen, RechnungsdatenErgaenzen } from './RechnungsdatenErgaenzen';
+import { KundeSteuerdaten, RechnungSprache, RechnungsdatenErgaenzen } from './RechnungsdatenErgaenzen';
+import type { DocLang } from '@/lib/buchhaltungApi';
 
 // ---------------------------------------------------------------------------
 // A3 Rechnung prüfen
@@ -20,7 +21,14 @@ import { KundenlandWaehlen, RechnungsdatenErgaenzen } from './RechnungsdatenErga
 
 export function PruefDialog({ invoiceId, onClose }: { invoiceId: string | null; onClose: () => void }) {
   const refresh = useRefresh();
-  const q = useQuery({ queryKey: ['admin-buchhaltung', 'check', invoiceId], queryFn: () => buchhaltungApi.invoiceCheck(invoiceId!), enabled: !!invoiceId, retry: false, staleTime: 0 });
+  // Sprache von PDF und Mail (Länderregel 04.12.2026): null = Vorschlag des Servers (Konto, sonst Land)
+  const [lang, setLang] = useState<DocLang | null>(null);
+  const [steuerOffen, setSteuerOffen] = useState(false);
+  useEffect(() => { setLang(null); setSteuerOffen(false); }, [invoiceId]);
+  const q = useQuery({
+    queryKey: ['admin-buchhaltung', 'check', invoiceId, lang], queryFn: () => buchhaltungApi.invoiceCheck(invoiceId!, lang),
+    enabled: !!invoiceId, retry: false, staleTime: 0, placeholderData: (prev) => prev,
+  });
   const [email, setEmail] = useState('');
   const [poFollows, setPoFollows] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -33,7 +41,7 @@ export function PruefDialog({ invoiceId, onClose }: { invoiceId: string | null; 
     if (!d) return;
     setBusy(true);
     try {
-      const r = await buchhaltungApi.release(d.invoice.id, email.trim(), d.poFollowsPossible ? poFollows : false);
+      const r = await buchhaltungApi.release(d.invoice.id, email.trim(), d.poFollowsPossible ? poFollows : false, d.language?.value ?? lang);
       toast.success(r.sent ? `Rechnung ${r.number} gestellt und verschickt.` : `Rechnung ${r.number} gestellt. Mail nicht verschickt: ${r.mailError ?? 'unbekannt'}`);
       refresh();
       onClose();
@@ -56,8 +64,16 @@ export function PruefDialog({ invoiceId, onClose }: { invoiceId: string | null; 
             </div>
             <div className="space-y-4">
               <CheckList checks={d.checks} />
-              {d.countryFix && <KundenlandWaehlen invoiceId={d.invoice.id} company={d.invoice.company} fix={d.countryFix} onSaved={() => void q.refetch()} />}
-              <RechnungsdatenErgaenzen needNumbering={fehlt('Nummernkreis')} needBank={fehlt('Bankverbindung')} onSaved={() => void q.refetch()} />
+              {d.taxData && (d.checks.some((c) => c.fix === 'tax' && c.state === 'fail') || steuerOffen)
+                ? <KundeSteuerdaten invoiceId={d.invoice.id} data={d.taxData} onSaved={() => { setSteuerOffen(false); void q.refetch(); }}
+                    onCancel={d.checks.some((c) => c.fix === 'tax' && c.state === 'fail') ? undefined : () => setSteuerOffen(false)} />
+                : d.taxData && (
+                  <button type="button" className="text-xs text-klick hover:underline" onClick={() => setSteuerOffen(true)}>
+                    {d.checks.some((c) => c.fix === 'tax') ? 'Steuernummer ergänzen' : 'Land oder Steuernummer ändern'}
+                  </button>
+                )}
+              <RechnungsdatenErgaenzen needNumbering={fehlt('Nummernkreis')} needBank={fehlt('Bankverbindung')} needBic={fehlt('Bankverbindung: BIC')} onSaved={() => void q.refetch()} />
+              {d.language && <RechnungSprache value={d.language.value} suggested={d.language.suggested} onChange={setLang} />}
               {d.poFollowsPossible && (
                 <label className="flex items-start gap-2 text-sm">
                   <Checkbox checked={poFollows} onCheckedChange={(v) => setPoFollows(v === true)} className="mt-0.5" />

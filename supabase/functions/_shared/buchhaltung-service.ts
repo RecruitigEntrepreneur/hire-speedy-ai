@@ -16,7 +16,11 @@ import {
   PACKAGE_NAMES, assertPeriodOpen, billingOwnerOf, bookPayment, docOf, loadInvoice, notify, refreshDraft, releaseInvoiceCore, signedOnOf, todayKey,
   type PlacementCtx,
 } from './placement-service.ts';
-import { COUNTRY_NAMES, NUMBERING, counterYear, countryFromVatId, formatNumber, releaseBlockers, taxCaseFor, taxCaseText } from './billing-config.ts';
+import { BANK, NUMBERING, counterYear, formatNumber, releaseBlockers, taxCaseFor } from './billing-config.ts';
+import {
+  REGION_LABEL, cleanTaxId, countryName, docLangFor, euVatCountry, normCountry, normDocLang, quarterOf, suggestCountry, taxIdSpec, taxRuleFor, taxRuleText,
+  type DocLang,
+} from './laender.ts';
 import { eur, renderInvoicePdf } from './invoice-pdf.ts';
 import { layout } from './intake-mail.ts';
 import { isPackageKey, versionOfSnapshot } from './konditionen.ts';
@@ -28,7 +32,7 @@ import {
 } from './buchhaltung-rechnen.ts';
 import { nextRunSummary, trancheContext } from './buchhaltung-gutschriften.ts';
 import { dateKeyIn, eurCentsIn, m, tx } from './notify-i18n.ts';
-import { clientLanguage } from './recipient-language.ts';
+import { clientLanguage, languageOfUser } from './recipient-language.ts';
 
 const PKG_SHORT: Record<string, string> = { core: 'Core', continuity_90: 'C90', continuity_180: 'C180' };
 
@@ -185,24 +189,21 @@ export async function overview(ctx: PlacementCtx, user: User) {
 // A3: Rechnung prüfen
 // ---------------------------------------------------------------------------
 
-export interface Check { key: string; state: 'ok' | 'fail' | 'info'; label: string; fix?: 'country' }
+export interface Check { key: string; state: 'ok' | 'fail' | 'info'; label: string; fix?: 'tax' }
 
-/** Land fehlt: im Prüfen-Fenster wählen (04.12.2026). Je Land der Steuerfall, damit man sieht, was die Wahl bewirkt. */
-export interface CountryFix {
-  suggest: string | null;
-  vatId: string | null;
+/**
+ * Land und Steuernummer des Kunden fürs Prüfen-Fenster (Länderregel, 04.12.2026). Das Fenster rechnet mit
+ * derselben Regel (src/lib/laender.ts) vor, was eine Wahl bewirkt; gespeichert wird über invoice_customer_tax.
+ */
+export interface TaxData {
+  country: string | null;
+  suggest: { code: string; from: 'taxId' | 'language' } | null;
+  taxId: string | null;
   address: string;
-  options: { code: string; name: string; tax: string }[];
+  company: string;
 }
 
-function countryFixOf(inv: any, vatId: string | null): CountryFix {
-  const options = Object.entries(COUNTRY_NAMES)
-    .map(([code, name]) => ({ code, name, tax: taxCaseText(code, vatId) }))
-    .sort((a, b) => (a.code === 'DE' ? -1 : b.code === 'DE' ? 1 : a.name.localeCompare(b.name, 'de')));
-  return { suggest: countryFromVatId(vatId), vatId, address: [inv.recipient?.street, inv.recipient?.city].filter(Boolean).join(', '), options };
-}
-
-async function checksFor(ctx: PlacementCtx, raw: any) {
+async function checksFor(ctx: PlacementCtx, raw: any, langWanted?: unknown) {
   must(raw.status === 'draft', 'Die Rechnung ist schon gestellt.', 'conflict');
   const today = todayKey(ctx.now());
   const fresh = await refreshDraft(ctx.db, raw);
@@ -211,21 +212,40 @@ async function checksFor(ctx: PlacementCtx, raw: any) {
   const { data: p } = inv.placement_id ? await ctx.db.from('placements').select('*').eq('id', inv.placement_id).maybeSingle() : { data: null };
   const pl = p as any;
   const checks: Check[] = [];
-  let countryFix: CountryFix | null = null;
   const firm = cp.legal_name || cp.company_name || inv.recipient?.name || 'dem Kunden';
 
-  // Anschrift und Land → Steuerfall
-  const country = inv.recipient?.country ? String(inv.recipient.country).toUpperCase() : null;
-  const taxText = fresh.tax.taxCase === 'domestic' ? '19 % USt' : fresh.tax.taxCase === 'reverse_charge' ? 'Reverse Charge, ohne USt' : 'nicht im Inland steuerbar, ohne USt';
+  // Anschrift, Land und Steuer (Länderregel 04.12.2026): Land ist Pflicht, kein Raten über die PLZ
+  const country = fresh.country;
+  const taxId = inv.recipient?.vatId ?? null;
+  const rule = taxRuleFor(country, taxId);
+  const spec = taxIdSpec(country);
+  const accountLang = await languageOfUser(ctx.db, fresh.ownerId);
   if (!inv.recipient?.street || !inv.recipient?.city) checks.push({ key: 'address', state: 'fail', label: 'Anschrift fehlt (Straße, PLZ und Ort in den Rechnungsdaten des Kunden)' });
-  else if (fresh.tax.missing) checks.push({ key: 'address', state: 'fail', label: `${fresh.tax.missing} fehlt` });
-  else if (!country) {
-    if (/^\d{5}$/.test(String(fresh.postalCode).trim()) && fresh.tax.taxCase === 'domestic') checks.push({ key: 'address', state: 'ok', label: 'Anschrift vollständig · Land fehlt, laut PLZ Deutschland → 19 % USt' });
-    else {
-      checks.push({ key: 'address', state: 'fail', label: 'Land fehlt (Rechnungsdaten des Kunden)', fix: 'country' });
-      countryFix = countryFixOf(inv, inv.recipient?.vatId ?? null);
+  if (!country) checks.push({ key: 'country', state: 'fail', label: 'Land fehlt (Rechnungsdaten des Kunden)', fix: 'tax' });
+  else {
+    checks.push({ key: 'country', state: 'ok', label: `Land: ${countryName(country)} · ${REGION_LABEL[rule.region]}` });
+    if (rule.missing) {
+      checks.push({ key: 'taxId', state: 'fail', fix: 'tax', label: taxId ? `${spec.label.de} ${taxId} passt nicht (Beispiel ${spec.placeholder})` : `${spec.label.de} fehlt (Pflicht für Reverse Charge)` });
+    } else {
+      if (taxId) {
+        const ok = spec.check(taxId);
+        checks.push(ok === false
+          ? { key: 'taxId', state: 'info', fix: 'tax', label: `${spec.label.de} ${taxId}: Format ungewöhnlich, bitte prüfen (Beispiel ${spec.placeholder})` }
+          : { key: 'taxId', state: 'ok', label: `${spec.label.de} ${taxId}${ok ? ' · Format stimmt' : ''}` });
+        const vc = euVatCountry(taxId);
+        if (rule.region === 'EU' && vc && vc !== country) checks.push({ key: 'taxIdCountry', state: 'info', label: `USt-IdNr. aus ${countryName(vc)}, Rechnung nach ${countryName(country)}` });
+      } else if (rule.region !== 'DE' && spec.placeholder) {
+        checks.push({ key: 'taxId', state: 'info', fix: 'tax', label: `${spec.label.de} fehlt (empfohlen)` });
+      }
+      checks.push({ key: 'tax', state: 'ok', label: `Steuer: ${taxRuleText(rule)}${rule.legalRef ? ` (${rule.legalRef})` : ''}` });
+      if (rule.zm) checks.push({ key: 'zm', state: 'info', label: `Kommt in die Zusammenfassende Meldung (${quarterOf(today)})` });
     }
-  } else checks.push({ key: 'address', state: 'ok', label: `Anschrift und Land: ${COUNTRY_NAMES[country] ?? country} → ${taxText}` });
+    if (rule.region !== 'DE' && !BANK.bic) checks.push({ key: 'config', state: 'fail', label: 'Bankverbindung: BIC fehlt (Pflicht bei Kunden im Ausland)' });
+  }
+  const suggest = country ? null : suggestCountry({ taxId, accountLang });
+  const langDefault: DocLang = docLangFor(country ?? suggest?.code, accountLang);
+  const lang: DocLang = normDocLang(langWanted) ?? normDocLang(raw.document_language) ?? langDefault;
+  const taxData: TaxData = { country, suggest, taxId, address: [inv.recipient?.street, inv.recipient?.city].filter(Boolean).join(', '), company: firm };
 
   // Leistungsdatum
   const signed = signedOnOf(inv);
@@ -272,15 +292,15 @@ async function checksFor(ctx: PlacementCtx, raw: any) {
   for (const b of releaseBlockers('invoice')) checks.push({ key: 'config', state: 'fail', label: `${b} fehlt` });
 
   const rec = await customerRecipients(ctx, inv);
-  return { inv, checks, poFollowsPossible, email: rec.to, cc: rec.cc, company: firm, placement: pl, countryFix };
+  return { inv, checks, poFollowsPossible, email: rec.to, cc: rec.cc, company: firm, placement: pl, taxData, lang, langDefault };
 }
 
 export async function invoiceCheck(ctx: PlacementCtx, user: User, body: any) {
   await requireAdminUser(ctx, user);
   const raw = await loadInvoice(ctx.db, body?.invoiceId);
-  const c = await checksFor(ctx, raw);
+  const c = await checksFor(ctx, raw, body?.language);
   const n = c.placement ? (await namesFor(ctx, [c.placement])).get(c.placement.id) : null;
-  const bytes = await renderInvoicePdf(docOf(c.inv, { poFollows: c.poFollowsPossible }));
+  const bytes = await renderInvoicePdf(docOf(c.inv, { poFollows: c.poFollowsPossible, lang: c.lang }));
   return {
     invoice: {
       id: c.inv.id, company: c.company, totalCents: Number(c.inv.total_amount_cents ?? 0), netCents: Number(c.inv.amount_cents ?? 0),
@@ -291,40 +311,50 @@ export async function invoiceCheck(ctx: PlacementCtx, user: User, body: any) {
     canRelease: !c.checks.some((x) => x.state === 'fail'),
     poFollowsPossible: c.poFollowsPossible,
     email: c.email, cc: c.cc,
-    countryFix: c.countryFix,
+    taxData: c.taxData,
+    language: { value: c.lang, suggested: c.langDefault },
   };
 }
 
 /**
- * Land des Kunden aus dem Prüfen-Fenster nachtragen (04.12.2026). Es landet in den Rechnungsdaten des Kunden
- * (company_profiles.billing_country des Rechnungs-Inhabers) und gilt damit auch für spätere Rechnungen.
+ * Land und Steuernummer des Kunden aus dem Prüfen-Fenster (Länderregel 04.12.2026). Landen in den Rechnungsdaten
+ * des Kunden (company_profiles des Rechnungs-Inhabers) und gelten damit auch für spätere Rechnungen.
  */
-export async function setInvoiceCountry(ctx: PlacementCtx, user: User, body: any) {
+export async function setInvoiceCustomerTax(ctx: PlacementCtx, user: User, body: any) {
   await requireAdminUser(ctx, user);
   const inv = await loadInvoice(ctx.db, body?.invoiceId);
   must(inv.status === 'draft', 'Die Rechnung ist schon gestellt.', 'conflict');
-  const code = text(body?.country, 2).toUpperCase();
-  must(/^[A-Z]{2}$/.test(code) && !!COUNTRY_NAMES[code], 'Bitte ein Land aus der Liste wählen.');
+  const code = normCountry(body?.country);
+  must(code, 'Bitte ein Land aus der Liste wählen.');
+  const patch: Record<string, unknown> = { billing_country: code };
+  if (body?.taxId !== undefined) {
+    const v = cleanTaxId(text(body.taxId, 40));
+    if (v) {
+      const spec = taxIdSpec(code);
+      must(spec.check(v) !== false, `${spec.label.de} hat nicht das richtige Format, zum Beispiel ${spec.placeholder}.`);
+    }
+    patch.tax_id = v || null;
+  }
   const owner = await billingOwnerOf(ctx.db, inv);
   must(owner, 'Zur Rechnung gibt es keinen Kunden.', 'not_found');
   const { data: cp, error: readErr } = await ctx.db.from('company_profiles').select('id').eq('user_id', owner).maybeSingle();
   dbFail(readErr, 'Die Rechnungsdaten');
   must(cp, 'Der Kunde hat noch keine Rechnungsdaten.', 'not_found');
-  const { error } = await ctx.db.from('company_profiles').update({ billing_country: code }).eq('id', (cp as any).id);
-  dbFail(error, 'Das Land');
-  return { ok: true as const, country: code, countryName: COUNTRY_NAMES[code] };
+  const { error } = await ctx.db.from('company_profiles').update(patch).eq('id', (cp as any).id);
+  dbFail(error, 'Land und Steuernummer');
+  return { ok: true as const, country: code, countryName: countryName(code) };
 }
 
 export async function releaseChecked(ctx: PlacementCtx, user: User, body: any) {
   await requireAdminUser(ctx, user);
   const raw = await loadInvoice(ctx.db, body?.invoiceId);
-  const c = await checksFor(ctx, raw);
+  const c = await checksFor(ctx, raw, body?.language);
   const fails = c.checks.filter((x) => x.state === 'fail');
   must(!fails.length, `Freigabe gesperrt: ${fails.map((f) => f.label).join(' · ')}`, 'conflict');
   must(!c.poFollowsPossible || body?.poFollows !== false, 'Ohne Bestellnummer nur mit dem Vermerk „Bestellnummer folgt“.', 'conflict');
   const email = typeof body?.email === 'string' && body.email.trim() ? body.email.trim() : c.email;
   must(email && EMAIL.test(email), 'Bitte die Rechnungs-E-Mail des Kunden angeben.');
-  return await releaseInvoiceCore(ctx, raw, user.id, email, { poFollows: c.poFollowsPossible });
+  return await releaseInvoiceCore(ctx, raw, user.id, email, { poFollows: c.poFollowsPossible, lang: c.lang });
 }
 
 // ---------------------------------------------------------------------------
@@ -497,7 +527,8 @@ export async function cancelOrCorrect(ctx: PlacementCtx, user: User, body: any) 
     };
   }
 
-  // 1 Stornorechnung
+  // 1 Stornorechnung (in der Sprache der Rechnung, Länderregel 04.12.2026)
+  const lang: DocLang = normDocLang(inv.document_language) ?? docLangFor(inv.recipient?.country);
   const stornoNumber = await nextNumber(ctx, 'cancellation', year);
   const storno = {
     placement_id: inv.placement_id, client_id: inv.client_id, invoice_number: stornoNumber, invoice_type: 'cancellation', status: 'issued',
@@ -509,12 +540,13 @@ export async function cancelOrCorrect(ctx: PlacementCtx, user: User, body: any) 
     corrects_invoice_id: inv.id, cancel_reason: reason, purchase_order: inv.purchase_order ?? null, cost_center: inv.cost_center ?? null,
     released_at: at, released_by: user.id,
   };
-  const stornoBytes = await renderInvoicePdf(docOf(storno, { correctsNumber: inv.invoice_number, reason }));
+  const stornoBytes = await renderInvoicePdf(docOf(storno, { correctsNumber: inv.invoice_number, reason, lang }));
   const stornoPath = `${year}/${stornoNumber.replace(/[^\w.-]/g, '_')}.pdf`;
   await ctx.invoiceFiles.put(stornoPath, stornoBytes);
   const { data: st, error: sErr } = await ctx.db.from('invoices').insert({ ...storno, pdf_path: stornoPath }).select('id').maybeSingle();
   dbFail(sErr, 'Die Stornorechnung');
   const stornoId = (st as any).id as string;
+  await ctx.db.from('invoices').update({ document_language: lang }).eq('id', stornoId).then(({ error: e }) => { if (e) console.warn('[storno] Sprache nicht gespeichert', e.message); });
   const { error: oErr } = await ctx.db.from('invoices').update({ status: 'cancelled', cancelled_at: at, cancelled_by_invoice_id: stornoId, cancel_reason: reason }).eq('id', inv.id);
   dbFail(oErr, 'Die alte Rechnung');
 
@@ -548,12 +580,13 @@ export async function cancelOrCorrect(ctx: PlacementCtx, user: User, body: any) 
       payment_note: next.carry ? `Zahlungen auf ${inv.invoice_number} angerechnet: ${eur(next.carry)}` : null,
       reminder_sent_at: inv.reminder_sent_at ?? null,
     };
-    const bytes = await renderInvoicePdf(docOf(row, { correctsNumber: inv.invoice_number, correctsLabel: 'Ersetzt Rechnung' }));
+    const bytes = await renderInvoicePdf(docOf(row, { correctsNumber: inv.invoice_number, lang }));
     const path = `${year}/${newNumber.replace(/[^\w.-]/g, '_')}.pdf`;
     await ctx.invoiceFiles.put(path, bytes);
     const { data: ni, error: nErr } = await ctx.db.from('invoices').insert({ ...row, pdf_path: path }).select('id').maybeSingle();
     dbFail(nErr, 'Die neue Rechnung');
     newId = (ni as any).id;
+    await ctx.db.from('invoices').update({ document_language: lang }).eq('id', newId).then(({ error: e }) => { if (e) console.warn('[korrektur] Sprache nicht gespeichert', e.message); });
     attachments.push({ filename: fileName(newNumber), contentBase64: encodeBase64(bytes), contentType: 'application/pdf' });
     if (isFee && inv.placement_id && next.status !== 'paid') await ctx.db.from('placements').update({ invoice_state: 'invoiced' }).eq('id', inv.placement_id).neq('invoice_state', 'paid');
   } else {

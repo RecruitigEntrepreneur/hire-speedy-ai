@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Check, Loader2, Lock } from 'lucide-react';
@@ -9,7 +9,10 @@ import {
   NUMBER_PRESETS, bicValid, billingSettingsApi, exampleNumber, ibanClean, ibanPretty, ibanValid, templateValid, yearly,
   type BillingSettings, type NumberKind,
 } from '@/lib/billingSettingsApi';
-import { buchhaltungApi, type CountryFix } from '@/lib/buchhaltungApi';
+import { buchhaltungApi, type DocLang, type TaxData } from '@/lib/buchhaltungApi';
+import {
+  DOC_LANGS, DOC_LANG_NAMES, REGION_LABEL, TOP_COUNTRIES, cleanTaxId, countryName, countryOptions, taxIdSpec, taxRuleFor, taxRuleText,
+} from '@/lib/laender';
 import { errText } from './ui';
 
 // Rechnung prüfen › Ergänzen (04.12.2026, Marko): Was für die Freigabe fehlt, direkt hier wählen oder eintragen,
@@ -19,7 +22,7 @@ import { errText } from './ui';
 type Weg = 'matchunt' | 'anschluss' | 'eigen';
 const KIND_LABEL: Record<NumberKind, string> = { invoice: 'Rechnungen', credit_note: 'Gutschriften', cancellation: 'Storno' };
 
-export function RechnungsdatenErgaenzen({ needNumbering, needBank, onSaved }: { needNumbering: boolean; needBank: boolean; onSaved: () => void }) {
+export function RechnungsdatenErgaenzen({ needNumbering, needBank, needBic = false, onSaved }: { needNumbering: boolean; needBank: boolean; needBic?: boolean; onSaved: () => void }) {
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ['admin-buchhaltung', 'rechnungsdaten'],
@@ -34,7 +37,7 @@ export function RechnungsdatenErgaenzen({ needNumbering, needBank, onSaved }: { 
   return (
     <div className="space-y-3">
       {needNumbering && <Nummernkreis settings={q.data?.settings ?? null} inUse={q.data?.inUse ?? []} onSaved={saved} />}
-      {needBank && <Bankverbindung settings={q.data?.settings ?? null} onSaved={saved} />}
+      {needBank && <Bankverbindung settings={q.data?.settings ?? null} requireBic={needBic} onSaved={saved} />}
     </div>
   );
 }
@@ -151,7 +154,7 @@ function Nummernkreis({ settings, inUse, onSaved }: { settings: BillingSettings 
   );
 }
 
-function Bankverbindung({ settings, onSaved }: { settings: BillingSettings | null; onSaved: () => void }) {
+function Bankverbindung({ settings, requireBic, onSaved }: { settings: BillingSettings | null; requireBic: boolean; onSaved: () => void }) {
   const [holder, setHolder] = useState(settings?.bank_holder ?? 'Bluewater & Bridge GmbH');
   const [iban, setIban] = useState(settings?.bank_iban ? ibanPretty(settings.bank_iban) : '');
   const [bic, setBic] = useState(settings?.bank_bic ?? '');
@@ -160,7 +163,8 @@ function Bankverbindung({ settings, onSaved }: { settings: BillingSettings | nul
   useEffect(() => { if (settings?.bank_holder) setHolder(settings.bank_holder); }, [settings?.bank_holder]);
 
   const ibanOk = ibanValid(iban);
-  const bicOk = !bic.trim() || bicValid(bic);
+  // BIC ist Pflicht, sobald ein Kunde im Ausland sitzt (Länderregel 04.12.2026)
+  const bicOk = bic.trim() ? bicValid(bic) : !requireBic;
   const valid = holder.trim().length >= 2 && ibanOk && bicOk;
 
   const save = async () => {
@@ -189,7 +193,7 @@ function Bankverbindung({ settings, onSaved }: { settings: BillingSettings | nul
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="block text-xs">
-          <span className="text-muted-foreground">BIC</span>
+          <span className="text-muted-foreground">BIC{requireBic ? ' · Pflicht bei Kunden im Ausland' : ''}</span>
           <Input value={bic} onChange={(e) => setBic(e.target.value.toUpperCase())} autoComplete="off" spellCheck={false}
             className={cn('mt-1 h-8 font-mono', !bicOk && 'border-destructive')} />
         </label>
@@ -205,55 +209,90 @@ function Bankverbindung({ settings, onSaved }: { settings: BillingSettings | nul
   );
 }
 
-// Land fehlt (04.12.2026, GHQI d.o.o.): Ohne Land kein Steuerfall, also keine Freigabe. Hier wählen; die USt-IdNr.
-// schlägt ein Land vor. Je Land steht dabei, was es für die Rechnung heißt (19 % USt, Reverse Charge …).
+// Land und Steuer (Länderregel 04.12.2026): Fehlt das Land oder passt die Steuernummer nicht, hier wählen bzw.
+// eintragen. Vorschlag aus der Steuernummer oder der Sprache des Kontos, nie aus der PLZ. Alle Länder der Welt;
+// zu jeder Wahl steht, was sie für die Rechnung heißt (19 % USt, Reverse Charge, nicht steuerbar, ZM).
 // Gespeichert wird in den Rechnungsdaten des Kunden, damit spätere Rechnungen es auch haben.
-export function KundenlandWaehlen({ invoiceId, company, fix, onSaved }: { invoiceId: string; company: string; fix: CountryFix; onSaved: () => void }) {
+export function KundeSteuerdaten({ invoiceId, data, onSaved, onCancel }: { invoiceId: string; data: TaxData; onSaved: () => void; onCancel?: () => void }) {
   const qc = useQueryClient();
-  const [code, setCode] = useState(fix.suggest ?? '');
+  const start = data.country ?? data.suggest?.code ?? '';
+  const [code, setCode] = useState(start);
+  const [taxId, setTaxId] = useState(data.taxId ?? '');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setCode(fix.suggest ?? ''); }, [invoiceId, fix.suggest]);
-  const opt = (c: string) => fix.options.find((o) => o.code === c);
-  const chosen = opt(code);
-  const fehlt = !!chosen && chosen.tax.endsWith('fehlt');
+  useEffect(() => { setCode(data.country ?? data.suggest?.code ?? ''); setTaxId(data.taxId ?? ''); }, [invoiceId, data.country, data.suggest?.code, data.taxId]);
+  const options = useMemo(() => countryOptions('de'), []);
+  const spec = taxIdSpec(code || null);
+  const tidOk = taxId.trim() ? spec.check(taxId) : null;
+  const rule = code ? taxRuleFor(code, taxId) : null;
+  const vorschlag = !data.country && data.suggest ? data.suggest : null;
 
   const save = async () => {
-    if (!chosen) return;
+    if (!code) return;
     setBusy(true);
     try {
-      await buchhaltungApi.setCountry(invoiceId, chosen.code);
-      toast.success(`${chosen.name} gespeichert. Die Rechnung wird neu berechnet.`);
+      await buchhaltungApi.setCustomerTax(invoiceId, code, cleanTaxId(taxId));
+      toast.success(`${countryName(code)} gespeichert. Die Rechnung wird neu berechnet.`);
       await qc.invalidateQueries({ queryKey: ['admin-buchhaltung'] });
       onSaved();
     } catch (e) { toast.error(errText(e)); } finally { setBusy(false); }
   };
 
-  const vorschlag = fix.suggest ? opt(fix.suggest) : null;
   return (
-    <Rahmen title="Land des Kunden wählen">
-      {fix.address && <p className="text-xs text-muted-foreground">{company} · {fix.address}</p>}
+    <Rahmen title="Land und Steuer">
+      {data.address && <p className="text-xs text-muted-foreground">{data.company} · {data.address}</p>}
       {vorschlag && (
-        <Wahl active={code === vorschlag.code} onClick={() => setCode(vorschlag.code)} title={vorschlag.name} empfohlen
-          sub={`laut USt-IdNr. ${fix.vatId ?? ''} · ${vorschlag.tax}`} />
+        <Wahl active={code === vorschlag.code} onClick={() => setCode(vorschlag.code)} title={countryName(vorschlag.code)} empfohlen
+          sub={vorschlag.from === 'taxId' ? `laut Steuernummer ${data.taxId ?? ''}` : 'laut Sprache des Kundenkontos'} />
       )}
       <label className="block text-xs">
-        <span className="text-muted-foreground">{vorschlag ? 'Oder anderes Land' : 'Land'}</span>
-        <select value={vorschlag && code === vorschlag.code ? '' : code} onChange={(e) => setCode(e.target.value || (fix.suggest ?? ''))}
-          className={cn('mt-1 h-8 w-full rounded-md border border-input bg-background px-2 text-sm', !vorschlag && !code && 'text-muted-foreground')}>
-          <option value="">{vorschlag ? 'wie vorgeschlagen' : 'Bitte wählen'}</option>
-          {fix.options.filter((o) => o.code !== vorschlag?.code).map((o) => <option key={o.code} value={o.code}>{o.name}</option>)}
+        <span className="text-muted-foreground">Land</span>
+        <select value={code} onChange={(e) => setCode(e.target.value)} aria-label="Land des Kunden"
+          className={cn('mt-1 h-8 w-full rounded-md border border-input bg-background px-2 text-sm', !code && 'text-muted-foreground')}>
+          <option value="" disabled>Bitte wählen</option>
+          <optgroup label="Häufig">{options.slice(0, TOP_COUNTRIES.length).map((o) => <option key={o.code} value={o.code}>{o.name}</option>)}</optgroup>
+          <optgroup label="Alle Länder">{options.slice(TOP_COUNTRIES.length).map((o) => <option key={o.code} value={o.code}>{o.name}</option>)}</optgroup>
         </select>
       </label>
-      {chosen && (
-        <p className={cn('text-xs', fehlt ? 'text-destructive' : 'text-muted-foreground')}>
-          Auf der Rechnung: <span className={cn('font-medium', !fehlt && 'text-foreground')}>{chosen.name} → {chosen.tax}</span>
-          {!fix.vatId && !fehlt && chosen.code !== 'DE' ? ' (keine USt-IdNr. hinterlegt)' : ''}
-        </p>
+      {code && (
+        <label className="block text-xs">
+          <span className="text-muted-foreground">{spec.label.de}{spec.required ? ' · Pflicht' : ''}</span>
+          <Input value={taxId} onChange={(e) => setTaxId(e.target.value.toUpperCase())} placeholder={spec.placeholder} autoComplete="off" spellCheck={false}
+            className={cn('mt-1 h-8 font-mono', tidOk === false && 'border-destructive')} />
+          {tidOk === true && <span className="mt-1 inline-flex items-center gap-1 text-muted-foreground"><Check className="h-3 w-3" />Format stimmt</span>}
+          {tidOk === false && <span className="mt-1 block text-destructive">Format stimmt nicht{spec.placeholder ? `, Beispiel ${spec.placeholder}` : ''}.</span>}
+        </label>
       )}
-      <p className="text-[11px] text-muted-foreground">Steht danach in den Rechnungsdaten von {company} und gilt auch für spätere Rechnungen.</p>
-      <Button size="sm" className="w-full" disabled={busy || !chosen} onClick={save}>
-        {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}Land speichern
-      </Button>
+      {rule && (
+        <div className={cn('rounded-md px-2.5 py-2 text-xs', rule.missing ? 'bg-destructive/10 text-destructive' : 'bg-background text-muted-foreground')}>
+          <p>Auf der Rechnung: <span className={cn('font-medium', !rule.missing && 'text-foreground')}>{countryName(code)} · {REGION_LABEL[rule.region]} → {taxRuleText(rule)}</span></p>
+          {!rule.missing && rule.legalRef && <p className="mt-0.5">Vermerk nach {rule.legalRef}{rule.zm ? ' · kommt in die Zusammenfassende Meldung' : ''}</p>}
+        </div>
+      )}
+      <p className="text-[11px] text-muted-foreground">Steht danach in den Rechnungsdaten von {data.company} und gilt auch für spätere Rechnungen.</p>
+      <div className="flex gap-2">
+        {onCancel && <Button size="sm" variant="ghost" onClick={onCancel}>Abbrechen</Button>}
+        <Button size="sm" className="flex-1" disabled={busy || !code || tidOk === false} onClick={save}>
+          {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}Speichern
+        </Button>
+      </div>
     </Rahmen>
+  );
+}
+
+/** Sprache von PDF und Mail; vorgewählt aus dem Konto des Kunden, sonst aus dem Land. */
+export function RechnungSprache({ value, suggested, onChange }: { value: DocLang; suggested: DocLang; onChange: (l: DocLang) => void }) {
+  return (
+    <div className="text-xs">
+      <span className="text-muted-foreground">Rechnung und Mail auf</span>
+      <div className="mt-1 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Sprache der Rechnung">
+        {DOC_LANGS.map((l) => (
+          <button key={l} type="button" role="radio" aria-checked={value === l} onClick={() => onChange(l)}
+            className={cn('rounded-full border px-2.5 py-1 text-xs transition-colors', value === l ? 'border-klick text-klick ring-1 ring-klick' : 'border-input hover:border-muted-foreground/50')}>
+            {DOC_LANG_NAMES[l]}
+          </button>
+        ))}
+      </div>
+      <span className="mt-1 block text-[11px] text-muted-foreground">{value === suggested ? 'vorgewählt aus Konto bzw. Land des Kunden' : `vorgeschlagen war ${DOC_LANG_NAMES[suggested]}`}</span>
+    </div>
   );
 }

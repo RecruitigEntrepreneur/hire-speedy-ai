@@ -52,20 +52,24 @@ export interface Overview {
   blockers: string[];
 }
 
-export interface Check { key?: string; state: 'ok' | 'fail' | 'info'; label: string; fix?: 'country' }
+export interface Check { key?: string; state: 'ok' | 'fail' | 'info'; label: string; fix?: 'tax' }
 
-/** Land fehlt: im Prüfen-Fenster wählen. Je Land der Steuerfall in Worten. */
-export interface CountryFix {
-  suggest: string | null;
-  vatId: string | null;
+/** Land und Steuernummer des Kunden (Länderregel 04.12.2026); das Fenster rechnet mit src/lib/laender.ts vor. */
+export interface TaxData {
+  country: string | null;
+  suggest: { code: string; from: 'taxId' | 'language' } | null;
+  taxId: string | null;
   address: string;
-  options: { code: string; name: string; tax: string }[];
+  company: string;
 }
+export type DocLang = 'de' | 'en' | 'sv' | 'nb';
 
 export interface InvoiceCheck {
   invoice: { id: string; company: string; totalCents: number; netCents: number; candidateName: string | null; jobTitle: string | null; type: string };
   pdfBase64: string; checks: Check[]; canRelease: boolean; poFollowsPossible: boolean; email: string | null; cc: string[];
-  countryFix?: CountryFix | null;
+  taxData?: TaxData | null;
+  /** Sprache von PDF und Mail: gewählt bzw. vorgeschlagen (Konto, sonst Land) */
+  language?: { value: DocLang; suggested: DocLang } | null;
 }
 
 export interface DunningPreview {
@@ -213,9 +217,9 @@ export type CoopAction = 'call' | 'note' | 'hint' | 'pause' | 'resume' | 'end' |
 
 export const buchhaltungApi = {
   overview: () => call<Overview>('overview'),
-  invoiceCheck: (invoiceId: string) => call<InvoiceCheck>('invoice_check', { invoiceId }),
-  setCountry: (invoiceId: string, country: string) => call<{ ok: true; country: string; countryName: string }>('invoice_set_country', { invoiceId, country }, 'Das Land konnte nicht gespeichert werden.'),
-  release: (invoiceId: string, email: string, poFollows: boolean) => call<{ ok: true; number: string; sent: boolean; mailError: string | null }>('invoice_release', { invoiceId, email, poFollows }, 'Die Rechnung konnte nicht freigegeben werden.'),
+  invoiceCheck: (invoiceId: string, language?: DocLang | null) => call<InvoiceCheck>('invoice_check', { invoiceId, ...(language ? { language } : {}) }),
+  setCustomerTax: (invoiceId: string, country: string, taxId?: string) => call<{ ok: true; country: string; countryName: string }>('invoice_customer_tax', { invoiceId, country, ...(taxId !== undefined ? { taxId } : {}) }, 'Land und Steuernummer konnten nicht gespeichert werden.'),
+  release: (invoiceId: string, email: string, poFollows: boolean, language?: DocLang | null) => call<{ ok: true; number: string; sent: boolean; mailError: string | null }>('invoice_release', { invoiceId, email, poFollows, ...(language ? { language } : {}) }, 'Die Rechnung konnte nicht freigegeben werden.'),
   invoicePdf: (invoiceId: string) => call<{ url?: string; pdfBase64?: string }>('invoice_pdf', { invoiceId }),
   resend: (invoiceId: string, email?: string) => call<{ ok: true; sentTo: string[] }>('invoice_resend', { invoiceId, email }),
   manualPayment: (invoiceId: string, paidOn: string, amountCents: number, note: string) => call<{ ok: true; status: string }>('invoice_manual_payment', { invoiceId, paidOn, amountCents, note }),

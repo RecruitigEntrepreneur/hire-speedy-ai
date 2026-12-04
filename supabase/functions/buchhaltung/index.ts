@@ -9,7 +9,7 @@ import { authUser, defaultCtx, interviewFailure, must } from '../_shared/intervi
 import { placementCtx } from '../_shared/placement-service.ts';
 import { requireAdminUser } from '../_shared/buchhaltung-kern.ts';
 import {
-  cancelOrCorrect, correctionPreview, invoiceCheck, invoiceUrl, manualPayment, overview, releaseChecked, resendInvoice, setInvoiceCountry,
+  cancelOrCorrect, correctionPreview, invoiceCheck, invoiceUrl, manualPayment, overview, releaseChecked, resendInvoice, setInvoiceCustomerTax,
 } from '../_shared/buchhaltung-service.ts';
 import { dunningPreview, sendDunning } from '../_shared/mahnwesen.ts';
 import {
@@ -39,7 +39,7 @@ serve(async (req) => {
       case 'overview': return json(await overview(ctx, user));
       case 'invoice_check': return json(await invoiceCheck(ctx, user, body));
       case 'invoice_release': return json(await releaseChecked(ctx, user, body));
-      case 'invoice_set_country': return json(await setInvoiceCountry(ctx, user, body));
+      case 'invoice_customer_tax': case 'invoice_set_country': return json(await setInvoiceCustomerTax(ctx, user, body));
       case 'invoice_pdf': return json(await invoiceUrl(ctx, user, body));
       case 'invoice_resend': return json(await resendInvoice(ctx, user, body));
       case 'invoice_manual_payment': return json(await manualPayment(ctx, user, body));

@@ -9,6 +9,7 @@ import { dbFail, must } from './interview-service.ts';
 import { billingScope, canSeeInvoice } from './billing-access.ts';
 import { BANK, COUNTRY_NAMES, PAYMENT_TERMS_DAYS, taxCaseFor } from './billing-config.ts';
 import { todayKey, type PlacementCtx } from './placement-service.ts';
+import { cleanTaxId, normCountry, taxIdSpec } from './laender.ts';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const OPEN = ['open', 'pending', 'partially_paid'];
@@ -170,12 +171,21 @@ export async function updateBillingSettings(ctx: PlacementCtx, user: User, body:
   if (body?.street !== undefined) patch.street = text(body.street, 200) || null;
   if (body?.postalCode !== undefined) patch.postal_code = text(body.postalCode, 20) || null;
   if (body?.city !== undefined) patch.city = text(body.city, 120) || null;
+  // Länderregel (04.12.2026): jedes Land der Welt; Steuernummer im Format des Landes
   if (body?.country !== undefined) {
-    const v = text(body.country, 2).toUpperCase();
-    must(!v || /^[A-Z]{2}$/.test(v), 'Bitte ein Land wählen.');
-    patch.billing_country = v || null;
+    const raw = text(body.country, 2);
+    const v = normCountry(raw);
+    must(!raw || v, 'Bitte ein Land aus der Liste wählen.');
+    patch.billing_country = v ?? null;
   }
-  if (body?.taxId !== undefined) patch.tax_id = text(body.taxId, 40).replace(/\s+/g, '') || null;
+  if (body?.taxId !== undefined) {
+    const v = cleanTaxId(text(body.taxId, 40));
+    if (v) {
+      const spec = taxIdSpec((patch.billing_country as string | null | undefined) ?? body?.country ?? null);
+      must(spec.check(v) !== false, `${spec.label.de} hat nicht das richtige Format, zum Beispiel ${spec.placeholder}.`);
+    }
+    patch.tax_id = v || null;
+  }
   if (body?.billingEmail !== undefined) { const v = text(body.billingEmail, 200); must(!v || EMAIL.test(v), 'Bitte eine gültige E-Mail für Rechnungen angeben.'); patch.billing_email = v || null; }
   if (body?.ccEmails !== undefined) {
     const list = (Array.isArray(body.ccEmails) ? body.ccEmails : []).map((e: unknown) => text(e, 200)).filter(Boolean);

@@ -15,6 +15,7 @@ import { dbFail, must } from './interview-service.ts';
 import { loadInvoice, notify, todayKey, type PlacementCtx } from './placement-service.ts';
 import { BASE_RATE_PCT } from './billing-config.ts';
 import { eur, renderDunningPdf } from './invoice-pdf.ts';
+import { docLangFor, normDocLang } from './laender.ts';
 import { REMINDER_AFTER_DUE_DAYS, addDays } from './konditionen.ts';
 import {
   CUSTOMER_TYPES, OPEN_STATUSES, customerRecipients, esc, mailCustomer, namesFor, nowIso, openCentsOf, requireAdminUser, rowsIn, text,
@@ -213,6 +214,8 @@ export async function sendDunning(ctx: PlacementCtx, user: User, body: any) {
       invoiceNumber: inv.invoice_number, invoiceDate: inv.issued_at, dueOn: inv.due_date, totalCents: Number(inv.total_amount_cents ?? 0), paidCents: Number(inv.paid_amount_cents ?? 0),
       openCents: a.open, interest: a.interest ? { cents: a.interest.interestCents, ratePct: a.interest.ratePct, days: a.interest.days, basePct: basePct ?? 0 } : null,
       feeCents: a.fee, payUntil, reminderOn: r0?.sent_at ?? inv.reminder_sent_at ?? null, subject,
+      // Sprache der Rechnung (Länderregel 04.12.2026)
+      lang: normDocLang(inv.document_language) ?? docLangFor(inv.recipient?.country),
     });
     const path = `mahnungen/${st.today.slice(0, 4)}/${String(inv.invoice_number).replace(/[^\w.-]/g, '_')}-${level}.pdf`;
     try { await ctx.invoiceFiles.put(path, bytes); } catch (e) { console.warn('[mahnwesen] Mahnung nicht abgelegt', e instanceof Error ? e.message : e); }

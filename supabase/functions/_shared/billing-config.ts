@@ -4,6 +4,8 @@
 // Seit 04.12.2026 direkt im Admin (Rechnung prüfen › Ergänzen; billing_settings, Schlüssel 'rechnungsdaten'); die Secrets
 // unten bleiben Rückfall. Jede Function, die rechnet, ruft zu Beginn loadBillingSettings(db) auf.
 
+import { countryFromTaxId, countryOptions, euVatCountry, taxNoteFor, taxRuleFor, taxRuleText, type TaxCase } from './laender.ts';
+
 export const ISSUER = {
   name: 'Bluewater & Bridge GmbH',
   brand: 'Matchunt – eine Marke der Bluewater & Bridge GmbH',
@@ -141,57 +143,36 @@ export function formatNumber(template: string, year: number, n: number): string 
     .replace(/\{(N+)\}/, (_m, ns: string) => String(n).padStart(ns.length, '0'));
 }
 
-/** EU-Ausland mit USt-IdNr.: Steuerschuldnerschaft des Leistungsempfängers (§ 13b UStG). */
+/** EU-Ausland mit gültiger USt-IdNr. (Format je Land, laender.ts): Steuerschuldnerschaft des Leistungsempfängers (§ 13b UStG). */
 export function isReverseCharge(vatId: string | null | undefined): boolean {
-  const v = (vatId ?? '').replace(/\s/g, '').toUpperCase();
-  return /^(AT|BE|BG|CY|CZ|DK|EE|EL|ES|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)[0-9A-Z]{2,12}$/.test(v);
+  const c = euVatCountry(vatId);
+  return !!c && c !== 'DE';
 }
 
-const EU = ['AT', 'BE', 'BG', 'CY', 'CZ', 'DK', 'EE', 'GR', 'EL', 'ES', 'FI', 'FR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK'];
-
-export type TaxCase = 'domestic' | 'reverse_charge' | 'not_taxable';
+export type { TaxCase };
 
 /**
- * Steuerfall einer Rechnung aus Land und USt-IdNr. (K12, A3):
- *   Deutschland (oder Land fehlt, aber deutsche/keine USt-IdNr.)  → 19 % USt
- *   EU-Ausland mit USt-IdNr.                                       → Reverse Charge, § 13b UStG
- *   Drittland (z. B. Schweiz)                                      → nicht im Inland steuerbar, § 3a Abs. 2 UStG
- *   EU-Ausland ohne USt-IdNr.                                      → missing: USt-IdNr. fehlt
+ * Steuerfall einer Rechnung aus Land und USt-IdNr. (K12, A3). Seit 04.12.2026 aus der Länderregel (laender.ts):
+ *   Deutschland                       → 19 % USt
+ *   EU-Ausland mit gültiger USt-IdNr. → Reverse Charge, § 13b UStG
+ *   EWR (Norwegen) und Drittland      → nicht im Inland steuerbar, § 3a Abs. 2 UStG
+ *   EU-Ausland ohne gültige USt-IdNr. → missing: USt-IdNr. fehlt
+ * Ohne Land nur vorläufig (Präfix der USt-IdNr., sonst Deutschland); freigeben verlangt das Land.
  */
 export function taxCaseFor(country: string | null | undefined, vatId: string | null | undefined): { taxCase: TaxCase; vatRate: number; note: string | null; missing: string | null } {
-  const c = String(country ?? '').trim().toUpperCase();
-  const v = String(vatId ?? '').replace(/\s/g, '').toUpperCase();
-  const vatCountry = v.slice(0, 2);
-  const land = c || (vatCountry && /^[A-Z]{2}$/.test(vatCountry) ? (vatCountry === 'EL' ? 'GR' : vatCountry) : 'DE');
-  if (land === 'DE') return { taxCase: 'domestic', vatRate: VAT_RATE, note: null, missing: null };
-  if (EU.includes(land)) {
-    if (isReverseCharge(v)) return { taxCase: 'reverse_charge', vatRate: 0, note: 'Steuerschuldnerschaft des Leistungsempfängers (Reverse Charge, § 13b UStG).', missing: null };
-    return { taxCase: 'domestic', vatRate: VAT_RATE, note: null, missing: 'USt-IdNr. des Kunden (EU-Ausland)' };
-  }
-  return { taxCase: 'not_taxable', vatRate: 0, note: 'Nicht im Inland steuerbare Leistung (§ 3a Abs. 2 UStG).', missing: null };
+  const r = taxRuleFor(country, vatId);
+  return { taxCase: r.taxCase, vatRate: r.vatRate, note: taxNoteFor(r.taxCase, 'de'), missing: r.missing };
 }
 
-/** Land für die Anzeige. */
-export const COUNTRY_NAMES: Record<string, string> = {
-  DE: 'Deutschland', AT: 'Österreich', CH: 'Schweiz', NL: 'Niederlande', BE: 'Belgien', FR: 'Frankreich', IT: 'Italien', ES: 'Spanien',
-  PL: 'Polen', CZ: 'Tschechien', DK: 'Dänemark', SE: 'Schweden', FI: 'Finnland', LU: 'Luxemburg', IE: 'Irland', PT: 'Portugal',
-  GB: 'Vereinigtes Königreich', US: 'USA', LI: 'Liechtenstein', NO: 'Norwegen', SI: 'Slowenien', HR: 'Kroatien', HU: 'Ungarn',
-  // 04.12.2026: übrige EU-Länder und Nachbarn, damit jeder Kunde ein Land wählen kann (z. B. „d.o.o.“ aus dem Balkan)
-  BG: 'Bulgarien', CY: 'Zypern', EE: 'Estland', GR: 'Griechenland', LT: 'Litauen', LV: 'Lettland', MT: 'Malta', RO: 'Rumänien',
-  SK: 'Slowakei', RS: 'Serbien', BA: 'Bosnien und Herzegowina', ME: 'Montenegro', MK: 'Nordmazedonien', AL: 'Albanien',
-  XK: 'Kosovo', TR: 'Türkei', UA: 'Ukraine', IS: 'Island', AE: 'Vereinigte Arabische Emirate', CA: 'Kanada',
-};
+/** Land für die Anzeige (alle Länder, deutsche Namen). */
+export const COUNTRY_NAMES: Record<string, string> = Object.fromEntries(countryOptions('de').map((o) => [o.code, o.name]));
 
-/** Land, das die USt-IdNr. nahelegt (Präfix wie HR, SI; EL = Griechenland). Ohne Präfix: null. */
+/** Land, das die Steuernummer nahelegt (Präfix wie HR, SE, EL, CHE; norwegische Org.nr.). Sonst null. */
 export function countryFromVatId(vatId: string | null | undefined): string | null {
-  const p = String(vatId ?? '').replace(/\s/g, '').toUpperCase().slice(0, 2);
-  const c = p === 'EL' ? 'GR' : p;
-  return /^[A-Z]{2}$/.test(c) && COUNTRY_NAMES[c] ? c : null;
+  return countryFromTaxId(vatId);
 }
 
 /** Steuerfall in Worten für die Prüfliste: „19 % USt“, „Reverse Charge, ohne USt“ … oder was dafür fehlt. */
 export function taxCaseText(country: string | null | undefined, vatId: string | null | undefined): string {
-  const t = taxCaseFor(country, vatId);
-  if (t.missing) return `${t.missing} fehlt`;
-  return t.taxCase === 'domestic' ? `${t.vatRate} % USt` : t.taxCase === 'reverse_charge' ? 'Reverse Charge, ohne USt' : 'nicht im Inland steuerbar, ohne USt';
+  return taxRuleText(taxRuleFor(country, vatId));
 }

@@ -2454,22 +2454,29 @@ Nur Frontend.
 > 5. Publish.
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
-## 98 — Rechnung prüfen: fehlendes Land des Kunden direkt im Fenster wählen (04.12.2026)
+## 98 — Länderregel: Land Pflicht, Steuernummer je Land, Rechnung/Storno/Mahnung in vier Sprachen (04.12.2026)
 
-Commit siehe `git log` („Rechnung prüfen: Land des Kunden …“). Nach Nr. 97.
-Die Rechnung an GHQI d.o.o. ließ sich nicht freigeben: „Land fehlt (Rechnungsdaten des Kunden)“, und im Fenster
-gab es keinen Weg, es nachzutragen. Jetzt erscheint dort „Land des Kunden wählen“ (Vorschlag aus der USt-IdNr.,
-je Land der Steuerfall). Gespeichert wird in `company_profiles.billing_country` des Rechnungs-Inhabers über die
-neue Admin-Aktion `invoice_set_country` der Function `buchhaltung`. Die Länderliste hat jetzt alle EU-Länder und
-die Nachbarn auf dem Balkan (Serbien, Bosnien und Herzegowina, Montenegro …), auch in den Rechnungsdaten des Kunden.
+Commits siehe `git log` („Rechnung prüfen: Land des Kunden …“ und „Länderregel …“). Nach Nr. 97.
+Eine Länderregel (`supabase/functions/_shared/laender.ts`) für alles, was vom Land des Kunden abhängt:
+- Land ist Pflicht für die Freigabe (kein Raten mehr über die PLZ; schwedische PLZ haben auch fünf Ziffern).
+  Im Prüfen-Fenster „Land und Steuer“: Vorschlag aus Steuernummer oder Kontosprache, alle Länder der Welt,
+  Steuernummer im Format des Landes (Momsreg.nr, Org.nr. MVA, UID …), neue Admin-Aktion `invoice_customer_tax`.
+- Steuerfall: Deutschland 19 %; EU mit gültiger USt-IdNr. Reverse Charge (§ 13b, Hinweis ZM); Norwegen und
+  Drittländer nicht steuerbar (§ 3a Abs. 2). BIC ist Pflicht bei Kunden im Ausland.
+- Rechnung, Storno und Mahnung als PDF und Mail auf Deutsch, Englisch, Schwedisch oder Norwegisch (vorgewählt aus
+  dem Konto des Kunden, im Prüfen-Fenster umstellbar). Die Sprache wird an der Rechnung gemerkt (neue Spalte).
+- Kundenformular „Rechnungsdaten“: alle Länder in der Sprache der Oberfläche, kein stilles „Deutschland“.
 
 > 1. Aktuellen Stand von `main` übernehmen.
-> 2. Keine Migration ausführen.
-> 3. Genau diese 2 Edge Functions deployen (Module `buchhaltung-service`, `billing-config`, `placement-service`
->    geändert): `buchhaltung`, `placement`.
+> 2. Genau diese Migration ausführen: `supabase/migrations/20261204150000_rechnung_sprache.sql`
+>    (Spalte `invoices.document_language` mit Prüfregel de/en/sv/nb; mehrfach ausführbar). Keine Daten ändern.
+> 3. Genau diese 11 Edge Functions deployen (Module `billing-config`, `laender` neu, `invoice-texte` neu,
+>    `invoice-pdf`, `placement-service`, `buchhaltung-service`, `billing-service`, `mahnwesen` geändert):
+>    `abrechnung`, `aufgaben-mail`, `buchhaltung`, `buchhaltung-taeglich`, `client-tasks`, `contract-followups`,
+>    `contract-sign`, `contract-status`, `employment-contract`, `employment-docusign-webhook`, `placement`.
 > 4. Keine Secrets anlegen oder ändern.
 > 5. Publish.
-> 6. Am Code nichts ändern. Am Ende melden: Functions deployt, Publish durch.
+> 6. Am Code nichts ändern. Am Ende melden: Migration im Journal (Nummer), Functions deployt, Publish durch.
 
 ---
 

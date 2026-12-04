@@ -2,6 +2,7 @@ import type { ClientInvoice, ClientInvoices } from '@/lib/billingApi';
 import i18n from '@/i18n';
 import { intlLocale } from '@/i18n/languages';
 import { isGerman } from '@/lib/localeFormat';
+import { taxRuleFor } from '@/lib/laender';
 
 // Texte in der Sprache der Oberfläche (clientInvoices), gelesen beim Aufruf (README Regel 7).
 const ti = (key: string, options?: Record<string, unknown>): string => i18n.t(`clientInvoices:${key}`, options);
@@ -77,14 +78,12 @@ export function kpiSubs(d: Pick<ClientInvoices, 'totals' | 'payments'>): { open:
   return { open, overdue, paid };
 }
 
-/** Steuer-Hinweis unter dem Land (K12), live beim Ändern. */
-const EU = ['AT', 'BE', 'BG', 'CY', 'CZ', 'DK', 'EE', 'GR', 'EL', 'ES', 'FI', 'FR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK'];
+/** Steuer-Hinweis unter dem Land (K12), live beim Ändern. Seit 04.12.2026 aus der Länderregel (src/lib/laender.ts). */
 export function taxHint(country: string | null | undefined, vatId: string | null | undefined): string {
-  const c = String(country ?? '').trim().toUpperCase();
-  const v = String(vatId ?? '').replace(/\s/g, '').toUpperCase();
-  if (!c || c === 'DE') return ti('taxHint.de');
-  if (EU.includes(c)) {
-    return /^[A-Z]{2}[0-9A-Z]{2,12}$/.test(v) && !v.startsWith('DE') ? ti('taxHint.euReverse') : ti('taxHint.euNeedsId');
-  }
-  return ti('taxHint.abroad');
+  if (!country) return '';
+  const r = taxRuleFor(country, vatId);
+  if (r.missing) return ti('taxHint.euNeedsId');
+  if (r.taxCase === 'reverse_charge') return ti('taxHint.euReverse');
+  if (r.taxCase === 'not_taxable') return ti('taxHint.abroad');
+  return ti('taxHint.de');
 }
