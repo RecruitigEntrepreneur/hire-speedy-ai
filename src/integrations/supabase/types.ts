@@ -9513,6 +9513,7 @@ export type Database = {
           budget_eur: number | null
           closed_at: string | null
           closed_by: string | null
+          computed_at: string | null
           created_at: string
           ends_on: string
           grace_days: number
@@ -9532,6 +9533,7 @@ export type Database = {
           budget_eur?: number | null
           closed_at?: string | null
           closed_by?: string | null
+          computed_at?: string | null
           created_at?: string
           ends_on: string
           grace_days?: number
@@ -9550,6 +9552,7 @@ export type Database = {
           budget_eur?: number | null
           closed_at?: string | null
           closed_by?: string | null
+          computed_at?: string | null
           created_at?: string
           ends_on?: string
           grace_days?: number
@@ -14621,6 +14624,7 @@ export type Database = {
           recruiter_id: string
           reminder_at: string | null
           reminder_sent: boolean | null
+          source: string
           status: string | null
           submission_id: string | null
           task_type: string | null
@@ -14640,6 +14644,7 @@ export type Database = {
           recruiter_id: string
           reminder_at?: string | null
           reminder_sent?: boolean | null
+          source?: string
           status?: string | null
           submission_id?: string | null
           task_type?: string | null
@@ -14658,6 +14663,7 @@ export type Database = {
           recruiter_id?: string
           reminder_at?: string | null
           reminder_sent?: boolean | null
+          source?: string
           status?: string | null
           submission_id?: string | null
           task_type?: string | null
@@ -16042,6 +16048,75 @@ export type Database = {
           id?: string
           name?: string
           recruiter_id?: string
+        }
+        Relationships: []
+      }
+      task_mail_log: {
+        Row: {
+          audience: string
+          mailed_at: string | null
+          seen_at: string
+          silent: boolean
+          task_key: string
+          title: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience: string
+          mailed_at?: string | null
+          seen_at?: string
+          silent?: boolean
+          task_key: string
+          title?: string | null
+          user_id: string
+        }
+        Update: {
+          audience?: string
+          mailed_at?: string | null
+          seen_at?: string
+          silent?: boolean
+          task_key?: string
+          title?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      task_mail_settings: {
+        Row: {
+          enabled: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          enabled?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      task_mail_users: {
+        Row: {
+          audience: string
+          started_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience: string
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          audience?: string
+          started_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -17496,6 +17571,25 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_billing_numbers_in_use: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      admin_billing_settings_save: {
+        Args: { p: Json }
+        Returns: {
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: NonNullable<Json>
+        }
+        SetofOptions: {
+          from: "*"
+          to: "billing_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       admin_contact_reports: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -17795,6 +17889,10 @@ export type Database = {
         Args: { p_declaration_id: string; p_kind: string; p_path: string }
         Returns: undefined
       }
+      billing_number_template_valid: {
+        Args: { p_template: string }
+        Returns: boolean
+      }
       booking_slug_free: { Args: { p_slug: string }; Returns: boolean }
       can_access_cv_object: { Args: { p_name: string }; Returns: boolean }
       can_access_job: {
@@ -17981,6 +18079,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      iban_valid: { Args: { p_iban: string }; Returns: boolean }
       intake_drafts_purge_expired: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -18069,6 +18168,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      liga_refresh: { Args: Record<PropertyKey, never>; Returns: number }
       liga_rules: { Args: { p_season_id: string }; Returns: Json }
       liga_seasons_list: {
         Args: Record<PropertyKey, never>

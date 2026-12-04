@@ -561,6 +561,27 @@
       "when": 1796316529964,
       "tag": "0079_testkonten_greeners_kanna_loeschen",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1796385461697,
+      "tag": "0080_liga_sofort",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1796385496811,
+      "tag": "0081_rechnungsdaten_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1796385583294,
+      "tag": "0082_aufgaben_mail",
+      "breakpoints": true
     }
   ]
 }
