@@ -2454,9 +2454,26 @@ Nur Frontend.
 > 5. Publish.
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
-## 98 — Länderregel: Land Pflicht, Steuernummer je Land, Rechnung/Storno/Mahnung in vier Sprachen, Export mit ZM (04.12.2026)
+## 98 — Notfall: „Wieder aktivieren“ öffnete eine abstürzende Aufnahme (04.12.2026)
 
-Commits siehe `git log` („Rechnung prüfen: Land des Kunden …“, „Länderregel …“ und „Export: Erlöskonto, Land, Zusammenfassende Meldung“). Nach Nr. 97.
+Commit siehe `git log` („Notfall: Aufnahme nach ‚Wieder aktivieren‘ stürzte ab“). Nach Nr. 97, vor allem anderen.
+Nach Nr. 97 legt „Wieder aktivieren“ den Entwurf an, aber bei Stellen ohne gespeicherte Aufnahme (z. B. über den
+Aufnahme-Link entstanden) fehlten im Entwurf die leeren Listen des Fragenkatalogs. Die Aufnahme las
+`katalog.conflicts.map` und zeigte „Da ist etwas schiefgelaufen“. Jetzt ist der Katalog immer vollständig, auch für
+Entwürfe, die schon so angelegt wurden. Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
+## 99 — Länderregel: Land Pflicht, Steuernummer je Land, Rechnung/Storno/Mahnung in vier Sprachen, Export mit ZM (04.12.2026)
+
+Commits siehe `git log` („Rechnung prüfen: Land des Kunden …“, „Länderregel …“ und „Export: Erlöskonto, Land, Zusammenfassende Meldung“). Nach Nr. 98.
 Eine Länderregel (`supabase/functions/_shared/laender.ts`) für alles, was vom Land des Kunden abhängt:
 - Land ist Pflicht für die Freigabe (kein Raten mehr über die PLZ; schwedische PLZ haben auch fünf Ziffern).
   Im Prüfen-Fenster „Land und Steuer“: Vorschlag aus Steuernummer oder Kontosprache, alle Länder der Welt,
@@ -2480,22 +2497,5 @@ Eine Länderregel (`supabase/functions/_shared/laender.ts`) für alles, was vom 
 > 4. Keine Secrets anlegen oder ändern.
 > 5. Publish.
 > 6. Am Code nichts ändern. Am Ende melden: Migration im Journal (Nummer), Functions deployt, Publish durch.
-
----
-
-## 98 — Notfall: „Wieder aktivieren“ öffnete eine abstürzende Aufnahme (04.12.2026)
-
-Commit siehe `git log` („Notfall: Aufnahme nach ‚Wieder aktivieren‘ stürzte ab“). Nach Nr. 97, vor allem anderen.
-Nach Nr. 97 legt „Wieder aktivieren“ den Entwurf an, aber bei Stellen ohne gespeicherte Aufnahme (z. B. über den
-Aufnahme-Link entstanden) fehlten im Entwurf die leeren Listen des Fragenkatalogs. Die Aufnahme las
-`katalog.conflicts.map` und zeigte „Da ist etwas schiefgelaufen“. Jetzt ist der Katalog immer vollständig, auch für
-Entwürfe, die schon so angelegt wurden. Nur Frontend.
-
-> 1. Aktuellen Stand von `main` übernehmen.
-> 2. Keine Migration ausführen.
-> 3. Keine Edge Function deployen.
-> 4. Keine Secrets anlegen oder ändern.
-> 5. Publish.
-> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
 ---
