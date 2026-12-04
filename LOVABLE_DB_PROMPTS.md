@@ -2548,3 +2548,18 @@ Jetzt verschwindet die Karte von selbst; wird ein Schritt wieder offen, erschein
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
 ---
+
+## 103 — „Ihr Start bei Matchunt“ blieb bei „4 von 4“ stehen (04.12.2026)
+
+Commit siehe `git log` („Dashboard: ‚Ihr Start‘ verschwindet auch ohne verbundenen Kalender“). Nach Nr. 102.
+Die Karte zählt ohne den Kalender (der hat seine eigene Karte darunter) und zeigte bei Luca „4 von 4“, verschwand
+aber erst, wenn auch der Kalender verbunden war. Jetzt entscheidet dieselbe Zählung wie in der Anzeige. Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---

@@ -12,7 +12,7 @@ import { useCalendarStatus } from '@/components/interview/calendar/useCalendarSt
 import { useClientWaiting } from '@/hooks/useClientWaiting';
 import { PASSWORD_SET_KEY } from '@/lib/recruiterLogin';
 import {
-  clientStartDone, clientStartSteps, currentFramework,
+  clientStartSteps, currentFramework,
   type ClientStepId, type StartFramework, type StartJob,
 } from '@/lib/clientStart';
 
@@ -60,7 +60,6 @@ export function ClientStartChecklist({ onTour }: { onTour: () => void }) {
     calendar: calendar.state, tourDone: clientTourSeen(user, browserStorage()),
     waiting: contract.info, passwordSet: !!user.user_metadata?.[PASSWORD_SET_KEY],
   });
-  const done = clientStartDone(steps);
 
   const act = (id: ClientStepId) => {
     if (id === 'tour') onTour();
@@ -71,16 +70,16 @@ export function ClientStartChecklist({ onTour }: { onTour: () => void }) {
     else if (id === 'calendar') navigate('/dashboard/settings#kalender');
   };
 
-  // Alles erledigt (4 von 4): die Karte verschwindet von selbst (04.12.2026, Luca). Wird ein Schritt
-  // wieder offen (z. B. Kalender abgelaufen), erscheint sie mit genau diesem Schritt wieder.
-  if (done === steps.length) return null;
-
   // Kompakt wie beim Headhunter (30.11.2026): Fortschritt in einer Zeile, darunter nur die
   // offenen Schritte, jeder mit Stand und anklickbar. Der Kalender steht nicht doppelt:
   // solange die eigene Kalender-Karte darunter sichtbar ist, fehlt er hier.
   const sichtbar = contract.waiting ? steps : steps.filter((s) => s.id !== 'calendar');
   const erledigt = sichtbar.filter((s) => s.state === 'done').length;
   const offen = sichtbar.filter((s) => s.state !== 'done');
+  // Alles erledigt, was die Karte zeigt (04.12.2026, Luca): sie verschwindet von selbst. Gezählt wird wie in
+  // der Anzeige, also ohne den Kalender, der seine eigene Karte darunter hat (sonst stand „4 von 4“ da und die
+  // Karte blieb). Wird ein Schritt wieder offen, erscheint sie mit genau diesem Schritt.
+  if (!offen.length) return null;
   const ziel = (s: (typeof steps)[number]) =>
     s.action ? () => act(s.id)
     // Ohne „Jetzt unterschreiben“ gibt es nichts zu unterschreiben: zur Vertragsseite, nicht ins Unterschriftsfenster.

@@ -9,14 +9,15 @@ import '@/index.css';
 
 // Separate Vite-Entwicklungsseite für „Ihr Start bei Matchunt“ im Kunden-Dashboard.
 // Ruft keinen Server auf; Daten und Anmeldung sind nachgestellt.
-//   /__preview/client-start.html?scenario=luca|neu|fertig|wieder
+//   /__preview/client-start.html?scenario=luca|neu|fertig|wieder|ohnekalender
+//   ohnekalender: alles erledigt, Kalender nicht verbunden (Lucas Stand 04.12.2026: Karte zeigte „4 von 4“ und blieb)
 //   wieder: erste Stelle besetzt, die nächste noch Entwurf (04.12.2026)
 if (!import.meta.env.DEV) throw new Error('This preview is only available in development.');
 
 const scenario = new URLSearchParams(location.search).get('scenario') ?? 'luca';
 const user = {
   id: 'kunde-1', email: 'luca.bartosch@kanna-medics.de', app_metadata: {}, aud: 'authenticated', created_at: '2026-07-02T12:27:28Z',
-  user_metadata: { full_name: 'Luca Bartosch', ...(scenario === 'fertig' ? { client_app_tour_seen_at: '2026-09-26T08:00:00Z' } : {}) },
+  user_metadata: { full_name: 'Luca Bartosch', ...(scenario === 'fertig' || scenario === 'ohnekalender' ? { client_app_tour_seen_at: '2026-09-26T08:00:00Z' } : {}) },
 } as User;
 const session = { access_token: 'preview', refresh_token: 'preview', expires_in: 3600, token_type: 'bearer', user } as Session;
 
@@ -38,6 +39,7 @@ const DATEN: Record<string, Record<string, unknown[]>> = {
     company_profiles: [{ company_name: 'Kanna Medics', legal_name: 'Kanna Medics GmbH', street: 'Gabelsbergerstr. 48b', postal_code: '80333', city: 'München' }],
   },
 };
+DATEN.ohnekalender = DATEN.fertig;
 const rows = (table: string) => (table === 'user_roles' ? [{ role: 'client' }] : DATEN[scenario]?.[table] ?? []);
 
 // Jede Kette (select/eq/order/…) endet entweder in maybeSingle() oder wird direkt abgewartet.
