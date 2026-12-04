@@ -9,7 +9,8 @@ import '@/index.css';
 
 // Separate Vite-Entwicklungsseite für „Ihr Start bei Matchunt“ im Kunden-Dashboard.
 // Ruft keinen Server auf; Daten und Anmeldung sind nachgestellt.
-//   /__preview/client-start.html?scenario=luca|neu|fertig
+//   /__preview/client-start.html?scenario=luca|neu|fertig|wieder
+//   wieder: erste Stelle besetzt, die nächste noch Entwurf (04.12.2026)
 if (!import.meta.env.DEV) throw new Error('This preview is only available in development.');
 
 const scenario = new URLSearchParams(location.search).get('scenario') ?? 'luca';
@@ -26,6 +27,11 @@ const DATEN: Record<string, Record<string, unknown[]>> = {
     company_profiles: [{ company_name: 'Kanna Medics', legal_name: 'Kanna Medics GmbH' }],
   },
   neu: { client_framework_agreements: [], jobs: [], company_profiles: [] },
+  wieder: {
+    client_framework_agreements: [{ agreement_number: 'RV-2026-001002', status: 'active', countersigned_at: '2026-09-25T12:17:23Z' }],
+    jobs: [{ title: 'PTA (m/w/d) Medizinalcannabis', status: 'filled' }, { title: 'PTA (m/w/d) Medizinalcannabis', status: 'draft' }],
+    company_profiles: [{ company_name: 'Kanna Medics', legal_name: 'Kanna Medics GmbH' }],
+  },
   fertig: {
     client_framework_agreements: [{ agreement_number: 'RV-2026-001002', status: 'active', countersigned_at: '2026-09-25T12:17:23Z' }],
     jobs: [{ title: 'Arzt / Ärztin für Cannabinoidmedizin', status: 'published' }],

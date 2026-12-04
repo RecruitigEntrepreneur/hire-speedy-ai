@@ -58,6 +58,8 @@ const sv: Messages<typeof de> = {
     position: 'Första tjänsten',
     positionLive: '{{title}} är frisläppt för våra rekryterare',
     positionReview: '{{title}} granskas av Matchunt',
+    positionFilled: '{{title}} är tillsatt',
+    positionEarlier: '{{title}} har redan publicerats via Matchunt',
     positionOpen: 'Beskriv din första tjänst, så tar vi hand om sökandet.',
     positionAction: 'Lägg till tjänst',
     company: 'Företagsuppgifter för fakturor',

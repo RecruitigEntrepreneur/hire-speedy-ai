@@ -40,6 +40,18 @@ describe('Ihr Start bei Matchunt', () => {
     expect(steps[1].detail).toBe('B ist für unsere Recruiter freigegeben');
   });
 
+  it('erste Stelle besetzt, die nächste noch Entwurf: erledigt statt „Beschreiben Sie Ihre erste Stelle“ (Luca, 04.12.2026)', () => {
+    const steps = clientStartSteps({ ...lucaHeute, jobs: [{ title: 'PTA (m/w/d)', status: 'filled' }, { title: 'PTA (m/w/d)', status: 'draft' }] });
+    expect(steps[1]).toMatchObject({ state: 'done', detail: 'PTA (m/w/d) ist besetzt' });
+    expect(steps[1].action).toBeUndefined();
+    const mitPruefung = clientStartSteps({ ...lucaHeute, jobs: [{ title: 'A', status: 'filled' }, { title: 'B', status: 'pending_approval' }] });
+    expect(mitPruefung[1].state).toBe('done');
+    const geschlossen = clientStartSteps({ ...lucaHeute, jobs: [{ title: 'Lager', status: 'closed' }] });
+    expect(geschlossen[1]).toMatchObject({ state: 'done', detail: 'Lager lief bereits über Matchunt' });
+    const nurEntwurf = clientStartSteps({ ...lucaHeute, jobs: [{ title: 'A', status: 'draft' }] });
+    expect(nurEntwurf[1]).toMatchObject({ state: 'open', action: 'Stelle aufnehmen' });
+  });
+
   it('Vertragsstände: Gegenzeichnung offen, Unterschrift offen, in Vorbereitung', () => {
     const mit = (status: string) => clientStartSteps({ ...lucaHeute, framework: { agreement_number: 'RV-1', status, countersigned_at: null } })[0];
     expect(mit('customer_signed').state).toBe('waiting');

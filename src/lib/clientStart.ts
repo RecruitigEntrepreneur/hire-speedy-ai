@@ -93,10 +93,16 @@ export function clientStartSteps(input: {
 
   const live = jobs.find(j => j.status === 'published');
   const inReview = jobs.find(j => j.status === 'pending_approval');
+  // Schon einmal ausgeschrieben (04.12.2026, Luca): Wer eine Stelle besetzt, geschlossen oder pausiert hat,
+  // bekommt nicht wieder „Beschreiben Sie Ihre erste Stelle“, auch wenn die nächste noch Entwurf ist.
+  const besetzt = jobs.find(j => j.status === 'filled');
+  const frueher = besetzt ?? jobs.find(j => j.status === 'closed' || j.status === 'paused');
   const position: ClientStep = waiting && !waiting.closed
     ? { id: 'position', label: t('position'), state: 'waiting', detail: t('positionWaiting', { title: waiting.title?.trim() || t('yourPosition') }) }
     : live
     ? { id: 'position', label: t('position'), state: 'done', detail: t('positionLive', { title: titel(live) }) }
+    : frueher
+    ? { id: 'position', label: t('position'), state: 'done', detail: besetzt ? t('positionFilled', { title: titel(besetzt) }) : t('positionEarlier', { title: titel(frueher) }) }
     : inReview
     ? { id: 'position', label: t('position'), state: 'waiting', detail: t('positionReview', { title: titel(inReview) }) }
     : { id: 'position', label: t('position'), state: 'open', detail: t('positionOpen'), action: t('positionAction') };

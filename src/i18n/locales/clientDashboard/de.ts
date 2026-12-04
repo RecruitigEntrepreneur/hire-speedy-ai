@@ -57,6 +57,8 @@ const de = {
     position: 'Erste Stelle',
     positionLive: '{{title}} ist für unsere Recruiter freigegeben',
     positionReview: '{{title}} wird von Matchunt geprüft',
+    positionFilled: '{{title}} ist besetzt',
+    positionEarlier: '{{title}} lief bereits über Matchunt',
     positionOpen: 'Beschreiben Sie Ihre erste Stelle, wir kümmern uns um die Suche.',
     positionAction: 'Stelle aufnehmen',
     company: 'Firmendaten für Rechnungen',

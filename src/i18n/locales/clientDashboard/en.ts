@@ -58,6 +58,8 @@ const en: Messages<typeof de> = {
     position: 'First position',
     positionLive: '{{title}} is released to our recruiters',
     positionReview: '{{title}} is being reviewed by Matchunt',
+    positionFilled: '{{title}} has been filled',
+    positionEarlier: '{{title}} already ran on Matchunt',
     positionOpen: 'Describe your first position and we take care of the search.',
     positionAction: 'Add position',
     company: 'Company details for invoices',

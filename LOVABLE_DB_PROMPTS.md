@@ -2499,3 +2499,19 @@ Eine Länderregel (`supabase/functions/_shared/laender.ts`) für alles, was vom 
 > 6. Am Code nichts ändern. Am Ende melden: Migration im Journal (Nummer), Functions deployt, Publish durch.
 
 ---
+
+## 100 — Kunden-Dashboard: „Erste Stelle“ blieb offen, obwohl schon besetzt (04.12.2026)
+
+Commit siehe `git log` („Dashboard: erste Stelle zählt auch, wenn sie besetzt oder geschlossen ist“). Nach Nr. 99.
+„Ihr Start bei Matchunt“ zeigte bei Luca wieder „Beschreiben Sie Ihre erste Stelle“, obwohl seine erste Stelle besetzt
+ist und die nächste gerade als Entwurf entsteht. Der Schritt galt nur als erledigt, solange eine Stelle veröffentlicht
+war. Jetzt zählen auch besetzte, geschlossene und pausierte Stellen. Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---

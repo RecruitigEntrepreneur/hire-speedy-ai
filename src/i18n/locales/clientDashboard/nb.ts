@@ -58,6 +58,8 @@ const nb: Messages<typeof de> = {
     position: 'Første stilling',
     positionLive: '{{title}} er frigitt for rekruttererne våre',
     positionReview: '{{title}} kontrolleres av Matchunt',
+    positionFilled: '{{title}} er besatt',
+    positionEarlier: '{{title}} er allerede publisert via Matchunt',
     positionOpen: 'Beskriv din første stilling, så tar vi oss av søket.',
     positionAction: 'Legg til stilling',
     company: 'Firmaopplysninger for fakturaer',
