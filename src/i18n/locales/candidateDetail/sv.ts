@@ -263,6 +263,9 @@ const sv: Messages<typeof de> = {
     unknownRole: 'Okänd tjänst',
     openOffer: 'Öppna erbjudandet',
     awaitingOptIn: 'Väntar på samtycke',
+    startsOn: 'Börjar {{date}}',
+    startedOn: 'Började {{date}}',
+    placedNoDate: 'Anställningsavtal undertecknat',
   },
   stage: {
     new: 'Ny',

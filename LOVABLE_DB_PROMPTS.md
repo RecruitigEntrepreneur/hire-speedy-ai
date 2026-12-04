@@ -2324,13 +2324,18 @@ Dazu Commit „App startet überall hell, dunkel nur nach eigener Wahl“: Auch 
 
 ---
 
-## 92 — Kunde: Original-Lebenslauf öffnen; „Kandidatenprofil (PDF)“ statt „Lebenslauf (PDF)“ (04.12.2026)
+## 92 — Kunde: Original-Lebenslauf öffnen; Headhunter: Besetzung in „Dein Geld“ und auf den Prozess-Karten (04.12.2026)
 
-Commit siehe `git log` („Kunde: Original-Lebenslauf über client-candidate-cv …“). Nach Nr. 91.
+Zwei Commits siehe `git log` („Kunde: Original-Lebenslauf über client-candidate-cv …“ und
+„Headhunter: Besetzung sofort in Dein Geld …“). Nach Nr. 91.
 Luca (Kunde) konnte beim freigegebenen Kandidaten den Original-Lebenslauf nicht öffnen: Der Knopf neben Mail und
 Telefon war immer grau, weil er `candidates.cv_url` las (bei neuen Uploads leer, Datei liegt in
 `candidate_documents`). Jetzt holt er den Link über die schon deployte Edge Function `client-candidate-cv`.
-Der untere Knopf erzeugt das Matchunt-Profil und heißt jetzt „Kandidatenprofil (PDF)“. Nur Frontend.
+Der untere Knopf erzeugt das Matchunt-Profil und heißt jetzt „Kandidatenprofil (PDF)“.
+Headhunter: Nach der Besetzung zeigt „Dein Geld“ auf der Startseite sofort „Wartet auf Antritt“ und „Wartet auf
+Ende der Garantie“ (Zahlen aus der schon deployten Function `abrechnung`); die Besetzung zählt nicht mehr mit 10 %
+in „Erwartbar aus der Pipeline“. Die Prozess-Karten (Kandidatenprofil, Stelle) kennen die Stufe „placed“: grün,
+„Eingestellt“, Antrittstag. Nur Frontend.
 
 > 1. Aktuellen Stand von `main` übernehmen.
 > 2. Keine Migration ausführen.

@@ -43,17 +43,23 @@ const STAGE_CONFIG: Record<string, { key: string; className: string; dotColor: s
   hired:                { key: 'hired',               className: 'bg-green-500/10 text-green-700 border-green-500/30',  dotColor: 'bg-green-600' },
 };
 
+// Besetzt (04.12.2026): Die letzte Stufe heißt „placed“, die Karten kannten nur „hired“ (zeigten „Eingereicht“).
+const normStage = (stage: string | null) => (stage === 'placed' ? 'hired' : stage);
+
 function getStageInfo(stage: string | null) {
-  return STAGE_CONFIG[stage || 'submitted'] || STAGE_CONFIG.submitted;
+  const s = normStage(stage);
+  return STAGE_CONFIG[s || 'submitted'] || STAGE_CONFIG.submitted;
 }
 
 function getStageIndex(stage: string | null): number {
-  const idx = STAGE_ORDER.indexOf((stage || 'submitted') as any);
+  const idx = STAGE_ORDER.indexOf((normStage(stage) || 'submitted') as any);
   return idx >= 0 ? idx : 1;
 }
 
-function MiniStagePipeline({ currentStage }: { currentStage: string | null }) {
+function MiniStagePipeline({ currentStage: raw }: { currentStage: string | null }) {
+  const currentStage = normStage(raw);
   const currentIndex = getStageIndex(currentStage);
+  const fertig = currentStage === 'hired';
   const keyStages = ['submitted', 'screening', 'interview', 'offer', 'hired'];
   const { t } = useTranslation('recruiterJobs');
 
@@ -75,7 +81,8 @@ function MiniStagePipeline({ currentStage }: { currentStage: string | null }) {
                   'h-1.5 rounded-full transition-all',
                   isActive ? 'w-5' : 'w-2.5',
                   // Apple-Stil (24.11.2026): Fortschritt blau, nur „Eingestellt“ grün
-                  isActive ? (stage === 'hired' ? 'bg-green-600' : 'bg-klick') :
+                  fertig ? 'bg-green-600' :
+                  isActive ? 'bg-klick' :
                   isPassed ? 'bg-klick' :
                   'bg-muted-foreground/20'
                 )}

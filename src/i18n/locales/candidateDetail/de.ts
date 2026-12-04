@@ -261,6 +261,9 @@ const de = {
     unknownRole: 'Unbekannte Stelle',
     openOffer: 'Angebot öffnen',
     awaitingOptIn: 'Wartet auf Opt-In',
+    startsOn: 'Antritt am {{date}}',
+    startedOn: 'Angefangen am {{date}}',
+    placedNoDate: 'Arbeitsvertrag unterschrieben',
   },
   stage: {
     new: 'Neu',

@@ -263,6 +263,9 @@ const nb: Messages<typeof de> = {
     unknownRole: 'Ukjent stilling',
     openOffer: 'Åpne tilbudet',
     awaitingOptIn: 'Venter på samtykke',
+    startsOn: 'Begynner {{date}}',
+    startedOn: 'Begynte {{date}}',
+    placedNoDate: 'Arbeidskontrakt signert',
   },
   stage: {
     new: 'Ny',

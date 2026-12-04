@@ -15,6 +15,7 @@ import {
   FileText,
   Shield,
   Unlock,
+  CheckCircle2,
 } from 'lucide-react';
 import { formatSimpleAnonymousCompany } from '@/lib/anonymousCompanyFormat';
 import { format, formatDistanceToNow, isToday, isTomorrow, isPast } from 'date-fns';
@@ -30,6 +31,7 @@ import { SubmissionDetailDialog } from '@/components/influence/SubmissionDetailD
 import { OfferAnswerDialog } from '@/components/offers/OfferAnswerDialog';
 import { RecommendationDialog } from '@/components/offers/RecommendationDialog';
 import { KundenFrageWindow } from '@/components/recruiter/tasks/KundenFrageWindow';
+import { fetchRecruiterPlacements } from '@/lib/placementViews';
 
 // Angebot läuft: bei der Kandidatin, Zusage gemeldet oder Gegenwunsch beim Kunden (G + H, 26.10.2026)
 const RUNNING_OFFER = ['with_recruiter', 'considering', 'accept_reported', 'countered'];
@@ -71,12 +73,17 @@ const STAGE_CONFIG: Record<string, { label: string; shortLabel: string; classNam
   hired:                { label: 'Eingestellt',        shortLabel: 'Eingest.',  className: 'bg-green-500/10 text-green-700 border-green-500/30',  dotColor: 'bg-green-600' },
 };
 
+// Besetzt (04.12.2026, Luca): Seit 2026-07 heißt die letzte Stufe „placed“; die Karte kannte nur „hired“
+// und zeigte „Neu“ mit grauen Balken. Beide gelten als eingestellt.
+const normStage = (stage: string | null) => (stage === 'placed' ? 'hired' : stage);
+const isPlacedStage = (stage: string | null) => normStage(stage) === 'hired';
+
 function getStageInfo(stage: string | null) {
   return STAGE_CONFIG[stage || 'new'] || STAGE_CONFIG.new;
 }
 
 /** Schlüssel für die Beschriftung: candidateDetail:stage.<stufe> und stageShort.<stufe>. */
-const stageKey = (stage: string | null) => (STAGE_CONFIG[stage || 'new'] ? stage || 'new' : 'new');
+const stageKey = (raw: string | null) => { const stage = normStage(raw); return STAGE_CONFIG[stage || 'new'] ? stage || 'new' : 'new'; };
 
 function getStageIndex(stage: string | null): number {
   const idx = STAGE_ORDER.indexOf((stage || 'new') as any);
@@ -100,9 +107,12 @@ function formatInterviewCountdown(scheduledAt: string): { text: string; urgent: 
   };
 }
 
-function MiniStagePipeline({ currentStage }: { currentStage: string | null }) {
+function MiniStagePipeline({ currentStage: raw }: { currentStage: string | null }) {
   const { t } = useTranslation('candidateDetail');
+  const currentStage = normStage(raw);
   const currentIndex = getStageIndex(currentStage);
+  // Eingestellt: der ganze Weg grün
+  const fertig = currentStage === 'hired';
   const keyStages = ['submitted', 'screening', 'interview', 'offer', 'hired'];
 
   return (
@@ -123,7 +133,8 @@ function MiniStagePipeline({ currentStage }: { currentStage: string | null }) {
                   'h-1.5 rounded-full transition-all',
                   isActive ? 'w-5' : 'w-2.5',
                   // Fortschritt blau, nur „Eingestellt“ grün (Apple-Stil, 24.11.2026)
-                  isActive ? (stage === 'hired' ? 'bg-green-600' : 'bg-klick') :
+                  fertig ? 'bg-green-600' :
+                  isActive ? 'bg-klick' :
                   isPassed ? 'bg-klick' :
                   'bg-muted-foreground/20'
                 )}
@@ -240,8 +251,14 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
         interviewMap.get(iv.submission_id)!.push(iv);
       });
 
+      // Besetzt: Antrittstag aus der eigenen Besetzung (recruiter_placements_view)
+      const placedIds = submissions.filter(s => isPlacedStage(s.stage)).map(s => s.id);
+      const placements = placedIds.length ? await fetchRecruiterPlacements(placedIds) : [];
+      const startMap = new Map(placements.map(p => [p.submission_id, p.first_working_day ?? p.start_date ?? null]));
+
       return submissions.map(sub => ({
         ...sub,
+        startDate: startMap.get(sub.id) ?? null,
         job: jobMap.get(sub.job_id) || null,
         nextInterview: interviewMap.get(sub.id)?.[0] || null,
         interviewCount: interviewMap.get(sub.id)?.length || 0,
@@ -371,6 +388,11 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
               : null;
 
             const isAwaitingOptIn = process.stage === 'interview_requested';
+            const placed = isPlacedStage(process.stage);
+            const start = placed && process.startDate ? new Date(`${String(process.startDate).slice(0, 10)}T12:00:00`) : null;
+            const startText = start
+              ? t(isPast(start) && !isToday(start) ? 'process.startedOn' : 'process.startsOn', { date: start.toLocaleDateString(intlLocale(lang.language), { day: 'numeric', month: 'short', year: 'numeric' }) })
+              : t('process.placedNoDate');
             const timeSinceSubmission = process.submitted_at
               ? formatDistanceToNow(new Date(process.submitted_at), { locale: dateFnsLocale(lang.language), addSuffix: true })
               : null;
@@ -381,7 +403,8 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
                 onClick={() => openSubmissionDialog(process.id)}
                 className={cn(
                   'shrink-0 snap-start h-[110px] w-[200px] rounded-xl border bg-background p-2.5 shadow-sm transition-all hover:shadow-md group cursor-pointer',
-                  interviewInfo?.urgent ? 'border-foreground/30' : 'hover:border-muted-foreground/30'
+                  placed ? 'border-green-600/30 bg-green-500/[0.04] dark:bg-green-500/[0.06]'
+                    : interviewInfo?.urgent ? 'border-foreground/30' : 'hover:border-muted-foreground/30'
                 )}
               >
                 {/* Row 1: Company + icons */}
@@ -423,7 +446,7 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
                   <MiniStagePipeline currentStage={process.stage} />
                   <Badge
                     variant="outline"
-                    className={cn('shrink-0 rounded-full border-transparent px-2 py-0 text-[9px] font-normal leading-4', process.stage === 'hired' || process.stage === 'placed' ? 'bg-green-500/10 text-green-700 dark:text-green-500' : 'bg-secondary text-muted-foreground')}
+                    className={cn('shrink-0 rounded-full border-transparent px-2 py-0 text-[9px] leading-4', placed ? 'bg-green-500/15 font-medium text-green-700 dark:text-green-500' : 'bg-secondary font-normal text-muted-foreground')}
                   >
                     {t(`stageShort.${stageKey(process.stage)}`)}
                   </Badge>
@@ -431,7 +454,14 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
 
                 {/* Row 4: Contextual info; läuft ein Angebot, der Weg zurück ins Angebots-Fenster */}
                 <div className="mt-1.5 text-[10px] text-muted-foreground truncate">
-                  {process.runningOffer && (
+                  {placed && (
+                    <span className="inline-flex items-center gap-1 font-medium text-green-700 dark:text-green-500">
+                      <CheckCircle2 className="h-2.5 w-2.5" />
+                      {startText}
+                    </span>
+                  )}
+
+                  {!placed && process.runningOffer && (
                     <span className="inline-flex items-center gap-1.5">
                       <button
                         type="button"
@@ -445,7 +475,7 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
                     </span>
                   )}
 
-                  {!process.runningOffer && interviewInfo && (
+                  {!placed && !process.runningOffer && interviewInfo && (
                     <span className={cn(
                       'inline-flex items-center gap-1 font-medium',
                       'text-foreground'
@@ -455,14 +485,14 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
                     </span>
                   )}
 
-                  {!process.runningOffer && isAwaitingOptIn && !interviewInfo && (
+                  {!placed && !process.runningOffer && isAwaitingOptIn && !interviewInfo && (
                     <span className="inline-flex items-center gap-1 font-medium text-foreground">
                       <Clock className="h-2.5 w-2.5" />
                       {t('process.awaitingOptIn')}
                     </span>
                   )}
 
-                  {!process.runningOffer && !interviewInfo && !isAwaitingOptIn && timeSinceSubmission && (
+                  {!placed && !process.runningOffer && !interviewInfo && !isAwaitingOptIn && timeSinceSubmission && (
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-2.5 w-2.5" />
                       {timeSinceSubmission}

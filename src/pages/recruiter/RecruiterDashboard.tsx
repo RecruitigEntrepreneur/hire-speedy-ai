@@ -296,7 +296,8 @@ export default function RecruiterDashboard() {
         .from('submissions')
         .select('id, status, job_id')
         .eq('recruiter_id', user.id)
-        .not('status', 'in', '("rejected","withdrawn","hired","client_rejected")');
+        // Besetzt (status „placed“) zählt nicht mehr als Pipeline, sondern oben als Geld aus der Besetzung (04.12.2026)
+        .not('status', 'in', '("rejected","withdrawn","hired","placed","client_rejected")');
 
       if (!submissions) return;
 

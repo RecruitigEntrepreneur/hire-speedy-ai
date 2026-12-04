@@ -263,6 +263,9 @@ const en: Messages<typeof de> = {
     unknownRole: 'Unknown role',
     openOffer: 'Open offer',
     awaitingOptIn: 'Waiting for opt-in',
+    startsOn: 'Starts on {{date}}',
+    startedOn: 'Started on {{date}}',
+    placedNoDate: 'Employment contract signed',
   },
   stage: {
     new: 'New',
