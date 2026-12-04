@@ -43,7 +43,13 @@ const JOBS: Record<string, unknown>[] = [
   {
     ...base, id: 'job-lager', title: 'Lagerleitung Pharmagroßhandel (m/w/d)', status: 'closed', location: 'Augsburg', remote_type: 'onsite',
     experience_level: 'senior', salary_min: 55000, salary_max: 62000, industry: 'Pharma / Apotheke',
-    created_at: '2026-09-01T09:00:00Z', approved_at: '2026-09-03T09:00:00Z', closed_at: '2026-10-15T10:00:00Z', updated_at: '2026-10-15T10:00:00Z', intake_payload: {},
+    created_at: '2026-09-01T09:00:00Z', approved_at: '2026-09-03T09:00:00Z', closed_at: '2026-10-15T10:00:00Z', updated_at: '2026-10-15T10:00:00Z',
+    // Über den Aufnahme-Link entstanden: kein gespeicherter Zustand, die Antworten stehen nur in den Spalten
+    intake_payload: { source: 'guest_intake' },
+    vacancy_reason: 'Nachbesetzung', hiring_urgency: 'urgent', negative_impact_if_unfilled: 'Lieferungen an Apotheken verzögern sich',
+    onsite_days_required: 5, remote_days_flexible: false, works_council: false, salary_months: 13, team_size: 6,
+    daily_routine: 'Wareneingang, Kommissionierung und BtM-Dokumentation steuern', interview_process: 'Ein Gespräch mit der Geschäftsführung, danach Probetag',
+    must_have_criteria: ['Erfahrung in der Lagerleitung', 'GDP-Kenntnisse'], benefits: ['Jobrad', 'Betriebliche Altersvorsorge'],
   },
   {
     // So legte „Wieder aktivieren“ bis zum Fix einen Entwurf aus einer Stelle ohne gespeicherte Aufnahme an

@@ -2515,3 +2515,21 @@ war. Jetzt zählen auch besetzte, geschlossene und pausierte Stellen. Nur Fronte
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
 ---
+
+## 101 — „Wieder aktivieren“: Antworten der alten Stelle kommen mit, auch bei Link-Aufnahmen (04.12.2026)
+
+Commit siehe `git log` („Wieder aktivieren: Antworten aus der veröffentlichten Stelle übernehmen“). Nach Nr. 100.
+Luca musste in der wieder aktivierten Stelle vieles neu ausfüllen. Stellen, die über den Aufnahme-Link entstanden sind,
+haben keinen gespeicherten Aufnahme-Zustand in der Stelle (der liegt in `intake_drafts`, für Kunden nicht lesbar).
+Jetzt werden die Antworten des Fragenkatalogs aus den Spalten der veröffentlichten Stelle zurückgelesen (Warum vakant,
+Bis wann, Homeoffice-Tage, Betriebsrat, Monatsgehälter, Team, Alltag, Ablauf der Gespräche, Muss-Kriterien …) und
+als „wie bei Ihrer letzten Stelle“ vorausgewählt. Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---

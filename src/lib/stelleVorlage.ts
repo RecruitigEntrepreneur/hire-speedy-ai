@@ -3,10 +3,12 @@
 // ist vorausgewählt und trägt die Herkunft „vorlage“ (leicht blau markiert, „wie bei Ihrer letzten Stelle“).
 // Ändert er etwas, wird daraus wie immer eine eigene Antwort (from: 'answer') und die Markierung verschwindet.
 //
-// Die Aufnahme liest ihren Zustand aus jobs.intake_payload.draft_state (useClientIntake). Ältere Stellen ohne
-// diesen Zustand bekommen die Eckdaten aus den Spalten der Stelle.
+// Die Aufnahme liest ihren Zustand aus jobs.intake_payload.draft_state (useClientIntake). Stellen ohne diesen
+// Zustand (über den Aufnahme-Link entstanden: der liegt in intake_drafts, für den Kunden nicht lesbar) bekommen
+// Eckdaten UND die Antworten des Fragenkatalogs aus den Spalten der veröffentlichten Stelle (katalogAusSpalten,
+// Umkehrung von catalogToJobRow). Steht beides da, gilt der gespeicherte Zustand; die Spalten füllen Lücken.
 import { EMPTY_BUILT } from '@/lib/intakeMapping';
-import { EMPTY_CATALOG_STATE } from '@/lib/briefCatalog';
+import { ALL_SLOTS, EMPTY_CATALOG_STATE, chipWert, type BriefSlot } from '@/lib/briefCatalog';
 
 export interface StellenVorlage {
   jobId: string;
@@ -35,6 +37,52 @@ export function alsVorlage(known: Known | null | undefined): Known {
   return out;
 }
 
+const leer = (v: unknown) => v === null || v === undefined || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && v.length === 0);
+/** Spalte hiring_urgency → Chip „Bis wann besetzt“. „standard“ war 3–6 Monate ODER flexibel: dann lieber fragen. */
+const DRINGLICHKEIT: Record<string, string> = { hot: 'So schnell wie möglich', urgent: 'In 1–3 Monaten' };
+
+/** Wert einer Spalte in der Form, die die Frage selbst ablegt; undefined, wenn er zu keiner Antwort passt. */
+function alsAntwort(slot: BriefSlot, roh: unknown, type: 'full-time' | 'freelance'): unknown {
+  const chips = (type === 'freelance' && slot.chipsFreelance) || slot.chips;
+  if (slot.form === 'chips' && chips?.length) {
+    // Nur einen Chip vorauswählen, den es gibt: nichts erfinden
+    const treffer = chips.map((c) => chipWert(slot, c)).find((w) => w === roh || String(w) === String(roh).trim());
+    return treffer;
+  }
+  if (slot.store === 'array') {
+    const a = (Array.isArray(roh) ? roh : [roh]).map((x) => String(x ?? '').trim()).filter(Boolean);
+    return a.length ? a : undefined;
+  }
+  if (slot.store === 'number') { const n = Number(roh); return Number.isFinite(n) ? n : undefined; }
+  if (slot.store === 'bool') return typeof roh === 'boolean' ? roh : undefined;
+  if (slot.store === 'json') return typeof roh === 'object' ? roh : undefined;
+  const t = String(roh).trim();
+  return t || undefined;
+}
+
+/** Antworten des Fragenkatalogs aus den Spalten der veröffentlichten Stelle. */
+export function katalogAusSpalten(row: Row, type: 'full-time' | 'freelance'): Known {
+  const out: Known = {};
+  for (const slot of ALL_SLOTS as (BriefSlot & { only?: string })[]) {
+    if (!slot.column || (slot.only && slot.only !== type)) continue;
+    let roh: unknown = row?.[slot.column];
+    if (slot.key === 'remote_days') {
+      // Die Spalte zählt Tage vor Ort, die Frage Homeoffice-Tage; „frei wählbar“ steht in einer eigenen Spalte
+      if (row?.remote_days_flexible === true) { out[slot.key] = { value: 'frei wählbar', from: 'answer' }; continue; }
+      const n = roh === null || roh === undefined ? NaN : Number(roh);
+      roh = Number.isFinite(n) ? Math.max(0, 5 - Math.min(5, n)) : undefined;
+    }
+    if (slot.key === 'hiring_deadline') roh = DRINGLICHKEIT[String(roh ?? '')];
+    if (leer(roh)) continue;
+    const wert = alsAntwort(slot, roh, type);
+    if (!leer(wert)) out[slot.key] = { value: wert, from: 'answer' };
+  }
+  // Arbeitsmodell und Erfahrung standen in der veröffentlichten Stelle fest: als gewählt zeigen
+  if (row?.remote_type) out.remote_type__gewaehlt = { value: true, from: 'answer' };
+  if (row?.experience_level) out.experience_level__gewaehlt = { value: true, from: 'answer' };
+  return out;
+}
+
 /** Entwurfs-Zustand für die Aufnahme und der Hinweis „woher“. */
 export function vorlageAusStelle(row: Row): { draftState: Row; vorlage: StellenVorlage } {
   const ds = row?.intake_payload?.draft_state as Row | undefined;
@@ -49,6 +97,7 @@ export function vorlageAusStelle(row: Row): { draftState: Row; vorlage: StellenV
       must_haves: row?.must_haves ?? [], nice_to_haves: row?.nice_to_haves ?? [], industry: row?.industry ?? '',
       description: row?.description ?? '', requirements: row?.requirements ?? '', vacancyReason: row?.vacancy_reason ?? null,
       reportsTo: row?.reports_to ?? null, hiringUrgency: row?.hiring_urgency ?? null,
+      benefits: Array.isArray(row?.benefits) ? row.benefits : [],
     };
   const vorlage: StellenVorlage = {
     jobId: String(row?.id ?? ''),
@@ -63,12 +112,13 @@ export function vorlageAusStelle(row: Row): { draftState: Row; vorlage: StellenV
   // Vollständiger Katalog (Notfall 04.12.2026, Luca): Stellen ohne gespeicherte Aufnahme (z. B. über den Link
   // entstanden) brachten nur { known } mit, die Aufnahme las katalog.conflicts.map und stürzte ab.
   const catalog: Row = { ...EMPTY_CATALOG_STATE, ...(dyn.catalog ?? {}), conflicts: [] };
-  catalog.known = alsVorlage(catalog.known);
+  // Gespeicherter Zustand vor den Spalten; die Spalten füllen, was dort fehlt (Link-Aufnahme: alles)
+  catalog.known = alsVorlage({ ...katalogAusSpalten(row, type), ...(catalog.known ?? {}) });
   const draftState: Row = {
     ...(ds ?? {}),
     type,
     built,
-    answers: ds?.answers ?? {},
+    answers: ds?.answers ?? row?.intake_payload?.briefing_answers ?? {},
     dyn: {
       ...dyn,
       catalog,
