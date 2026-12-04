@@ -30,6 +30,7 @@ import { useMyOrganization } from '@/hooks/useOrganization';
 import { useTeamData } from '@/hooks/useTeamData';
 import { fmtDate, fmtTime, fmtWeekdayDayMonth } from '@/lib/localeFormat';
 import { experienceBandLabel, regionLabel } from '@/lib/clientCandidateLabels';
+import { vorlageAusStelle } from '@/lib/stelleVorlage';
 
 /**
  * Meine Stellen (15.11.2026, Etappe 1): Kopf mit einem Satz, Reiter, Filter über Gesichter
@@ -176,19 +177,22 @@ export default function JobsList() {
   // ---- Aktionen
   const openIntake = (j: JobRow) => navigate(`/dashboard/aufnahme/${j.id}`, { state: { from: '/dashboard/jobs' } });
   const newJob = () => navigate('/dashboard/aufnahme', { state: { from: '/dashboard/jobs' } });
-  const duplicate = async (j: JobRow) => {
+  // Wieder aktivieren / duplizieren (04.12.2026, Luca): neuer Entwurf mit der ganzen Aufnahme der alten Stelle.
+  // Die Aufnahme öffnet sofort und beginnt bei Schritt 1; jede Antwort ist vorausgewählt und leicht markiert.
+  const duplicate = async (j: JobRow, ausArchiv = false) => {
     const r = j.raw;
-    const { error } = await supabase.from('jobs').insert({
-      client_id: user?.id, title: t('list.copyTitle', { title: j.title }), company_name: r.company_name, description: r.description,
+    const { draftState, vorlage } = vorlageAusStelle(r);
+    const { data, error } = await supabase.from('jobs').insert({
+      client_id: user?.id, title: ausArchiv ? j.title : t('list.copyTitle', { title: j.title }), company_name: r.company_name, description: r.description,
       requirements: r.requirements, location: r.location, remote_type: r.remote_type, employment_type: r.employment_type,
       experience_level: r.experience_level, salary_min: r.salary_min, salary_max: r.salary_max, skills: r.skills,
       must_haves: r.must_haves, nice_to_haves: r.nice_to_haves, industry: r.industry, vacancy_reason: r.vacancy_reason,
       reports_to: r.reports_to, hiring_urgency: r.hiring_urgency, status: 'draft',
-    } as any);
-    if (error) { toast({ title: t('list.duplicateError'), variant: 'destructive' }); return; }
-    toast({ title: t('list.duplicated') });
-    setTab('drafts');
-    void fetchJobs();
+      ...(r.company_id ? { company_id: r.company_id } : {}),
+      intake_payload: { ...(r.intake_payload ?? {}), source: 'dashboard_intake', draft_state: draftState, vorlage },
+    } as any).select('id').single();
+    if (error || !data) { toast({ title: t('list.duplicateError'), variant: 'destructive' }); return; }
+    navigate(`/dashboard/aufnahme/${(data as { id: string }).id}`, { state: { from: '/dashboard/jobs?tab=drafts' } });
   };
   const resume = async (j: JobRow) => {
     try { await resumeJob(j.id); toast({ title: t('list.resumed') }); void fetchJobs(); }
@@ -432,7 +436,7 @@ export default function JobsList() {
             />
           ) : (
             <div className="space-y-3">
-              {visible.map((j) => <ArchiveCard key={j.id} job={j} items={itemsByJob.get(j.id) ?? []} onDuplicate={() => duplicate(j)} />)}
+              {visible.map((j) => <ArchiveCard key={j.id} job={j} items={itemsByJob.get(j.id) ?? []} onDuplicate={() => duplicate(j, true)} />)}
             </div>
           )}
         </div>

@@ -388,6 +388,12 @@ const nb: Messages<typeof de> = {
     },
   },
   etappen: {
+    vorlage: {
+      banner: 'Forhåndsutfylt fra stillingen din «{{title}}». Gå gjennom alt én gang og endre det som er annerledes i dag.',
+      side: 'Forhåndsutfylt fra din forrige stilling.',
+      hint: 'Forhåndsvalgt som i din forrige stilling. Endre bare det som er annerledes i dag.',
+    },
+    locked: 'Fullfør «{{stage}}» først, så går det videre.',
     stage: {
       eckdaten: 'Nøkkelopplysninger',
       verguetung: 'Lønn',
@@ -742,6 +748,7 @@ const nb: Messages<typeof de> = {
       flexible: 'kan læres',
     },
     source: {
+      vorlage: 'som i din forrige stilling',
       ad: 'lest fra annonsen — kontroller',
       enrich: 'fra firmaopplysningene på nettsiden',
       inherit: 'fra firmaprofilen din',

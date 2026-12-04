@@ -679,7 +679,9 @@ export function SlotEingabe({
               title={laut && !an ? t('etappen.anzeige.optionTitle') : undefined}
               className={cn(
                 'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors',
-                an ? 'border-primary bg-primary/10 text-foreground'
+                // Aus der archivierten Stelle übernommen und noch nicht angefasst: leicht blau (04.12.2026)
+                an && quelle === 'vorlage' ? 'border-klick/50 bg-klick/10 text-foreground'
+                : an ? 'border-primary bg-primary/10 text-foreground'
                    : laut ? 'border-dashed border-foreground/50 text-foreground hover:bg-accent'
                    : 'border-input text-muted-foreground hover:bg-accent hover:text-foreground',
               )}>

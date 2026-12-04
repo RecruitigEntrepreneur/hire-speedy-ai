@@ -386,6 +386,12 @@ const de = {
     },
   },
   etappen: {
+    vorlage: {
+      banner: 'Vorausgefüllt aus Ihrer Stelle „{{title}}“. Gehen Sie einmal alles durch und ändern Sie, was heute anders ist.',
+      side: 'Vorausgefüllt aus Ihrer letzten Stelle.',
+      hint: 'Wie bei Ihrer letzten Stelle vorausgewählt. Was heute anders ist, einfach ändern.',
+    },
+    locked: 'Erst „{{stage}}“ abschließen, dann geht es weiter.',
     stage: {
       eckdaten: 'Eckdaten',
       verguetung: 'Vergütung',
@@ -740,6 +746,7 @@ const de = {
       flexible: 'lernbar',
     },
     source: {
+      vorlage: 'wie bei Ihrer letzten Stelle',
       ad: 'aus der Anzeige gelesen — bitte prüfen',
       enrich: 'aus dem Impressum',
       inherit: 'aus Ihrem Firmenprofil',

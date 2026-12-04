@@ -24,11 +24,12 @@ import { CompanyBlock, type CompanyDraft, type Anreicherung } from './CompanyBlo
 import type { CaptureState } from './CaptureStep';
 import { SEKUNDEN } from './etappenZeit';
 import { AnzeigeEtikett } from './AnzeigeEtikett';
+import { wieVorlage, type StellenVorlage } from '@/lib/stelleVorlage';
 import { gleicherWert } from '@/lib/anzeigeZitat';
 import { aufbauAlsText, istAufbau } from '../../../../supabase/functions/_shared/abteilung';
 import {
   AlertTriangle, ArrowLeftRight, Briefcase, Building2, CalendarClock, Check, ClipboardCheck, Clock, Euro, Gavel, Gift, Hammer, HeartHandshake, HelpCircle,
-  Home, IdCard, LineChart, ListChecks, MessageCircleQuestion, Network, Route, SlidersHorizontal, Star, Store, TrendingUp, UserCheck, Users, Wrench, X,
+  Home, IdCard, LineChart, ListChecks, Lock, MessageCircleQuestion, Network, Route, SlidersHorizontal, Star, Store, TrendingUp, UserCheck, Users, Wrench, X,
 } from 'lucide-react';
 import { M3Kacheln, M3Kopf, useIntakeBack, useIntakeM3 } from './m3';
 import { benefitSymbol } from './benefitSymbole';
@@ -127,7 +128,7 @@ export const DIALOG_IN_REIHENFOLGE: string[] = SCHRITTE.flatMap((s) =>
 const MAX_NACHFRAGEN = 5;
 
 /** Herkünfte mit Hinweis -- der Text steht unter intake: shared.source.<herkunft>. */
-const QUELLEN = ['ad', 'enrich', 'inherit', 'derive'];
+const QUELLEN = ['ad', 'enrich', 'inherit', 'derive', 'vorlage'];
 
 const frage = (key: string) => BRIEF_QUESTIONS.find((q) => q.key === key);
 const SLOT = new Map(BRIEF_QUESTIONS.flatMap((q) => q.slots.map((s) => [s.key, { s, q }] as const)));
@@ -297,6 +298,11 @@ export function EtappenAnsicht({
   // Faellt ein Schritt weg (Vertragsart gewechselt), steht der erste da.
   const index = istPruefen ? schritte.length : Math.max(0, schritte.findIndex((s) => s.id === aktiv));
   const schritt: Schritt | null = istPruefen ? null : schritte[index] ?? null;
+  // Feste Reihenfolge (04.12.2026, Marko): vorwärts nur über „Weiter“, zurück jederzeit. Der weiteste erreichte
+  // Schritt steht wie der aktuelle im Entwurf (`__weitester`); ältere Entwürfe kennen nur `__schritt`.
+  const idxVon = (id: string) => (id === PRUEFEN ? schritte.length : schritte.findIndex((s) => s.id === id));
+  const weitesterIndex = Math.max(0, index, idxVon(String(katalogKnown.__weitester?.value ?? '')), idxVon(String(katalogKnown.__schritt?.value ?? '')));
+  const erreichbar = (id: string) => { const i = idxVon(id); return i >= 0 && i <= weitesterIndex; };
   const oben = useRef<HTMLDivElement>(null);
   const inhalt = useRef<HTMLDivElement>(null);
   /** Erst nach einem Klick auf "Weiter" sagt der Schritt, was fehlt -- vorher keine Warnung. */
@@ -315,6 +321,7 @@ export function EtappenAnsicht({
     setAktiv(id);
     setVersucht(false);
     if (katalogKnown.__schritt?.value !== id) setKatalog('__schritt', id);
+    if (idxVon(id) > weitesterIndex) setKatalog('__weitester', id);
     // Zweimal: einmal sofort, einmal nach dem Zeichnen -- sonst blieb der
     // Ausschnitt manchmal halb unten stehen (Durchklick 04.11.2026).
     window.setTimeout(nachOben, 0);
@@ -331,6 +338,11 @@ export function EtappenAnsicht({
   const anzeigeText = (state.dyn as { anzeigeText?: string | null }).anzeigeText ?? null;
   /** Was die Anzeige je Feld sagte -- bleibt, auch nach einer anderen Wahl (13.11.2026). */
   const anzeigeWerte = (state.dyn as { anzeigeWerte?: Record<string, unknown> }).anzeigeWerte ?? {};
+  /** Aus der archivierten Stelle übernommen (04.12.2026): Hinweis oben, Etiketten, leicht blaue Auswahl. */
+  const vorlage = (state.dyn as { vorlage?: StellenVorlage | null }).vorlage ?? null;
+  const vorlageMarke = (feld: keyof StellenVorlage['eck'], wert: unknown) => (wieVorlage(vorlage, feld, wert)
+    ? <span className="ml-1.5 rounded-full bg-klick/10 px-1.5 py-px text-[10px] font-normal text-klick">{t('shared.source.vorlage')}</span> : null);
+  const vorlageFeld = (feld: keyof StellenVorlage['eck'], wert: unknown) => (wieVorlage(vorlage, feld, wert) ? 'border-klick/40 bg-klick/5' : undefined);
   const adVon = (k: string): unknown =>
     k in anzeigeWerte ? anzeigeWerte[k] : katalogKnown[k]?.from === 'ad' ? katalogKnown[k]?.value : undefined;
   const adRemote = ('remote_type' in anzeigeWerte ? anzeigeWerte.remote_type
@@ -666,6 +678,8 @@ export function EtappenAnsicht({
     return n;
   };
   const ausAnzeigeAnzahl = schritte.reduce((n, st) => n + offenAusAnzeige(st.id), 0);
+  /** Werte aus der archivierten Stelle in diesem Schritt, die noch so dastehen (04.12.2026). */
+  const offenVorlage = (stId: string) => Object.entries(katalogKnown).filter(([k, v]) => v?.from === 'vorlage' && schrittVonSlot.get(k) === stId).length;
   const ausAnzeigeEtappe = (e: Etappe) => schritte.filter((st) => st.etappe === e).reduce((n, st) => n + offenAusAnzeige(st.id), 0);
 
   /** `ohneTitel`: Frage und Warum stehen schon im Kopf des Blatts (Stil M3). */
@@ -682,13 +696,13 @@ export function EtappenAnsicht({
             )}
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <p className="mb-1 text-sm font-medium">{t('shared.jobTitle')}{versucht && !built.title?.trim() && <Fehlt />}</p>
-                <Input data-feld="title" value={built.title} onChange={(e) => setBuilt({ title: e.target.value })} placeholder={t('etappen.titlePlaceholder')} />
+                <p className="mb-1 text-sm font-medium">{t('shared.jobTitle')}{versucht && !built.title?.trim() && <Fehlt />}{vorlageMarke('title', built.title)}</p>
+                <Input data-feld="title" value={built.title} onChange={(e) => setBuilt({ title: e.target.value })} placeholder={t('etappen.titlePlaceholder')} className={vorlageFeld('title', built.title)} />
                 <GeaendertMarke feld="title" unten />
               </div>
               <div>
-                <p className="mb-1 text-sm font-medium">{t('shared.location')}{versucht && !built.location?.trim() && <Fehlt />}</p>
-                <Input data-feld="location" value={built.location} onChange={(e) => setBuilt({ location: e.target.value })} placeholder={t('etappen.locationPlaceholder')} />
+                <p className="mb-1 text-sm font-medium">{t('shared.location')}{versucht && !built.location?.trim() && <Fehlt />}{vorlageMarke('location', built.location)}</p>
+                <Input data-feld="location" value={built.location} onChange={(e) => setBuilt({ location: e.target.value })} placeholder={t('etappen.locationPlaceholder')} className={vorlageFeld('location', built.location)} />
                 <GeaendertMarke feld="location" unten />
               </div>
             </div>
@@ -696,6 +710,7 @@ export function EtappenAnsicht({
               <p className="mb-1.5 flex items-baseline gap-1.5 text-sm font-medium">
                 {t('shared.workModel')}
                 <GeaendertMarke feld="remote_type" />
+                {gewaehlt('remote_type') && vorlageMarke('remote_type', built.remote_type)}
                 {adRemote && (
                   <AnzeigeEtikett anzeige={anzeigeText} wert={t(`shared.remote.${adRemote}`)} alternativen={[tDe(`shared.remote.${adRemote}`)]} abweichend={(built.remote_type || 'hybrid') !== adRemote} />
                 )}
@@ -725,6 +740,7 @@ export function EtappenAnsicht({
               <p className="mb-1.5 flex items-baseline gap-1.5 text-sm font-medium">
                 {t('shared.experience')}
                 <GeaendertMarke feld="experience_level" />
+                {gewaehlt('experience_level') && vorlageMarke('experience_level', built.experience_level)}
                 {adErfahrung && (
                   <AnzeigeEtikett anzeige={anzeigeText} wert={t(`shared.level.${adErfahrung}`)} alternativen={[tDe(`shared.level.${adErfahrung}`)]} abweichend={(built.experience_level || 'mid') !== adErfahrung} />
                 )}
@@ -737,8 +753,8 @@ export function EtappenAnsicht({
               />
             </div>
             <div className="sm:w-1/2">
-              <p className="mb-1 text-sm font-medium">{t('shared.industry')}</p>
-              <Input value={built.industry} onChange={(e) => setBuilt({ industry: e.target.value })} placeholder={t('etappen.industryPlaceholder')} />
+              <p className="mb-1 text-sm font-medium">{t('shared.industry')}{vorlageMarke('industry', built.industry)}</p>
+              <Input value={built.industry} onChange={(e) => setBuilt({ industry: e.target.value })} placeholder={t('etappen.industryPlaceholder')} className={vorlageFeld('industry', built.industry)} />
               <GeaendertMarke feld="industry" unten />
             </div>
           </div>
@@ -773,7 +789,7 @@ export function EtappenAnsicht({
                     {adVon(s.key) !== undefined ? (
                       <AnzeigeEtikett anzeige={anzeigeText} wert={adVon(s.key)} anzeigeText={wertAnzeigeT(s.key, adVon(s.key), type)} abweichend={!gleicherWert(katalogKnown[s.key]?.value, adVon(s.key))} />
                     ) : QUELLEN.includes(katalogKnown[s.key]?.from ?? '') && (
-                      <span className="rounded-full border border-input px-1.5 py-px text-[10px] font-normal text-muted-foreground">{t(`shared.source.${katalogKnown[s.key]!.from}`)}</span>
+                      <span className={cn('rounded-full px-1.5 py-px text-[10px] font-normal', katalogKnown[s.key]!.from === 'vorlage' ? 'bg-klick/10 text-klick' : 'border border-input text-muted-foreground')}>{t(`shared.source.${katalogKnown[s.key]!.from}`)}</span>
                     )}
                   </p>
                   {typeof katalogKnown[`${s.key}__wortlaut`]?.value === 'string' && (
@@ -817,7 +833,7 @@ export function EtappenAnsicht({
                       // Der erste Klick auf einen markierten Wert aus der Anzeige
                       // bestaetigt ihn -- wie bei Feldern mit einer Auswahl. Vorher
                       // entfernte er ihn (Durchklick 13.11.2026).
-                      if (katalogKnown[s.key]?.from === 'ad' && cur.includes(c)) { setKatalog(s.key, cur); return; }
+                      if ((katalogKnown[s.key]?.from === 'ad' || katalogKnown[s.key]?.from === 'vorlage') && cur.includes(c)) { setKatalog(s.key, cur); return; }
                       setKatalog(s.key, cur.includes(c) ? cur.filter((x) => x !== c) : [...cur, c]);
                     }}
                     kiAus={katalog.aiAvailable === false}
@@ -1002,6 +1018,13 @@ export function EtappenAnsicht({
 
   const ortZeile = istPruefen ? t('etappen.review')
     : etappeVon !== null ? t('etappen.placeLine', { stage: etappenName(t, etappeVon, isFreelance), pos: posInEtappe, total: inEtappe.length }) : '';
+  // Welcher Schritt gerade dran ist, wie ein Pfad: „Eckdaten › Worum geht es · Schritt 1 von 6“ (04.12.2026, Marko, Variante B)
+  const ortPfad = !istPruefen && etappeVon !== null && schritt ? (
+    <>
+      {etappenName(t, etappeVon, isFreelance)} › <span className="font-medium text-foreground">{titelVon(schritt)}</span>
+      {' · '}{t('etappen.stepOf', { pos: posInEtappe, total: inEtappe.length })}
+    </>
+  ) : null;
 
   /** Nachfrage, Widersprüche und der Schritt selbst -- in beiden Darstellungen gleich. */
   const kern = (neu: boolean) => (
@@ -1173,10 +1196,8 @@ export function EtappenAnsicht({
           <div className="h-full rounded-full bg-klick transition-all" style={{ width: `${fortschritt.pct}%` }} />
         </div>
         <p className="mt-1.5 text-xs text-muted-foreground">
-          {[
-            ortZeile,
-            !istPruefen && sekundenOffen > 0 ? t('etappen.minutesLeft', { minutes: minuten }) : null,
-          ].filter(Boolean).join(' · ')}
+          {ortPfad ?? ortZeile}
+          {!istPruefen && sekundenOffen > 0 && <>{(ortPfad || ortZeile) ? ' · ' : ''}{t('etappen.minutesLeft', { minutes: minuten })}</>}
           {speicherStand && <> · {speicherStand}</>}
         </p>
       </div>
@@ -1185,22 +1206,31 @@ export function EtappenAnsicht({
         {/* ---- Leiste links: nur wo man steht, ohne Farben und Zahlen ---- */}
         <nav className="hidden space-y-0.5 md:sticky md:top-0 md:block" aria-label={t('etappen.stagesAria')}>
           {([0, 1, 2, 3] as Etappe[]).map((e) => {
-            const erster = schritte.find((s) => s.etappe === e);
+            const inE = schritte.filter((s) => s.etappe === e);
+            const erster = inE[0];
             if (!erster) return null;
             const istAktiv = etappeVon === e;
-            const fertig = offenEtappe(e) === 0;
+            // Feste Reihenfolge (04.12.2026): gesperrt, bis man dort angekommen ist; Häkchen erst, wenn alle Seiten durch sind
+            const gesperrt = !erreichbar(erster.id);
+            const fertig = idxVon(inE[inE.length - 1].id) < weitesterIndex && offenEtappe(e) === 0;
+            const aktuelleEtappe = etappenName(t, etappeVon ?? 0, isFreelance);
             return (
               <div key={e}>
                 <button
                   type="button"
-                  onClick={() => geheZu(erster.id)}
+                  onClick={() => { if (!gesperrt) geheZu(erster.id); }}
+                  aria-disabled={gesperrt || undefined}
+                  title={gesperrt ? t('etappen.locked', { stage: istPruefen ? t('etappen.review') : aktuelleEtappe }) : undefined}
                   className={cn(
                     'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm',
                     // Hover nur ueber die Schrift: sonst sahen zwei Eintraege aktiv aus (N3, 05.11.2026).
-                    istAktiv ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
+                    istAktiv ? 'bg-muted font-medium text-foreground'
+                      : gesperrt ? 'cursor-not-allowed text-muted-foreground/50'
+                      : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {fertig && !istAktiv ? <Check className="h-3.5 w-3.5 shrink-0" /> : <span className="w-3.5 shrink-0" />}
+                  {gesperrt ? <Lock className="h-3 w-3 shrink-0" />
+                    : fertig && !istAktiv ? <Check className="h-3.5 w-3.5 shrink-0" /> : <span className="w-3.5 shrink-0" />}
                   {etappenName(t, e, isFreelance)}
                 </button>
               </div>
@@ -1208,16 +1238,22 @@ export function EtappenAnsicht({
           })}
           <button
             type="button"
-            onClick={() => geheZu(PRUEFEN)}
+            onClick={() => { if (erreichbar(PRUEFEN)) geheZu(PRUEFEN); }}
+            aria-disabled={!erreichbar(PRUEFEN) || undefined}
+            title={!erreichbar(PRUEFEN) ? t('etappen.locked', { stage: etappenName(t, etappeVon ?? 0, isFreelance) }) : undefined}
             className={cn(
               'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm',
-              istPruefen ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
+              istPruefen ? 'bg-muted font-medium text-foreground'
+                : !erreichbar(PRUEFEN) ? 'cursor-not-allowed text-muted-foreground/50'
+                : 'text-muted-foreground hover:text-foreground',
             )}
           >
-            <span className="w-3.5 shrink-0" />
+            {!erreichbar(PRUEFEN) ? <Lock className="h-3 w-3 shrink-0" /> : <span className="w-3.5 shrink-0" />}
             {t('etappen.review')}
           </button>
-          {ausAnzeigeAnzahl > 0 && <p className="px-2.5 pt-4 text-xs text-muted-foreground">{t('etappen.anzeige.taken', { count: ausAnzeigeAnzahl })}</p>}
+          {vorlage
+            ? <p className="px-2.5 pt-4 text-xs text-muted-foreground">{t('etappen.vorlage.side')}</p>
+            : ausAnzeigeAnzahl > 0 && <p className="px-2.5 pt-4 text-xs text-muted-foreground">{t('etappen.anzeige.taken', { count: ausAnzeigeAnzahl })}</p>}
           <button
             type="button"
             onClick={onZurAuswahl}
@@ -1229,6 +1265,11 @@ export function EtappenAnsicht({
 
         {/* ---- Der Schritt ---- */}
         <div className="min-w-0 space-y-2">
+          {vorlage && (
+            <p className="rounded-xl bg-klick/10 px-3 py-2 text-xs leading-relaxed text-foreground">
+              {t('etappen.vorlage.banner', { title: vorlage.title })}
+            </p>
+          )}
           <div ref={inhalt} className="space-y-4 rounded-xl border bg-card p-4">
             {kern(false)}
           </div>
@@ -1236,21 +1277,25 @@ export function EtappenAnsicht({
       </div>
 
       {/* ---- Fussleiste: ein einziges "Weiter", immer unten ---- */}
-      <div className="sticky -bottom-5 z-20 -mx-4 -mb-5 mt-auto flex shrink-0 items-center gap-2 border-t sm:gap-3 bg-background px-4 pb-8 pt-3 md:-mx-6 md:px-6">
+      <div className="sticky -bottom-5 z-20 -mx-4 -mb-5 mt-auto flex shrink-0 flex-wrap items-center gap-2 border-t sm:flex-nowrap sm:gap-3 bg-background px-4 pb-8 pt-3 md:-mx-6 md:px-6">
         <Button variant="secondary" size="sm" className="rounded-full px-4" onClick={zurueck} disabled={index <= 0}>
           {t('shared.back')}
         </Button>
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-xs">
+        {/* Handy (04.12.2026): Meldung eine eigene Zeile oben, ungekürzt; Knöpfe darunter */}
+        <div className="order-first flex min-w-0 basis-full flex-wrap items-center gap-2 text-xs max-sm:empty:hidden sm:order-none sm:basis-auto sm:flex-1">
           {!istPruefen && !(versucht && (fehltEck.length > 0 || fehlend.length > 0)) && schritt && offenAusAnzeige(schritt.id) > 0 && (
-            <span className="truncate text-muted-foreground">{t('etappen.anzeige.prefilledHint')}</span>
+            <span className="text-muted-foreground sm:truncate">{t('etappen.anzeige.prefilledHint')}</span>
+          )}
+          {!istPruefen && !(versucht && (fehltEck.length > 0 || fehlend.length > 0)) && schritt && offenAusAnzeige(schritt.id) === 0 && offenVorlage(schritt.id) > 0 && (
+            <span className="text-muted-foreground sm:truncate">{t('etappen.vorlage.hint')}</span>
           )}
           {/* Erst nach einem Klick auf "Weiter": was fehlt, und der Ausweg. */}
           {!istPruefen && versucht && fehltEck.length > 0 && (
-            <span className="truncate font-medium">{t('shared.stillMissing', { fields: fehltEck.map((x) => x.label).join(', ') })}</span>
+            <span className="font-medium sm:truncate">{t('shared.stillMissing', { fields: fehltEck.map((x) => x.label).join(', ') })}</span>
           )}
           {!istPruefen && versucht && fehltEck.length === 0 && fehlend.length > 0 && (
             <>
-              <span className="truncate font-medium">{t('shared.stillMissing', { fields: fehlend.map((x) => slotLabelT(x, type)).join(', ') })}</span>
+              <span className="font-medium sm:truncate">{t('shared.stillMissing', { fields: fehlend.map((x) => slotLabelT(x, type)).join(', ') })}</span>
               <Button size="sm" variant="secondary" className="h-7 shrink-0 rounded-full px-3 text-xs" onClick={() => { schrittAbschliessen(schritt, true); uebernimmAusAnzeige(schritt); geheZu(schritte[index + 1]?.id ?? PRUEFEN); }}>
                 {t('shared.dontKnow')}
               </Button>
@@ -1260,7 +1305,7 @@ export function EtappenAnsicht({
         <button
           type="button"
           onClick={onResumeLater}
-          className="text-right text-xs leading-tight text-muted-foreground hover:text-foreground sm:shrink-0"
+          className="text-right text-xs leading-tight text-muted-foreground hover:text-foreground max-sm:ml-auto sm:shrink-0"
         >
           {t('shared.resumeLater')}
         </button>

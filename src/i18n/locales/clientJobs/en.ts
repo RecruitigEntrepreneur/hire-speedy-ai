@@ -440,7 +440,7 @@ const en: Messages<typeof de> = {
       filledWith_other: 'Filled with {{name}} after {{count}} days',
       closed: 'Closed',
       closedOn: 'on {{date}}',
-      again: 'Post again',
+      again: 'Reactivate',
     },
   },
   ana: {

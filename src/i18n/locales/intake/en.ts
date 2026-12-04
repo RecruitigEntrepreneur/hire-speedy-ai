@@ -388,6 +388,12 @@ const en: Messages<typeof de> = {
     },
   },
   etappen: {
+    vorlage: {
+      banner: 'Prefilled from your role “{{title}}”. Go through everything once and change what is different today.',
+      side: 'Prefilled from your last role.',
+      hint: 'Preselected as in your last role. Just change what is different today.',
+    },
+    locked: 'Finish “{{stage}}” first, then you can continue.',
     stage: {
       eckdaten: 'Key facts',
       verguetung: 'Compensation',
@@ -742,6 +748,7 @@ const en: Messages<typeof de> = {
       flexible: 'can be learned',
     },
     source: {
+      vorlage: 'as in your last role',
       ad: 'read from the job ad — please check',
       enrich: 'from the legal notice',
       inherit: 'from your company profile',

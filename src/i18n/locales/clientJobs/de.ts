@@ -438,7 +438,7 @@ const de = {
       filledWith_other: 'Besetzt mit {{name}} nach {{count}} Tagen',
       closed: 'Geschlossen',
       closedOn: 'am {{date}}',
-      again: 'Erneut ausschreiben',
+      again: 'Wieder aktivieren',
     },
   },
   ana: {

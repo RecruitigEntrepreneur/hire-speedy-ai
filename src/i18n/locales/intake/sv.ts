@@ -388,6 +388,12 @@ const sv: Messages<typeof de> = {
     },
   },
   etappen: {
+    vorlage: {
+      banner: 'Förifyllt från din tjänst ”{{title}}”. Gå igenom allt en gång och ändra det som är annorlunda i dag.',
+      side: 'Förifyllt från din senaste tjänst.',
+      hint: 'Förvalt som i din senaste tjänst. Ändra bara det som är annorlunda i dag.',
+    },
+    locked: 'Slutför ”{{stage}}” först, sedan går det vidare.',
     stage: {
       eckdaten: 'Grunduppgifter',
       verguetung: 'Ersättning',
@@ -742,6 +748,7 @@ const sv: Messages<typeof de> = {
       flexible: 'kan läras',
     },
     source: {
+      vorlage: 'som i din senaste tjänst',
       ad: 'läst ur annonsen — kontrollera',
       enrich: 'från företagsuppgifterna på webbplatsen',
       inherit: 'från din företagsprofil',

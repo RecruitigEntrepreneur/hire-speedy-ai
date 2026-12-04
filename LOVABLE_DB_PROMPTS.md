@@ -2420,3 +2420,20 @@ In der Aufgaben-Mail an Headhunter wird „Stelle besetzt“/„Stelle geschloss
 > 6. Am Code nichts ändern. Am Ende melden: Migration im Journal (Nummer), Functions deployt, Publish durch.
 
 ---
+
+## 96 — Stelle wieder aktivieren mit vorbefüllter Aufnahme; feste Reihenfolge der Etappen (04.12.2026)
+
+Commit siehe `git log` („Stelle wieder aktivieren …“). Nach Nr. 95.
+„Wieder aktivieren“ im Archiv legt einen Entwurf mit der ganzen Aufnahme der alten Stelle an und öffnet die
+normale Aufnahme von Schritt 1: jede Antwort vorausgewählt, leicht blau markiert („wie bei Ihrer letzten Stelle“).
+Die Etappen-Leiste der Aufnahme lässt nicht mehr vorspringen (zurück jederzeit), und auf dem Handy steht
+„Es fehlt noch …“ ungekürzt über den Knöpfen. Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---

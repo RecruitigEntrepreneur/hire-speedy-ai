@@ -440,7 +440,7 @@ const nb: Messages<typeof de> = {
       filledWith_other: 'Besatt med {{name}} etter {{count}} dager',
       closed: 'Lukket',
       closedOn: '{{date}}',
-      again: 'Lys ut på nytt',
+      again: 'Aktiver igjen',
     },
   },
   ana: {

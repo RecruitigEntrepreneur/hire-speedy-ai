@@ -440,7 +440,7 @@ const sv: Messages<typeof de> = {
       filledWith_other: 'Tillsatt med {{name}} efter {{count}} dagar',
       closed: 'Stängd',
       closedOn: 'den {{date}}',
-      again: 'Annonsera igen',
+      again: 'Aktivera igen',
     },
   },
   ana: {

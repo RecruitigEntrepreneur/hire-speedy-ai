@@ -85,7 +85,8 @@ export type RevealClass = 'safe' | 'gated';
  * treffen muss. Vorher trugen 16 von 39 Zeilen 'ad', und zwei davon hatten
  * ueberhaupt keinen Weg dorthin.
  */
-export type BriefSource = 'ad' | 'enrich' | 'inherit' | 'derive';
+// vorlage = aus der archivierten Stelle übernommen (04.12.2026)
+export type BriefSource = 'ad' | 'enrich' | 'inherit' | 'derive' | 'vorlage';
 
 /**
  * Wo die Frage auf dem Bildschirm steht.
