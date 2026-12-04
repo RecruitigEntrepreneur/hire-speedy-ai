@@ -1,5 +1,5 @@
-// Rechnungsdaten im Admin (04.12.2026): Bankverbindung und Nummernkreise aus billing_settings
-// (20261204110000_rechnungsdaten_admin.sql). Lesen nur Admins; speichern über admin_billing_settings_save,
+// Rechnungsdaten im Admin (04.12.2026): Bankverbindung und Nummernkreise aus billing_settings, Schlüssel
+// 'rechnungsdaten' (20261204130000_rechnungsdaten_schluessel.sql). Lesen nur Admins; speichern über admin_billing_settings_save,
 // das IBAN, BIC und Muster noch einmal prüft und einen benutzten Nummernkreis sperrt.
 import { supabase } from '@/integrations/supabase/client';
 import { formatNumber } from '../../supabase/functions/_shared/billing-config';
@@ -18,10 +18,11 @@ const rpc: Rpc = (fn, args) => (supabase.rpc as unknown as Rpc).call(supabase, f
 
 export const billingSettingsApi = {
   async load(): Promise<BillingSettings | null> {
-    const { data, error } = await (supabase as unknown as { from: (t: string) => { select: (c: string) => { maybeSingle: () => Promise<{ data: unknown; error: { message: string } | null }> } } })
-      .from('billing_settings').select('*').maybeSingle();
+    // Schlüssel-Wert-Speicher billing_settings, Schlüssel 'rechnungsdaten' (20261204130000)
+    type Q = { select: (c: string) => { eq: (c: string, v: string) => { maybeSingle: () => Promise<{ data: { value?: unknown } | null; error: { message: string } | null }> } } };
+    const { data, error } = await (supabase as unknown as { from: (t: string) => Q }).from('billing_settings').select('value').eq('key', 'rechnungsdaten').maybeSingle();
     if (error) throw new Error(error.message);
-    return (data as BillingSettings | null) ?? null;
+    return (data?.value as BillingSettings | undefined) ?? null;
   },
   async inUse(): Promise<NumberKind[]> {
     const { data, error } = await rpc('admin_billing_numbers_in_use');

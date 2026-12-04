@@ -34,7 +34,7 @@ function checks() {
 }
 
 Object.assign(supabase, {
-  from: (table: string) => ({ select: () => ({ maybeSingle: async () => ({ data: table === 'billing_settings' ? settings : null, error: null }) }) }),
+  from: (table: string) => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: table === 'billing_settings' && settings ? { value: settings } : null, error: null }) }) }) }),
   rpc: async (fn: string, args?: { p?: Record<string, unknown> }) => {
     await wait(300);
     if (fn === 'admin_billing_numbers_in_use') return { data: inUse, error: null };

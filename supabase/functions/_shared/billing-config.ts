@@ -1,7 +1,7 @@
 // Rechnungsabsender, Bankverbindung und Nummernkreis (Paket 4a, 22.10.2026).
 // Absender laut Impressum. Bankverbindung und Nummernkreis trägt der Admin ein; solange sie fehlen,
 // bleibt „Freigeben“ gesperrt und Rechnungen entstehen nur als Entwurf.
-// Seit 04.12.2026 direkt im Admin (Rechnung prüfen › Ergänzen, Tabelle billing_settings); die Secrets
+// Seit 04.12.2026 direkt im Admin (Rechnung prüfen › Ergänzen; billing_settings, Schlüssel 'rechnungsdaten'); die Secrets
 // unten bleiben Rückfall. Jede Function, die rechnet, ruft zu Beginn loadBillingSettings(db) auf.
 
 export const ISSUER = {
@@ -62,7 +62,7 @@ export const NUMBERING: Record<NumberKind, { template: string; startNext: number
   credit_note: { ...ENV_NUMBERING.credit_note },
 };
 
-/** Zeile aus billing_settings (Admin-Eintrag, 04.12.2026). Leere Felder: Secrets gelten. */
+/** Inhalt von billing_settings 'rechnungsdaten' (Admin-Eintrag, 04.12.2026). Leere Felder: Secrets gelten. */
 export interface BillingSettingsRow {
   bank_holder?: string | null; bank_iban?: string | null; bank_bic?: string | null; bank_name?: string | null;
   number_invoice?: string | null; number_invoice_start?: number | null;
@@ -92,6 +92,9 @@ export function applyBillingSettings(row: BillingSettingsRow | null | undefined)
   }
 }
 
+/** Schlüssel im Speicher billing_settings (Schlüssel-Wert, siehe 20261204130000). */
+export const BILLING_SETTINGS_KEY = 'rechnungsdaten';
+
 // Locker getippt: Edge Functions reichen ihren SupabaseClient durch, Tests ein schlichtes Objekt.
 // deno-lint-ignore no-explicit-any
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -100,8 +103,8 @@ type Db = { from: (table: string) => any };
 /** Zu Beginn jeder Anfrage: Admin-Eintrag laden. Fehlt die Tabelle (Migration noch nicht da), gelten die Secrets. */
 export async function loadBillingSettings(db: Db): Promise<void> {
   try {
-    const { data, error } = await db.from('billing_settings').select('*').limit(1).maybeSingle();
-    applyBillingSettings(error ? null : (data as BillingSettingsRow | null));
+    const { data, error } = await db.from('billing_settings').select('value').eq('key', BILLING_SETTINGS_KEY).maybeSingle();
+    applyBillingSettings(error ? null : ((data as { value?: BillingSettingsRow } | null)?.value ?? null));
   } catch (_e) {
     applyBillingSettings(null);
   }

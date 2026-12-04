@@ -27,7 +27,7 @@ describe('Rechnungsdaten aus dem Admin (billing_settings)', () => {
 
   it('Tabelle fehlt oder Fehler: kein Abbruch, Secrets gelten', async () => {
     applyBillingSettings({ bank_iban: IBAN, bank_holder: 'X GmbH' });
-    const kaputt = { from: () => ({ select: () => ({ limit: () => ({ maybeSingle: async () => ({ data: null, error: { message: 'relation does not exist' } }) }) }) }) };
+    const kaputt = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: { message: 'relation does not exist' } }) }) }) }) };
     await loadBillingSettings(kaputt);
     expect(BANK.iban).toBe('');
     const wirft = { from: () => { throw new Error('offline'); } };
@@ -35,7 +35,7 @@ describe('Rechnungsdaten aus dem Admin (billing_settings)', () => {
   });
 
   it('lädt die Zeile aus der Datenbank', async () => {
-    const db = { from: (t: string) => ({ select: () => ({ limit: () => ({ maybeSingle: async () => ({ data: t === 'billing_settings' ? { number_invoice: 'RE{NNNN}', number_invoice_start: 13 } : null, error: null }) }) }) }) };
+    const db = { from: (t: string) => ({ select: () => ({ eq: (_c: string, key: string) => ({ maybeSingle: async () => ({ data: t === 'billing_settings' && key === 'rechnungsdaten' ? { value: { number_invoice: 'RE{NNNN}', number_invoice_start: 13 } } : null, error: null }) }) }) }) };
     await loadBillingSettings(db);
     expect(NUMBERING.invoice).toEqual({ template: 'RE{NNNN}', startNext: 13 });
   });

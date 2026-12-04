@@ -68,7 +68,7 @@ export default function AdminBesetzungen() {
 
         {d && d.blockers.length > 0 && (
           <p className="flex gap-2 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] p-3 text-sm text-amber-700 dark:text-amber-400">
-            <TriangleAlert className="h-4 w-4 shrink-0" />Rechnungen, Stornos und Gutschriften sind gesperrt, bis das hier eingetragen ist: {d.blockers.join(', ')} (als Secret in Lovable).
+            <TriangleAlert className="h-4 w-4 shrink-0" />Rechnungen, Stornos und Gutschriften sind gesperrt, bis das hier eingetragen ist: {d.blockers.join(', ')}. Ergänzen direkt in „Prüfen“ bei einer Rechnung.
           </p>
         )}
 

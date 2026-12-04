@@ -2377,3 +2377,24 @@ Aufgabe und „Nachfassen“ (Bitte des Kunden an den Headhunter) fehl.
 >    Functions deployt, Publish durch.
 
 ---
+
+## 94 — Korrektur Rechnungsdaten: im vorhandenen Speicher billing_settings unter 'rechnungsdaten' (04.12.2026)
+
+Commit siehe `git log` („Rechnungsdaten: im vorhandenen Speicher …“). Nach Nr. 92/93.
+„Nummernkreis speichern“ scheiterte live mit `column "id" of relation "billing_settings" does not exist`:
+Die Tabelle `billing_settings` gab es schon als Schlüssel-Wert-Speicher (Buchhaltungs-Umbau, Schlüssel
+`conditions_v2`), Migration 20261204110000 hat sie deshalb nicht angelegt. Jetzt liegen Bankverbindung und
+Nummernkreise dort unter dem Schlüssel `rechnungsdaten`; `conditions_v2` bleibt unberührt.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese Migration ausführen: `supabase/migrations/20261204130000_rechnungsdaten_schluessel.sql`
+>    (Funktion `admin_billing_settings_save` neu mit Rückgabe jsonb, doppelte Lese-Regel entfernt; mehrfach ausführbar).
+>    Keine Daten-Einfügungen außer der eigenen Zeile `rechnungsdaten` beim ersten Speichern.
+> 3. Genau diese 10 Edge Functions erneut deployen (Modul `_shared/billing-config.ts` liest jetzt den Schlüssel):
+>    `abrechnung`, `buchhaltung`, `buchhaltung-taeglich`, `client-tasks`, `contract-followups`, `contract-sign`,
+>    `contract-status`, `employment-contract`, `employment-docusign-webhook`, `placement`.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Migration im Journal (Nummer), Functions deployt, Publish durch.
+
+---
