@@ -1,4 +1,10 @@
 const de = {
+  taskMail: {
+    label: 'Neue Aufgaben per Mail',
+    hintSie: 'Kommt eine neue Aufgabe für Sie dazu, bekommen Sie eine Mail mit Direktlink. Mehrere neue Aufgaben kommen zusammen in einer Mail.',
+    hintDu: 'Kommt eine neue Aufgabe für dich dazu, bekommst du eine Mail mit Direktlink. Mehrere neue Aufgaben kommen zusammen in einer Mail.',
+    saveFailed: 'Die Einstellung konnte nicht gespeichert werden.',
+  },
   language: {
     label: 'Sprache',
     settingsHintClient: 'Gilt für die Oberfläche und für E-Mails an Sie. Stellen, Kandidatenprofile und Verträge bleiben in ihrer eigenen Sprache.',

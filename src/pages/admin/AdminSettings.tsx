@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { CommercialTermsPanel } from '@/components/admin/CommercialTermsPanel';
+import { AufgabenMailSchalter } from '@/components/settings/AufgabenMailSchalter';
 
 interface PlatformSettings {
   platform_name: string;
@@ -230,6 +231,8 @@ export default function AdminSettings() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
+                <AufgabenMailSchalter du />
+                <Separator className="my-4" />
                 <div className="flex items-center justify-between">
                   <div>
                     <Label>E-Mail-Benachrichtigungen</Label>

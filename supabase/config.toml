@@ -479,6 +479,9 @@ verify_jwt = false
 [functions.buchhaltung-taeglich]
 verify_jwt = false
 
+[functions.aufgaben-mail]
+verify_jwt = false
+
 [functions.abrechnung]
 verify_jwt = true
 

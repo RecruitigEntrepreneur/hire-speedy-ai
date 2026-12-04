@@ -1487,14 +1487,20 @@ export async function clientTeamOf(db: SupabaseClient, jobId: string): Promise<{
   return (profiles ?? []).map((p: any) => ({ userId: p.user_id, email: p.email ? String(p.email).toLowerCase() : null, name: p.full_name || 'Kunde' }));
 }
 
-export async function listClientTasks(ctx: ServiceCtx, user: User, body: any) {
-  const jobIds = await getAccessibleJobIds(ctx.db as any, user.id);
-  const [input, scope] = await Promise.all([loadClientTaskInput(ctx.db, user.id, jobIds, ctx.now()), billingScope(ctx.db, user.id)]);
+/** Aufgaben eines Kunden-Nutzers wie auf seiner Seite „Aufgaben“ (auch für die Aufgaben-Mail, 04.12.2026). */
+export async function clientTasksOf(db: SupabaseClient, userId: string, lang: Lang | null, now: number) {
+  const jobIds = await getAccessibleJobIds(db as any, userId);
+  const [input, scope] = await Promise.all([loadClientTaskInput(db, userId, jobIds, now), billingScope(db, userId)]);
   // Rechnungen sehen nur Inhaber, Admin, HR und die Buchhaltung (nicht Hiring Manager und Viewer)
   input.invoices = input.invoices.filter((i: any) => canSeeInvoice(scope, i));
-  input.lang = bodyLang(body);
+  input.lang = lang;
   const derived = deriveClientTasks(input);
   const tasks = derived.tasks.filter((x) => x.kind !== 'purchase_order' || scope.isAdmin || (!!x.jobId && scope.jobIds.includes(x.jobId)));
+  return { input, scope, derived, tasks };
+}
+
+export async function listClientTasks(ctx: ServiceCtx, user: User, body: any) {
+  const { input, scope, derived, tasks } = await clientTasksOf(ctx.db, user.id, bodyLang(body), ctx.now());
   const waiting = derived.waiting.filter((w) => !w.key.startsWith('inv-paid:') || !w.jobId || scope.isAdmin || scope.jobIds.includes(w.jobId));
   const news = derived.news;
   const sub = typeof body?.submissionId === 'string' && UUID.test(body.submissionId) ? body.submissionId : null;

@@ -14,6 +14,7 @@ import { PASSWORD_SET_KEY } from '@/lib/recruiterLogin';
 import { useToast } from '@/hooks/use-toast';
 import { SettingsBlock, SettingsSubpage } from './SettingsShell';
 import type { SaveState } from './useCompanyProfile';
+import { AufgabenMailSchalter } from '@/components/settings/AufgabenMailSchalter';
 
 type Persoenlich = { full_name: string; role_title: string; phone: string };
 /** Heute abschaltbar: nur die Interview-Mitteilungen (siehe _shared/client-mail-prefs.ts). */
@@ -122,6 +123,7 @@ export function KontoSettings({ onBack }: { onBack: () => void }) {
       </SettingsBlock>
 
       <SettingsBlock title={t('konto.mailTitle')}>
+        <AufgabenMailSchalter />
         <div className="flex items-start justify-between gap-4">
           <Label htmlFor="interview_updates" className="font-normal leading-6">
             {t('konto.interviewUpdates')}

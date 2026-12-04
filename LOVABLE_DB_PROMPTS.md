@@ -2352,3 +2352,28 @@ Fünf Commits siehe `git log` (nach Nr. 91): „Kunde: Original-Lebenslauf …�
 >    beide Migrationen im Journal (Nummern), welche Functions deployt sind, Publish durch.
 
 ---
+
+## 93 — Aufgaben-Mail für Kunde, Headhunter und Admin; recruiter_tasks.source (04.12.2026)
+
+Commit siehe `git log` („Aufgaben-Mail …“). Nach Nr. 92 (beide aus demselben Stand von `main`).
+Wer eine neue Aufgabe bekommt, bekommt eine Mail: alle 15 Minuten ein Lauf (Edge Function `aufgaben-mail`,
+pg_cron), mehrere neue Aufgaben in einer Mail, jede höchstens einmal, Standard an, abstellbar in den
+Einstellungen. Kunde: wie seine Seite „Aufgaben“. Headhunter: was nicht schon eine eigene Mail auslöst
+(Nachgespräch fällig, Kunde reagiert nicht, Angebotsfrist vorbei, Zusage unbestätigt, Stelle besetzt …).
+Admin: alles Ungelesene in der Glocke. Beim Start wird schon Offenes nicht nachgeschickt.
+Dazu Spalte `recruiter_tasks.source`: Sie fehlte live, dadurch schlugen „Hat X angefangen?“, die Halbzeit-
+Aufgabe und „Nachfassen“ (Bitte des Kunden an den Headhunter) fehl.
+
+> 1. Aktuellen Stand von `main` übernehmen (Nr. 92 vorher oder im selben Zug).
+> 2. Genau diese Migration ausführen: `supabase/migrations/20261204120000_aufgaben_mail.sql`
+>    (Spalte `source` an `recruiter_tasks` mit Rückfüllung, Tabellen `task_mail_log`, `task_mail_users`,
+>    `task_mail_settings` mit RLS, pg_cron-Job `aufgaben-mail` alle 15 Minuten mit Schlüssel über
+>    `private.cron_token_for('aufgaben-mail')`). Mehrfach ausführbar.
+> 3. Diese Edge Function neu deployen: `aufgaben-mail` (`verify_jwt = false` laut `supabase/config.toml`; sie
+>    prüft selbst den Cron-Schlüssel bzw. die Admin-Anmeldung). Außerdem `client-tasks` (Modul geändert).
+> 4. Keine Secrets anlegen oder ändern (nutzt das vorhandene `RESEND_API_KEY`).
+> 5. Publish (Schalter „Neue Aufgaben per Mail“ in den Einstellungen von Kunde, Headhunter und Admin).
+> 6. Am Code nichts ändern. Am Ende melden: Migration im Journal (Nummer), Cron-Job `aufgaben-mail` angelegt,
+>    Functions deployt, Publish durch.
+
+---

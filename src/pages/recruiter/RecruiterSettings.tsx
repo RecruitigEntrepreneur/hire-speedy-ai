@@ -21,6 +21,7 @@ import { ANSICHT_EVENT, schrift as leseSchrift, setSchrift, setWenigerBewegung, 
 import { useTerminseite } from '@/components/recruiter/termin/useTerminseite';
 import { normalizeRules } from '@/lib/interviewScheduling';
 import { cn } from '@/lib/utils';
+import { AufgabenMailSchalter } from '@/components/settings/AufgabenMailSchalter';
 
 /**
  * Einstellungen für Headhunter (16.11.2026, Stufe 1 aus der Recherche „die besten 15“).
@@ -301,6 +302,7 @@ function BenachrichtigungenBereich({ onBack }: { onBack: () => void }) {
         <Zeile titel={t('benachrichtigungen.inbox')} text={t('benachrichtigungen.inboxText')} />
       </SettingsBlock>
       <SettingsBlock title={t('benachrichtigungen.byMail')}>
+        <AufgabenMailSchalter du />
         <p className="text-sm">{t('benachrichtigungen.mailText')}</p>
         <p className="text-sm text-muted-foreground"><Trans t={t} i18nKey="benachrichtigungen.mailLater" components={{ link: <Link to="/recruiter/profile/partnerstatus" className="underline underline-offset-2 hover:text-foreground" /> }} /></p>
       </SettingsBlock>

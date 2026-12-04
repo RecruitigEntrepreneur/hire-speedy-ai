@@ -2,6 +2,12 @@ import type de from './de';
 import type { Messages } from '../../types';
 
 const en: Messages<typeof de> = {
+  taskMail: {
+    label: 'New tasks by email',
+    hintSie: 'When a new task comes in for you, you get an email with a direct link. Several new tasks arrive together in one email.',
+    hintDu: 'When a new task comes in for you, you get an email with a direct link. Several new tasks arrive together in one email.',
+    saveFailed: 'The setting could not be saved.',
+  },
   language: {
     label: 'Language',
     settingsHintClient: 'Applies to the interface and to emails we send you. Positions, candidate profiles and contracts stay in their own language.',

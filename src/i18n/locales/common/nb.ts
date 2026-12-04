@@ -2,6 +2,12 @@ import type de from './de';
 import type { Messages } from '../../types';
 
 const nb: Messages<typeof de> = {
+  taskMail: {
+    label: 'Nye oppgaver på e-post',
+    hintSie: 'Når det kommer en ny oppgave til deg, får du en e-post med direktelenke. Flere nye oppgaver kommer samlet i én e-post.',
+    hintDu: 'Når det kommer en ny oppgave til deg, får du en e-post med direktelenke. Flere nye oppgaver kommer samlet i én e-post.',
+    saveFailed: 'Innstillingen kunne ikke lagres.',
+  },
   language: {
     label: 'Språk',
     settingsHintClient: 'Gjelder grensesnittet og e-post til deg. Stillinger, kandidatprofiler og avtaler beholder sitt eget språk.',

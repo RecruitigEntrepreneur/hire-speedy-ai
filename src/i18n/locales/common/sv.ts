@@ -2,6 +2,12 @@ import type de from './de';
 import type { Messages } from '../../types';
 
 const sv: Messages<typeof de> = {
+  taskMail: {
+    label: 'Nya uppgifter via mejl',
+    hintSie: 'När en ny uppgift kommer till dig får du ett mejl med direktlänk. Flera nya uppgifter kommer samlade i ett mejl.',
+    hintDu: 'När en ny uppgift kommer till dig får du ett mejl med direktlänk. Flera nya uppgifter kommer samlade i ett mejl.',
+    saveFailed: 'Inställningen kunde inte sparas.',
+  },
   language: {
     label: 'Språk',
     settingsHintClient: 'Gäller gränssnittet och e-post till dig. Tjänster, kandidatprofiler och avtal behåller sitt eget språk.',
