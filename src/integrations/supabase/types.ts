@@ -5602,6 +5602,7 @@ export type Database = {
           final_at: string | null
           fixed_term: boolean | null
           id: string
+          job_decision: string | null
           job_id: string
           non_compete: boolean | null
           offer_id: string | null
@@ -5658,6 +5659,7 @@ export type Database = {
           final_at?: string | null
           fixed_term?: boolean | null
           id?: string
+          job_decision?: string | null
           job_id: string
           non_compete?: boolean | null
           offer_id?: string | null
@@ -5713,6 +5715,7 @@ export type Database = {
           final_at?: string | null
           fixed_term?: boolean | null
           id?: string
+          job_decision?: string | null
           job_id?: string
           non_compete?: boolean | null
           offer_id?: string | null
@@ -17575,21 +17578,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
-      admin_billing_settings_save: {
-        Args: { p: Json }
-        Returns: {
-          key: string
-          updated_at: string
-          updated_by: string | null
-          value: NonNullable<Json>
-        }
-        SetofOptions: {
-          from: "*"
-          to: "billing_settings"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
+      admin_billing_settings_save: { Args: { p: Json }; Returns: Json }
       admin_contact_reports: {
         Args: Record<PropertyKey, never>
         Returns: {

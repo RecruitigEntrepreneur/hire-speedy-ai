@@ -582,6 +582,20 @@
       "when": 1796385583294,
       "tag": "0082_aufgaben_mail",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796387655476,
+      "tag": "0083_rechnungsdaten_schluessel",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796387720847,
+      "tag": "0084_stelle_nach_besetzung",
+      "breakpoints": true
     }
   ]
 }
