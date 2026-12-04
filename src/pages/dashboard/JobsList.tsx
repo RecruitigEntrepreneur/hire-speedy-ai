@@ -179,10 +179,18 @@ export default function JobsList() {
   const newJob = () => navigate('/dashboard/aufnahme', { state: { from: '/dashboard/jobs' } });
   // Wieder aktivieren / duplizieren (04.12.2026, Luca): neuer Entwurf mit der ganzen Aufnahme der alten Stelle.
   // Die Aufnahme öffnet sofort und beginnt bei Schritt 1; jede Antwort ist vorausgewählt und leicht markiert.
+  // Ohne .select() nach dem INSERT (Notfall 04.12.2026, Luca): RETURNING prüft die Lese-Regel can_access_job, die die
+  // eben angelegte Zeile im selben Befehl noch nicht sieht; das Anlegen scheitert dann mit 42501. Deshalb vergibt der
+  // Browser die ID selbst, wie useClientIntake (writeJob).
+  const [duplicating, setDuplicating] = useState<string | null>(null);
   const duplicate = async (j: JobRow, ausArchiv = false) => {
+    if (duplicating) return;
     const r = j.raw;
     const { draftState, vorlage } = vorlageAusStelle(r);
-    const { data, error } = await supabase.from('jobs').insert({
+    const newId = crypto.randomUUID();
+    setDuplicating(j.id);
+    const { error } = await supabase.from('jobs').insert({
+      id: newId,
       client_id: user?.id, title: ausArchiv ? j.title : t('list.copyTitle', { title: j.title }), company_name: r.company_name, description: r.description,
       requirements: r.requirements, location: r.location, remote_type: r.remote_type, employment_type: r.employment_type,
       experience_level: r.experience_level, salary_min: r.salary_min, salary_max: r.salary_max, skills: r.skills,
@@ -190,9 +198,14 @@ export default function JobsList() {
       reports_to: r.reports_to, hiring_urgency: r.hiring_urgency, status: 'draft',
       ...(r.company_id ? { company_id: r.company_id } : {}),
       intake_payload: { ...(r.intake_payload ?? {}), source: 'dashboard_intake', draft_state: draftState, vorlage },
-    } as any).select('id').single();
-    if (error || !data) { toast({ title: t('list.duplicateError'), variant: 'destructive' }); return; }
-    navigate(`/dashboard/aufnahme/${(data as { id: string }).id}`, { state: { from: '/dashboard/jobs?tab=drafts' } });
+    } as any);
+    setDuplicating(null);
+    if (error) {
+      console.error('Stelle wieder aktivieren/kopieren fehlgeschlagen', error);
+      toast({ title: t('list.duplicateError'), description: error.message, variant: 'destructive' });
+      return;
+    }
+    navigate(`/dashboard/aufnahme/${newId}`, { state: { from: '/dashboard/jobs?tab=drafts' } });
   };
   const resume = async (j: JobRow) => {
     try { await resumeJob(j.id); toast({ title: t('list.resumed') }); void fetchJobs(); }
@@ -436,7 +449,9 @@ export default function JobsList() {
             />
           ) : (
             <div className="space-y-3">
-              {visible.map((j) => <ArchiveCard key={j.id} job={j} items={itemsByJob.get(j.id) ?? []} onDuplicate={() => duplicate(j, true)} />)}
+              {visible.map((j) => (
+                <ArchiveCard key={j.id} job={j} items={itemsByJob.get(j.id) ?? []} busy={duplicating === j.id} onReactivate={() => duplicate(j, true)} />
+              ))}
             </div>
           )}
         </div>
@@ -746,7 +761,9 @@ function DraftCard({ job, owner, picked, onPick, onOpen }: { job: JobRow; owner:
   );
 }
 
-function ArchiveCard({ job, items, onDuplicate }: { job: JobRow; items: BewerberItem[]; onDuplicate: () => void }) {
+// Archiv-Karte wie bisher (kleiner Knopf „Wieder aktivieren“ rechts). Der Knopf legt eine neue Stelle an und öffnet
+// die Aufnahme von Schritt 1 mit allen Antworten der alten Stelle vorausgewählt.
+function ArchiveCard({ job, items, busy, onReactivate }: { job: JobRow; items: BewerberItem[]; busy: boolean; onReactivate: () => void }) {
   const { t } = useTranslation('clientJobs');
   const start = job.raw?.approved_at ?? job.created_at;
   const end = job.raw?.closed_at ?? job.updated_at;
@@ -762,7 +779,9 @@ function ArchiveCard({ job, items, onDuplicate }: { job: JobRow; items: Bewerber
           <h3 className="truncate text-base font-semibold tracking-tight">{job.title}</h3>
           <p className="mt-0.5 text-sm text-muted-foreground">{[result, end ? t('jobs2.archive.closedOn', { date: fmtDate(end) }) : null].filter(Boolean).join(' · ')}</p>
         </div>
-        <Button variant="outline" size="sm" className="gap-1.5 rounded-full" onClick={onDuplicate}><Copy className="h-3.5 w-3.5" />{t('jobs2.archive.again')}</Button>
+        <Button variant="outline" size="sm" className="gap-1.5 rounded-full" disabled={busy} onClick={onReactivate}>
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Copy className="h-3.5 w-3.5" />}{t('jobs2.archive.again')}
+        </Button>
       </div>
     </CardShell>
   );

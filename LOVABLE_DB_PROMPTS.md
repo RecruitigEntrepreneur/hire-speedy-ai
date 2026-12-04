@@ -2437,3 +2437,21 @@ Die Etappen-Leiste der Aufnahme lässt nicht mehr vorspringen (zurück jederzeit
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
 ---
+
+## 97 — Notfall: Stelle aus dem Archiv wieder aktivieren (04.12.2026)
+
+Commit siehe `git log` („Notfall: Stelle aus dem Archiv wieder aktivieren scheiterte“). Nach Nr. 96.
+„Wieder aktivieren“ im Archiv endete live mit „Fehler beim Duplizieren“: Der Entwurf wurde mit
+`.select('id').single()` angelegt, und bei Stellen prüft das Zurückgeben die Lese-Regel `can_access_job`,
+die die eben angelegte Zeile im selben Befehl noch nicht sieht (42501). Jetzt vergibt der Browser die ID
+selbst und legt ohne Zurückgeben an, wie die normale Aufnahme. Archiv-Karte und Knopf bleiben wie bisher.
+Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
