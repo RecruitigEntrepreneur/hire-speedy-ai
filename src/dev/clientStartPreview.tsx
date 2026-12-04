@@ -16,7 +16,7 @@ if (!import.meta.env.DEV) throw new Error('This preview is only available in dev
 const scenario = new URLSearchParams(location.search).get('scenario') ?? 'luca';
 const user = {
   id: 'kunde-1', email: 'luca.bartosch@kanna-medics.de', app_metadata: {}, aud: 'authenticated', created_at: '2026-07-02T12:27:28Z',
-  user_metadata: { full_name: 'Luca Bartosch', ...(scenario === 'fertig' ? { client_tour_seen_at: '2026-09-26T08:00:00Z' } : {}) },
+  user_metadata: { full_name: 'Luca Bartosch', ...(scenario === 'fertig' ? { client_app_tour_seen_at: '2026-09-26T08:00:00Z' } : {}) },
 } as User;
 const session = { access_token: 'preview', refresh_token: 'preview', expires_in: 3600, token_type: 'bearer', user } as Session;
 

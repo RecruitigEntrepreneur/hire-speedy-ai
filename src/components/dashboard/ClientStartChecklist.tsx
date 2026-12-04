@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle2, Circle, Clock } from 'lucide-react';
+import { Circle, Clock } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
@@ -13,7 +12,7 @@ import { useCalendarStatus } from '@/components/interview/calendar/useCalendarSt
 import { useClientWaiting } from '@/hooks/useClientWaiting';
 import { PASSWORD_SET_KEY } from '@/lib/recruiterLogin';
 import {
-  CLIENT_START_HIDDEN_KEY, clientStartDone, clientStartSteps, currentFramework,
+  clientStartDone, clientStartSteps, currentFramework,
   type ClientStepId, type StartFramework, type StartJob,
 } from '@/lib/clientStart';
 
@@ -25,13 +24,12 @@ const PFLICHT: (keyof Awaited<ReturnType<typeof ladeFirmendaten>>['firma'])[] = 
 /**
  * „Ihr Start bei Matchunt“ (lib/clientStart.ts): Vertrag, erste Position,
  * Firmendaten, Kalender, Rundgang -- aus echten Daten, mit direktem Weg zum
- * nächsten Schritt. Wenn alles erledigt ist, eine schmale Zeile zum Ausblenden.
+ * nächsten Schritt. Wenn alles erledigt ist, verschwindet die Karte von selbst.
  */
 export function ClientStartChecklist({ onTour }: { onTour: () => void }) {
   const { t } = useTranslation('clientDashboard');
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [hidden, setHidden] = useState(false);
   const calendar = useCalendarStatus();
   const contract = useClientWaiting();
 
@@ -73,21 +71,9 @@ export function ClientStartChecklist({ onTour }: { onTour: () => void }) {
     else if (id === 'calendar') navigate('/dashboard/settings#kalender');
   };
 
-  if (done === steps.length) {
-    if (hidden || user.user_metadata?.[CLIENT_START_HIDDEN_KEY]) return null;
-    const hide = () => {
-      setHidden(true);
-      void supabase.auth.updateUser({ data: { [CLIENT_START_HIDDEN_KEY]: new Date().toISOString() } }).then(({ error }) => {
-        if (error) console.warn('[start] Ausblenden nicht gespeichert', error.message);
-      });
-    };
-    return (
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/30 px-4 py-2.5 text-sm">
-        <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-success" />{t('start.allSet')}</span>
-        <button type="button" onClick={hide} className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">{t('start.hide')}</button>
-      </div>
-    );
-  }
+  // Alles erledigt (4 von 4): die Karte verschwindet von selbst (04.12.2026, Luca). Wird ein Schritt
+  // wieder offen (z. B. Kalender abgelaufen), erscheint sie mit genau diesem Schritt wieder.
+  if (done === steps.length) return null;
 
   // Kompakt wie beim Headhunter (30.11.2026): Fortschritt in einer Zeile, darunter nur die
   // offenen Schritte, jeder mit Stand und anklickbar. Der Kalender steht nicht doppelt:

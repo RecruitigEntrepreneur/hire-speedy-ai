@@ -2533,3 +2533,18 @@ als „wie bei Ihrer letzten Stelle“ vorausgewählt. Nur Frontend.
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
 ---
+
+## 102 — Kunden-Dashboard: „Ihr Start bei Matchunt“ verschwindet bei 4 von 4 von selbst (04.12.2026)
+
+Commit siehe `git log` („Dashboard: ‚Ihr Start‘ verschwindet, wenn alles erledigt ist“). Nach Nr. 101.
+Bisher blieb bei 4 von 4 eine Zeile „Alles erledigt · Ausblenden“ oben stehen, bis der Kunde sie wegklickte.
+Jetzt verschwindet die Karte von selbst; wird ein Schritt wieder offen, erscheint sie mit diesem Schritt. Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
