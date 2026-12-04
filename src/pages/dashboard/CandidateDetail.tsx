@@ -79,6 +79,7 @@ import { clientTasksApi, taskMainLabel, useClientTasksFor, type ClientTask } fro
 import { ClientTaskWindow, type TaskHandlers } from '@/components/client/tasks/ClientTaskWindow';
 import { ProfileTaskCards, ProfileTaskCardsLoading, TASK_ICON } from '@/components/client/tasks/ClientTaskParts';
 import { kundenGeld } from '@/lib/contractingKunde';
+import { loadClientCv } from '@/lib/clientCandidateCv';
 
 // ============================================================================
 // Helpers
@@ -173,6 +174,9 @@ export default function CandidateDetail() {
   });
   const [showAsk, setShowAsk] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
+  // Original-Lebenslauf: lädt gerade / die Function meldete „keiner da“ (dann grauer Knopf)
+  const [cvBusy, setCvBusy] = useState(false);
+  const [cvFehlt, setCvFehlt] = useState(false);
 
   // Team-Kontext: Viewer sind read-only; Mitgliederliste für @-Mentions
   const { organization: myOrg, myRole: myOrgRole } = useMyOrganization();
@@ -579,6 +583,19 @@ export default function CandidateDetail() {
       setPdfBusy(false);
     }
   };
+
+  // Original-Lebenslauf (04.12.2026): Link von client-candidate-cv, gilt eine Stunde und lädt die Datei herunter.
+  // cv_url ist bei neuen Uploads leer und der Speicher für Kunden gesperrt -- darum nicht mehr cvUrl direkt.
+  const openOriginalCv = async () => {
+    setCvBusy(true);
+    const res = await loadClientCv(submissionId);
+    setCvBusy(false);
+    if ('url' in res) { window.location.assign(res.url); return; }
+    // ältere Kandidaten mit externem Link statt Datei
+    if (res.reason === 'none' && cvUrl && !cvUrl.includes('/cv-documents/')) { window.open(cvUrl, '_blank', 'noopener'); return; }
+    if (res.reason === 'none') { setCvFehlt(true); sonnerToast(tc('detail.cvNone', { name: hhName })); return; }
+    sonnerToast.error(tc('detail.cvFailed'));
+  };
   const showAgendaLink = ['geplant', 'feedback', 'feedback_nodate', 'interview_phase', 'opted_in'].includes(state.key);
   const nextRoundNo = Number((state.params as { round?: number } | undefined)?.round ?? 2);
   // Angebot über den Headhunter: Schritte stehen in der Angebots-Box, nicht im Hauptknopf
@@ -873,23 +890,26 @@ export default function CandidateDetail() {
                       <TooltipContent>LinkedIn</TooltipContent>
                     </Tooltip>
                   )}
-                  {cvUrl ? (
+                  {!cvFehlt ? (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => window.open(cvUrl, '_blank')}>
-                          <FileText className="h-3.5 w-3.5" />
+                        <Button variant="outline" size="icon" className="h-8 w-8" aria-label={tc('detail.cvOriginal')} onClick={() => void openOriginalCv()} disabled={cvBusy}>
+                          {cvBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
                         </Button>
                       </TooltipTrigger>
-                      <TooltipContent>{t('bewerber.detail.cv_open')}</TooltipContent>
+                      <TooltipContent>{tc('detail.cvOriginal')}</TooltipContent>
                     </Tooltip>
                   ) : (
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button variant="outline" size="icon" className="h-8 w-8 opacity-40 cursor-not-allowed" disabled>
-                          <FileText className="h-3.5 w-3.5" />
-                        </Button>
+                        {/* span: ein deaktivierter Knopf zeigt sonst keinen Tooltip */}
+                        <span tabIndex={0}>
+                          <Button variant="outline" size="icon" className="h-8 w-8 opacity-40 cursor-not-allowed" disabled>
+                            <FileText className="h-3.5 w-3.5" />
+                          </Button>
+                        </span>
                       </TooltipTrigger>
-                      <TooltipContent>{t('bewerber.detail.cv_missing')}</TooltipContent>
+                      <TooltipContent>{tc('detail.cvNone', { name: hhName })}</TooltipContent>
                     </Tooltip>
                   )}
                 </div>
@@ -1150,15 +1170,15 @@ export default function CandidateDetail() {
                 </div>
               )}
               {identityUnlocked ? (
-                cvUrl ? (
-                  <Button variant="outline" size="sm" className="w-full" onClick={() => window.open(cvUrl, '_blank')}>
-                    <FileText className="h-3.5 w-3.5 mr-1.5" />
-                    {t('bewerber.detail.cv_open')}
+                !cvFehlt ? (
+                  <Button variant="outline" size="sm" className="w-full" onClick={() => void openOriginalCv()} disabled={cvBusy}>
+                    {cvBusy ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <FileText className="h-3.5 w-3.5 mr-1.5" />}
+                    {tc('detail.cvOriginal')}
                   </Button>
                 ) : (
-                  <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                    <FileText className="h-3.5 w-3.5" />
-                    {t('bewerber.detail.cv_missing')}
+                  <p className="text-xs text-muted-foreground flex items-start gap-1.5">
+                    <FileText className="mt-px h-3.5 w-3.5 shrink-0" />
+                    {tc('detail.cvNone', { name: hhName })}
                   </p>
                 )
               ) : (

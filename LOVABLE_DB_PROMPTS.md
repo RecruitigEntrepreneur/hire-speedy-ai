@@ -2323,3 +2323,20 @@ Dazu Commit „App startet überall hell, dunkel nur nach eigener Wahl“: Auch 
 > 6. Am Code nichts ändern. Am Ende melden: Deploy und Publish durch.
 
 ---
+
+## 92 — Kunde: Original-Lebenslauf öffnen; „Kandidatenprofil (PDF)“ statt „Lebenslauf (PDF)“ (04.12.2026)
+
+Commit siehe `git log` („Kunde: Original-Lebenslauf über client-candidate-cv …“). Nach Nr. 91.
+Luca (Kunde) konnte beim freigegebenen Kandidaten den Original-Lebenslauf nicht öffnen: Der Knopf neben Mail und
+Telefon war immer grau, weil er `candidates.cv_url` las (bei neuen Uploads leer, Datei liegt in
+`candidate_documents`). Jetzt holt er den Link über die schon deployte Edge Function `client-candidate-cv`.
+Der untere Knopf erzeugt das Matchunt-Profil und heißt jetzt „Kandidatenprofil (PDF)“. Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen (`client-candidate-cv` ist schon live und bleibt unverändert).
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
