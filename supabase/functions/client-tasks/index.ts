@@ -8,6 +8,7 @@ import { authUser, defaultCtx, interviewFailure, must } from '../_shared/intervi
 import {
   answerQuestion, askFollowup, confirmStart, forwardQuestion, invoicePaid, invoiceQuestion, listClientTasks, logDone, questionColleagues,
 } from '../_shared/client-tasks.ts';
+import { loadBillingSettings } from '../_shared/billing-config.ts';
 
 serve(async (req) => {
   const pre = preflight(req);
@@ -17,6 +18,7 @@ serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const user = await authUser(req);
     const ctx = defaultCtx(serviceClient());
+    await loadBillingSettings(ctx.db);
     switch (body.action ?? 'list') {
       case 'list': return json(await listClientTasks(ctx, user, body));
       case 'log_done': return json(await logDone(ctx, user, body));

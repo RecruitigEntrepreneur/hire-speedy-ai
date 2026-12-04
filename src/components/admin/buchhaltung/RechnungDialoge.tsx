@@ -12,6 +12,7 @@ import {
   base64Url, buchhaltungApi, dateShort, eur, euroInput, parseEuro, todayIso, type CorrectionChanges, type InvoiceItem,
 } from '@/lib/buchhaltungApi';
 import { CheckList, Loading, errText, useRefresh } from './ui';
+import { RechnungsdatenErgaenzen } from './RechnungsdatenErgaenzen';
 
 // ---------------------------------------------------------------------------
 // A3 Rechnung prüfen
@@ -39,6 +40,8 @@ export function PruefDialog({ invoiceId, onClose }: { invoiceId: string | null; 
     } catch (e) { toast.error(errText(e)); } finally { setBusy(false); }
   };
   const blocked = !d?.canRelease || (d.poFollowsPossible && !poFollows) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  // Fehlt Nummernkreis oder Bankverbindung: direkt hier ergänzen (04.12.2026)
+  const fehlt = (prefix: string) => !!d?.checks.some((c) => c.state === 'fail' && c.label.startsWith(prefix));
   return (
     <Dialog open={!!invoiceId} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-h-[94vh] overflow-y-auto sm:max-w-4xl">
@@ -53,6 +56,7 @@ export function PruefDialog({ invoiceId, onClose }: { invoiceId: string | null; 
             </div>
             <div className="space-y-4">
               <CheckList checks={d.checks} />
+              <RechnungsdatenErgaenzen needNumbering={fehlt('Nummernkreis')} needBank={fehlt('Bankverbindung')} onSaved={() => void q.refetch()} />
               {d.poFollowsPossible && (
                 <label className="flex items-start gap-2 text-sm">
                   <Checkbox checked={poFollows} onCheckedChange={(v) => setPoFollows(v === true)} className="mt-0.5" />

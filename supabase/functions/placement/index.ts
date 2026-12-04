@@ -14,6 +14,7 @@ import {
   reportEndForClient, setPurchaseOrder, startAnswer,
 } from '../_shared/besetzung-service.ts';
 import { clientInvoices, invoiceFiles, updateBillingSettings } from '../_shared/billing-service.ts';
+import { loadBillingSettings } from '../_shared/billing-config.ts';
 
 serve(async (req) => {
   const pre = preflight(req);
@@ -23,6 +24,7 @@ serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const user = await authUser(req);
     const ctx = placementCtx(defaultCtx(serviceClient()));
+    await loadBillingSettings(ctx.db);
     switch (body.action) {
       case 'admin_overview': return json(await adminOverview(ctx, user));
       case 'invoice_preview': return json(await invoicePreview(ctx, user, body));

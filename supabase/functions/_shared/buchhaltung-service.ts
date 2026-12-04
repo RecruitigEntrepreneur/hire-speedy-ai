@@ -16,7 +16,7 @@ import {
   PACKAGE_NAMES, assertPeriodOpen, bookPayment, docOf, loadInvoice, notify, refreshDraft, releaseInvoiceCore, signedOnOf, todayKey,
   type PlacementCtx,
 } from './placement-service.ts';
-import { COUNTRY_NAMES, NUMBERING, formatNumber, releaseBlockers, taxCaseFor } from './billing-config.ts';
+import { COUNTRY_NAMES, NUMBERING, counterYear, formatNumber, releaseBlockers, taxCaseFor } from './billing-config.ts';
 import { eur, renderInvoicePdf } from './invoice-pdf.ts';
 import { layout } from './intake-mail.ts';
 import { isPackageKey, versionOfSnapshot } from './konditionen.ts';
@@ -385,7 +385,7 @@ export async function correctionPreview(ctx: PlacementCtx, user: User, body: any
 }
 
 async function nextNumber(ctx: PlacementCtx, kind: 'invoice' | 'cancellation', year: number) {
-  const { data: n, error } = await ctx.db.rpc('next_document_number', { _kind: kind, _year: year, _start: NUMBERING[kind].startNext });
+  const { data: n, error } = await ctx.db.rpc('next_document_number', { _kind: kind, _year: counterYear(NUMBERING[kind].template, year), _start: NUMBERING[kind].startNext });
   must(!error && typeof n === 'number', 'Die Belegnummer konnte nicht vergeben werden.');
   return formatNumber(NUMBERING[kind].template, year, n as number);
 }

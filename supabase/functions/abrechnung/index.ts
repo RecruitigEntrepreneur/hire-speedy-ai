@@ -14,6 +14,7 @@ import {
   creditNoteFile, creditNotes, creditNotesExport, halfway, jobTerms, objection, overview, placementView, reportStart,
   saveBillingProfile, selfBillingObjection, statement,
 } from '../_shared/abrechnung-service.ts';
+import { loadBillingSettings } from '../_shared/billing-config.ts';
 
 serve(async (req) => {
   const pre = preflight(req);
@@ -23,6 +24,7 @@ serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const user = await authUser(req);
     const ctx = abrechnungCtx(placementCtx(defaultCtx(serviceClient())));
+    await loadBillingSettings(ctx.db);
     switch (body.action) {
       // H8–H10, J5
       case 'overview': return json(await overview(ctx, user, body));

@@ -13,6 +13,7 @@ import { placementCtx } from '../_shared/placement-service.ts';
 import { runStartChecks } from '../_shared/nachbesetzung.ts';
 import { runPaymentReminders } from '../_shared/mahnwesen.ts';
 import { runRecruiterTasks } from '../_shared/abrechnung-service.ts';
+import { loadBillingSettings } from '../_shared/billing-config.ts';
 
 const CRON_TOKEN_NAME = 'buchhaltung-taeglich';
 
@@ -21,6 +22,7 @@ serve(async (req) => {
   if (pre) return pre;
   try {
     const db = serviceClient();
+    await loadBillingSettings(db);
     const token = req.headers.get('x-cron-token');
     if (!token) return fail('not_allowed', 'Nur für den täglichen Lauf.');
     const { data: valid, error } = await db.rpc('cron_token_valid', { _name: CRON_TOKEN_NAME, _token: token });

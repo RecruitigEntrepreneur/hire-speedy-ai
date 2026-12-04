@@ -1,7 +1,8 @@
 // Rechnungsabsender, Bankverbindung und Nummernkreis (Paket 4a, 22.10.2026).
-// Absender laut Impressum. Bankverbindung und Anschluss an die bestehenden
-// Rechnungsnummern trägt Marko ein; solange sie fehlen, bleibt „Freigeben“
-// gesperrt und Rechnungen entstehen nur als Entwurf.
+// Absender laut Impressum. Bankverbindung und Nummernkreis trägt der Admin ein; solange sie fehlen,
+// bleibt „Freigeben“ gesperrt und Rechnungen entstehen nur als Entwurf.
+// Seit 04.12.2026 direkt im Admin (Rechnung prüfen › Ergänzen, Tabelle billing_settings); die Secrets
+// unten bleiben Rückfall. Jede Function, die rechnet, ruft zu Beginn loadBillingSettings(db) auf.
 
 export const ISSUER = {
   name: 'Bluewater & Bridge GmbH',
@@ -30,13 +31,15 @@ const env = (key: string): string => {
   }
 };
 
-/** Bankverbindung für das Zahlungsziel auf der Rechnung (fehlt noch). */
-export const BANK = {
+const ENV_BANK = {
   holder: env('BILLING_BANK_HOLDER'),
   iban: env('BILLING_BANK_IBAN').replace(/\s+/g, '').toUpperCase(),
   bic: env('BILLING_BANK_BIC').replace(/\s+/g, '').toUpperCase(),
   bank: env('BILLING_BANK_NAME'),
 };
+
+/** Bankverbindung für das Zahlungsziel auf der Rechnung (Admin-Eintrag, sonst Secrets). */
+export const BANK = { ...ENV_BANK };
 
 /**
  * Nummernkreise. template: {YYYY} = Jahr, {NNNN} = laufende Nummer (Stellen = Anzahl N).
@@ -47,11 +50,70 @@ const startOf = (key: string) => {
   const n = Number(env(key));
   return Number.isInteger(n) && n > 0 ? n : 1;
 };
-export const NUMBERING: Record<'invoice' | 'cancellation' | 'credit_note', { template: string; startNext: number }> = {
+export type NumberKind = 'invoice' | 'cancellation' | 'credit_note';
+const ENV_NUMBERING: Record<NumberKind, { template: string; startNext: number }> = {
   invoice: { template: env('BILLING_NUMBER_INVOICE'), startNext: startOf('BILLING_NUMBER_INVOICE_START') },
   cancellation: { template: env('BILLING_NUMBER_CANCELLATION'), startNext: startOf('BILLING_NUMBER_CANCELLATION_START') },
   credit_note: { template: env('BILLING_NUMBER_CREDIT_NOTE'), startNext: startOf('BILLING_NUMBER_CREDIT_NOTE_START') },
 };
+export const NUMBERING: Record<NumberKind, { template: string; startNext: number }> = {
+  invoice: { ...ENV_NUMBERING.invoice },
+  cancellation: { ...ENV_NUMBERING.cancellation },
+  credit_note: { ...ENV_NUMBERING.credit_note },
+};
+
+/** Zeile aus billing_settings (Admin-Eintrag, 04.12.2026). Leere Felder: Secrets gelten. */
+export interface BillingSettingsRow {
+  bank_holder?: string | null; bank_iban?: string | null; bank_bic?: string | null; bank_name?: string | null;
+  number_invoice?: string | null; number_invoice_start?: number | null;
+  number_credit_note?: string | null; number_credit_note_start?: number | null;
+  number_cancellation?: string | null; number_cancellation_start?: number | null;
+}
+
+const filled = (v: string | null | undefined) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+const startFrom = (v: number | null | undefined, fallback: number) => (Number.isInteger(v) && Number(v) > 0 ? Number(v) : fallback);
+
+/** Admin-Eintrag über die Secrets legen (ohne Zeile: nur Secrets). Ändert BANK und NUMBERING an Ort und Stelle. */
+export function applyBillingSettings(row: BillingSettingsRow | null | undefined): void {
+  const r = row ?? {};
+  BANK.holder = filled(r.bank_holder) ?? ENV_BANK.holder;
+  BANK.iban = filled(r.bank_iban)?.replace(/\s+/g, '').toUpperCase() ?? ENV_BANK.iban;
+  BANK.bic = filled(r.bank_bic)?.replace(/\s+/g, '').toUpperCase() ?? ENV_BANK.bic;
+  BANK.bank = filled(r.bank_name) ?? ENV_BANK.bank;
+  const kinds: [NumberKind, string | null | undefined, number | null | undefined][] = [
+    ['invoice', r.number_invoice, r.number_invoice_start],
+    ['credit_note', r.number_credit_note, r.number_credit_note_start],
+    ['cancellation', r.number_cancellation, r.number_cancellation_start],
+  ];
+  for (const [kind, template, start] of kinds) {
+    const t = filled(template);
+    NUMBERING[kind].template = t ?? ENV_NUMBERING[kind].template;
+    NUMBERING[kind].startNext = t ? startFrom(start, 1) : ENV_NUMBERING[kind].startNext;
+  }
+}
+
+// Locker getippt: Edge Functions reichen ihren SupabaseClient durch, Tests ein schlichtes Objekt.
+// deno-lint-ignore no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Db = { from: (table: string) => any };
+
+/** Zu Beginn jeder Anfrage: Admin-Eintrag laden. Fehlt die Tabelle (Migration noch nicht da), gelten die Secrets. */
+export async function loadBillingSettings(db: Db): Promise<void> {
+  try {
+    const { data, error } = await db.from('billing_settings').select('*').limit(1).maybeSingle();
+    applyBillingSettings(error ? null : (data as BillingSettingsRow | null));
+  } catch (_e) {
+    applyBillingSettings(null);
+  }
+}
+
+/**
+ * Jahr für den Zähler (next_document_number): Ein Muster mit {YYYY}/{YY} zählt je Jahr neu,
+ * eines ohne Jahr (z. B. „RE{NNNN}“, Anschluss an Lexware) fortlaufend über alle Jahre (Zähler-Jahr 0).
+ */
+export function counterYear(template: string, year: number): number {
+  return /\{YY(YY)?\}/.test(template) ? year : 0;
+}
 
 /** Basiszinssatz in Prozent für Verzugszinsen (§ 288 BGB); leer = beim Mahnen eintragen. */
 export const BASE_RATE_PCT: number | null = env('BILLING_BASE_RATE_PCT') ? Number(env('BILLING_BASE_RATE_PCT').replace(',', '.')) : null;
@@ -63,7 +125,7 @@ export const PAYMENT_TERMS_DAYS = 14;
 export function releaseBlockers(kind: 'invoice' | 'cancellation' | 'credit_note' = 'invoice'): string[] {
   const out: string[] = [];
   if (!NUMBERING[kind].template) {
-    out.push(kind === 'credit_note' ? 'Nummernkreis für Gutschriften' : kind === 'cancellation' ? 'Nummernkreis für Stornorechnungen' : 'Nummernkreis (Anschluss an die bestehenden Nummern)');
+    out.push(kind === 'credit_note' ? 'Nummernkreis für Gutschriften' : kind === 'cancellation' ? 'Nummernkreis für Stornorechnungen' : 'Nummernkreis für Rechnungen');
   }
   if (kind !== 'cancellation' && (!BANK.iban || !BANK.holder)) out.push('Bankverbindung');
   return out;

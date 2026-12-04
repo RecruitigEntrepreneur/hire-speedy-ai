@@ -8,7 +8,7 @@ import type { SupabaseClient, User } from 'https://esm.sh/@supabase/supabase-js@
 import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 import { billingOwnerOfJob, billingScope, canSeeInvoice } from './billing-access.ts';
 import { dbFail, must, type ServiceCtx } from './interview-service.ts';
-import { PAYMENT_TERMS_DAYS, VAT_RATE, NUMBERING, formatNumber, releaseBlockers, taxCaseFor } from './billing-config.ts';
+import { PAYMENT_TERMS_DAYS, VAT_RATE, NUMBERING, counterYear, formatNumber, releaseBlockers, taxCaseFor } from './billing-config.ts';
 import { eur, renderInvoicePdf, type InvoiceDoc } from './invoice-pdf.ts';
 import { esc, layout } from './intake-mail.ts';
 import { bountyFor, differenceFeeCents, isPackageKey, snapshotWithConditions, splitFor, versionOfSnapshot, type PackageKey } from './konditionen.ts';
@@ -524,7 +524,7 @@ export async function releaseInvoiceCore(ctx: PlacementCtx, rawInv: any, actorId
   const recipientEmail = (typeof body?.email === 'string' && body.email.trim()) || inv.recipient?.email;
   must(recipientEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail), 'Bitte die Rechnungs-E-Mail des Kunden angeben.');
   const year = Number(today.slice(0, 4));
-  const { data: n, error: nErr } = await ctx.db.rpc('next_document_number', { _kind: 'invoice', _year: year, _start: NUMBERING.invoice.startNext });
+  const { data: n, error: nErr } = await ctx.db.rpc('next_document_number', { _kind: 'invoice', _year: counterYear(NUMBERING.invoice.template, year), _start: NUMBERING.invoice.startNext });
   must(!nErr && typeof n === 'number', 'Die Rechnungsnummer konnte nicht vergeben werden.');
   const number = formatNumber(NUMBERING.invoice.template, year, n as number);
   const due = plusDays(today, inv.payment_terms_days ?? PAYMENT_TERMS_DAYS);

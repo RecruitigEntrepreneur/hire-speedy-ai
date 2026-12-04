@@ -22,6 +22,7 @@ import {
 import { exportBookings, exportDocuments, exportOpenItems, exportOverview, lockPeriod } from '../_shared/buchhaltung-export.ts';
 import { announceConditions, conditionsOverview, setConditionsDate } from '../_shared/buchhaltung-konditionen.ts';
 import { cooperationAction, cooperationDetail, cooperationList } from '../_shared/buchhaltung-zusammenarbeit.ts';
+import { loadBillingSettings } from '../_shared/billing-config.ts';
 
 serve(async (req) => {
   const pre = preflight(req);
@@ -31,6 +32,7 @@ serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const user = await authUser(req);
     const ctx = placementCtx(defaultCtx(serviceClient()));
+    await loadBillingSettings(ctx.db);
     await requireAdminUser(ctx, user);
     switch (body.action) {
       // A1/A2 Fahrplan und Rechnungen

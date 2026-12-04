@@ -2324,24 +2324,31 @@ Dazu Commit „App startet überall hell, dunkel nur nach eigener Wahl“: Auch 
 
 ---
 
-## 92 — Kunde: Original-Lebenslauf öffnen; Headhunter: Besetzung in „Dein Geld“ und auf den Prozess-Karten (04.12.2026)
+## 92 — Rechnungsdaten im Admin; Liga sofort; Original-Lebenslauf; Besetzung in „Dein Geld“ (04.12.2026)
 
-Zwei Commits siehe `git log` („Kunde: Original-Lebenslauf über client-candidate-cv …“ und
-„Headhunter: Besetzung sofort in Dein Geld …“). Nach Nr. 91.
-Luca (Kunde) konnte beim freigegebenen Kandidaten den Original-Lebenslauf nicht öffnen: Der Knopf neben Mail und
-Telefon war immer grau, weil er `candidates.cv_url` las (bei neuen Uploads leer, Datei liegt in
-`candidate_documents`). Jetzt holt er den Link über die schon deployte Edge Function `client-candidate-cv`.
-Der untere Knopf erzeugt das Matchunt-Profil und heißt jetzt „Kandidatenprofil (PDF)“.
-Headhunter: Nach der Besetzung zeigt „Dein Geld“ auf der Startseite sofort „Wartet auf Antritt“ und „Wartet auf
-Ende der Garantie“ (Zahlen aus der schon deployten Function `abrechnung`); die Besetzung zählt nicht mehr mit 10 %
-in „Erwartbar aus der Pipeline“. Die Prozess-Karten (Kandidatenprofil, Stelle) kennen die Stufe „placed“: grün,
-„Eingestellt“, Antrittstag. Nur Frontend.
+Fünf Commits siehe `git log` (nach Nr. 91): „Kunde: Original-Lebenslauf …“, „Headhunter: Besetzung sofort in Dein Geld …“,
+„Liga: Punkte sofort …“, „Rechnungsdaten im Admin …“.
+* Rechnungen: Bankverbindung und Nummernkreise trägt der Admin jetzt direkt im Fenster „Rechnung prüfen“ ein
+  (Tabelle `billing_settings`, nur Admins). Die Secrets `BILLING_*` bleiben Rückfall. Muster ohne Jahr zählen
+  fortlaufend (Zähler-Jahr 0). Ein Nummernkreis mit vergebenen Nummern ist gesperrt.
+* Liga: `liga_refresh()` rechnet die laufende Saison beim Öffnen neu (höchstens einmal pro Minute), statt nur nachts.
+* Kunde: Original-Lebenslauf über die schon deployte Function `client-candidate-cv`; „Kandidatenprofil (PDF)“.
+* Headhunter: „Dein Geld“ zeigt Geld aus Besetzungen sofort; Prozess-Karten kennen „placed“.
 
 > 1. Aktuellen Stand von `main` übernehmen.
-> 2. Keine Migration ausführen.
-> 3. Keine Edge Function deployen (`client-candidate-cv` ist schon live und bleibt unverändert).
+> 2. Genau diese 2 Migrationen in dieser Reihenfolge ausführen, keine andere:
+>    1. `supabase/migrations/20261204100000_liga_sofort.sql` (Spalte `computed_at` an `liga_seasons`, Funktion
+>       `liga_refresh`)
+>    2. `supabase/migrations/20261204110000_rechnungsdaten_admin.sql` (Tabelle `billing_settings` mit RLS, Funktionen
+>       `iban_valid`, `billing_number_template_valid`, `admin_billing_settings_save`, `admin_billing_numbers_in_use`;
+>       Prüfregel für `document_counters.year` erlaubt zusätzlich 0)
+>    Keine Daten-Einfügungen, kein Cron, keine neuen Secrets. Beide mehrfach ausführbar.
+> 3. Genau diese 10 Edge Functions deployen (laden jetzt die Rechnungsdaten, Modul `_shared/billing-config.ts`
+>    geändert): `abrechnung`, `buchhaltung`, `buchhaltung-taeglich`, `client-tasks`, `contract-followups`,
+>    `contract-sign`, `contract-status`, `employment-contract`, `employment-docusign-webhook`, `placement`.
 > 4. Keine Secrets anlegen oder ändern.
 > 5. Publish.
-> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+> 6. Am Code nichts ändern. Falls etwas nicht durchläuft, alle Befunde gesammelt mit Grund melden. Am Ende melden:
+>    beide Migrationen im Journal (Nummern), welche Functions deployt sind, Publish durch.
 
 ---

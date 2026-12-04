@@ -7,6 +7,7 @@ import { serviceClient } from '../_shared/intake-core.ts';
 import { verifyWebhook } from '../_shared/docusign.ts';
 import { defaultCtx } from '../_shared/interview-service.ts';
 import { applyEnvelopeEvent, contractCtx, type SignerSnapshot } from '../_shared/contract-service.ts';
+import { loadBillingSettings } from '../_shared/billing-config.ts';
 
 serve(async (req) => {
   if (req.method !== 'POST') return fail('invalid_request', 'POST erforderlich.');
@@ -22,7 +23,9 @@ serve(async (req) => {
     if (typeof envelopeId !== 'string') return json({ ignored: true });
     const summary = data.envelopeSummary ?? {};
     const snap: SignerSnapshot = { status: String(summary.status ?? ''), signers: summary?.recipients?.signers ?? [] };
-    const result = await applyEnvelopeEvent(contractCtx(defaultCtx(serviceClient())), envelopeId, snap);
+    const ctx = contractCtx(defaultCtx(serviceClient()));
+    await loadBillingSettings(ctx.db);
+    const result = await applyEnvelopeEvent(ctx, envelopeId, snap);
     return json({ ok: true, ...result });
   } catch (e) {
     console.error('[employment-docusign-webhook]', e);

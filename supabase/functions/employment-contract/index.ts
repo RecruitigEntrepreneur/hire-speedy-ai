@@ -9,6 +9,7 @@ import {
   adminCases, changeSigner, check, confirm, contractContext, contractCtx, drop, refreshDigital, report, resendDigital, resendLink, sendDigital, sendSelf,
   signedDocument, signUrl, undo, voidDigital,
 } from '../_shared/contract-service.ts';
+import { loadBillingSettings } from '../_shared/billing-config.ts';
 
 serve(async (req) => {
   const pre = preflight(req);
@@ -18,6 +19,7 @@ serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const user = await authUser(req);
     const ctx = contractCtx(defaultCtx(serviceClient()));
+    await loadBillingSettings(ctx.db);
     switch (body.action) {
       case 'context': return json(await contractContext(ctx, user, body));
       case 'send_self': return json(await sendSelf(ctx, user, body));

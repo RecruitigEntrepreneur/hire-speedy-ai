@@ -17,7 +17,7 @@ import type { User } from 'https://esm.sh/@supabase/supabase-js@2';
 import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 import { dbFail, must } from './interview-service.ts';
 import { assertPeriodOpen, bucketFiles, notify, profile, todayKey, type FilePort, type PlacementCtx } from './placement-service.ts';
-import { BANK, ISSUER, NUMBERING, formatNumber, releaseBlockers } from './billing-config.ts';
+import { BANK, ISSUER, NUMBERING, counterYear, formatNumber, releaseBlockers } from './billing-config.ts';
 import { eur, renderCreditNotePdf } from './invoice-pdf.ts';
 import { esc, layout } from './intake-mail.ts';
 import { dateKeyIn, eurCentsIn, m, tx, type Lang } from './notify-i18n.ts';
@@ -337,7 +337,7 @@ export async function createCreditRun(ctx: PlacementCtx, user: User, body: any) 
       const net = approved.reduce((a, i) => a + i.amountCents, 0);
       const tax = creditTax(g.taxMode, net);
       const year = Number(today.slice(0, 4));
-      const { data: n, error: nErr } = await ctx.db.rpc('next_document_number', { _kind: 'credit_note', _year: year, _start: NUMBERING.credit_note.startNext });
+      const { data: n, error: nErr } = await ctx.db.rpc('next_document_number', { _kind: 'credit_note', _year: counterYear(NUMBERING.credit_note.template, year), _start: NUMBERING.credit_note.startNext });
       must(!nErr && typeof n === 'number', 'Die Gutschriftnummer konnte nicht vergeben werden.');
       const number = formatNumber(NUMBERING.credit_note.template, year, n as number);
       const payUntil = creditPayUntil(today);
