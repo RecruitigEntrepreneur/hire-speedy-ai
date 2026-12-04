@@ -49,4 +49,20 @@ describe('Stelle aus dem Archiv als Vorlage', () => {
     expect(wieVorlage(null, 'location', 'Berlin')).toBe(false);
     expect(wieVorlage(vorlage, 'industry', '')).toBe(false);
   });
+
+  it('ohne gespeicherte Aufnahme: vollständiger Katalog, damit die Aufnahme nicht abstürzt (Notfall 04.12.2026)', () => {
+    const { draftState } = vorlageAusStelle({ id: 'j2', title: 'Lagerleitung', location: 'Augsburg', employment_type: 'full-time', intake_payload: {} });
+    const cat = draftState.dyn.catalog;
+    expect(cat.conflicts).toEqual([]);
+    expect(cat.askedQuestions).toEqual([]);
+    expect(cat.askedFollowups).toEqual([]);
+    expect(cat.skillSuggestions).toEqual([]);
+    expect(cat.known).toEqual({});
+  });
+
+  it('alte Widersprüche der früheren Stelle kommen nicht mit', () => {
+    const { draftState } = vorlageAusStelle({ id: 'j3', title: 'PTA', intake_payload: { draft_state: { type: 'full-time', built: { title: 'PTA' }, dyn: { catalog: { known: {}, conflicts: [{ a: 1 }] } } } } });
+    expect(draftState.dyn.catalog.conflicts).toEqual([]);
+    expect(draftState.dyn.catalog.askedQuestions).toEqual([]);
+  });
 });

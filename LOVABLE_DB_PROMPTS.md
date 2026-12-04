@@ -2455,3 +2455,20 @@ Nur Frontend.
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
 ---
+
+## 98 — Notfall: „Wieder aktivieren“ öffnete eine abstürzende Aufnahme (04.12.2026)
+
+Commit siehe `git log` („Notfall: Aufnahme nach ‚Wieder aktivieren‘ stürzte ab“). Nach Nr. 97, vor allem anderen.
+Nach Nr. 97 legt „Wieder aktivieren“ den Entwurf an, aber bei Stellen ohne gespeicherte Aufnahme (z. B. über den
+Aufnahme-Link entstanden) fehlten im Entwurf die leeren Listen des Fragenkatalogs. Die Aufnahme las
+`katalog.conflicts.map` und zeigte „Da ist etwas schiefgelaufen“. Jetzt ist der Katalog immer vollständig, auch für
+Entwürfe, die schon so angelegt wurden. Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---

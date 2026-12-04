@@ -7,6 +7,7 @@ import { emptyCapture, captureBriefingText, type CaptureState } from '@/componen
 import type { CompanyDraft, Anreicherung } from '@/components/intake/guest/CompanyBlock';
 import type { IntakeFailure } from '@/hooks/useGuestIntake';
 import { buildIntakePayload } from '@/lib/intakeMapping';
+import { EMPTY_CATALOG_STATE } from '@/lib/briefCatalog';
 import { ladeFirmendaten, joinAddress, firmendatenVollstaendig, type Firmendaten } from '@/lib/firmendaten';
 import { resolveIntakeSubmitTarget, notifyApproversOfIntake, type IntakeSubmitTarget } from '@/lib/intakeApproval';
 import { profilAusAufnahme } from '@/lib/firmenprofilAusAufnahme';
@@ -278,7 +279,11 @@ export function useClientIntake(jobIdParam?: string) {
               type,
               built: ds.built ?? null,
               answers: ds.answers ?? {},
-              dyn: { ...base.dyn, ...(ds.dyn ?? {}), available: null, tensionFlags: [] },
+              // Katalog immer vollständig (04.12.2026): ältere oder übernommene Entwürfe kennen nicht jede Liste
+              dyn: {
+                ...base.dyn, ...(ds.dyn ?? {}), available: null, tensionFlags: [],
+                ...(ds.dyn?.catalog ? { catalog: { ...EMPTY_CATALOG_STATE, ...ds.dyn.catalog } } : {}),
+              },
               freelance: ds.freelance ?? base.freelance,
               flexibility: ds.flexibility ?? {},
               revealSetup: ds.revealSetup ?? base.revealSetup,

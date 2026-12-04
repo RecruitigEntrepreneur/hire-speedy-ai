@@ -6,6 +6,7 @@
 // Die Aufnahme liest ihren Zustand aus jobs.intake_payload.draft_state (useClientIntake). Ältere Stellen ohne
 // diesen Zustand bekommen die Eckdaten aus den Spalten der Stelle.
 import { EMPTY_BUILT } from '@/lib/intakeMapping';
+import { EMPTY_CATALOG_STATE } from '@/lib/briefCatalog';
 
 export interface StellenVorlage {
   jobId: string;
@@ -59,7 +60,9 @@ export function vorlageAusStelle(row: Row): { draftState: Row; vorlage: StellenV
     },
   };
   const dyn: Row = { ...(ds?.dyn ?? {}) };
-  const catalog: Row = { ...(dyn.catalog ?? {}) };
+  // Vollständiger Katalog (Notfall 04.12.2026, Luca): Stellen ohne gespeicherte Aufnahme (z. B. über den Link
+  // entstanden) brachten nur { known } mit, die Aufnahme las katalog.conflicts.map und stürzte ab.
+  const catalog: Row = { ...EMPTY_CATALOG_STATE, ...(dyn.catalog ?? {}), conflicts: [] };
   catalog.known = alsVorlage(catalog.known);
   const draftState: Row = {
     ...(ds ?? {}),

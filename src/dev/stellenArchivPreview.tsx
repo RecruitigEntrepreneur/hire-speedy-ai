@@ -16,10 +16,13 @@ import '@/index.css';
 // „Wieder aktivieren“ bis in die vorbefüllte Aufnahme. Echte Seiten (JobsList, ClientIntake), Datenbank nachgestellt.
 //   /__preview/stellen-archiv.html            Archiv; Klick legt den Entwurf an (wie live: ohne .select(), ID aus dem Browser)
 //   /__preview/stellen-archiv.html?alt=1      so scheiterte es vorher: Anlegen mit .select() → 42501
+//   /__preview/stellen-archiv.html?entwurf=1  öffnet einen Entwurf, wie ihn „Wieder aktivieren“ bis zum Fix anlegte
+//                                             (Katalog nur mit known; stürzte live mit „Da ist etwas schiefgelaufen“ ab)
 // Hat man vorher /__preview/aufnahme.html?vorschau=ohne durchgeklickt, bringt die archivierte Stelle diese Aufnahme mit.
 if (!import.meta.env.DEV) throw new Error('This preview is only available in development.');
 document.documentElement.classList.add('light');
 const ALT = new URLSearchParams(location.search).get('alt') === '1';
+const ENTWURF = new URLSearchParams(location.search).get('entwurf') === '1';
 const user = { id: 'kunde-1', email: 'luca@beispiel.de', aud: 'authenticated', created_at: '2026-07-02T12:27:28Z', app_metadata: {}, user_metadata: { full_name: 'Luca Beispiel' } } as User;
 const session = { access_token: 'preview', refresh_token: 'preview', expires_in: 3600, token_type: 'bearer', user } as Session;
 
@@ -41,6 +44,15 @@ const JOBS: Record<string, unknown>[] = [
     ...base, id: 'job-lager', title: 'Lagerleitung Pharmagroßhandel (m/w/d)', status: 'closed', location: 'Augsburg', remote_type: 'onsite',
     experience_level: 'senior', salary_min: 55000, salary_max: 62000, industry: 'Pharma / Apotheke',
     created_at: '2026-09-01T09:00:00Z', approved_at: '2026-09-03T09:00:00Z', closed_at: '2026-10-15T10:00:00Z', updated_at: '2026-10-15T10:00:00Z', intake_payload: {},
+  },
+  {
+    // So legte „Wieder aktivieren“ bis zum Fix einen Entwurf aus einer Stelle ohne gespeicherte Aufnahme an
+    ...base, id: 'job-kaputt', title: 'Lagerleitung Pharmagroßhandel (m/w/d)', status: 'draft', location: 'Augsburg', remote_type: 'onsite',
+    created_at: '2026-12-04T21:00:00Z', updated_at: '2026-12-04T21:00:00Z',
+    intake_payload: { source: 'dashboard_intake', draft_state: {
+      type: 'full-time', built: { title: 'Lagerleitung Pharmagroßhandel (m/w/d)', company_name: 'Beispiel Apotheken GmbH', location: 'Augsburg', remote_type: 'onsite', experience_level: 'senior', industry: 'Pharma / Apotheke', skills: [], must_haves: [], nice_to_haves: [] },
+      answers: {}, dyn: { catalog: { known: {} }, anzeigeText: null, anzeigeWerte: {}, tensionFlags: [] },
+    } },
   },
   {
     ...base, id: 'job-apo', title: 'Apotheker (m/w/d)', status: 'published', location: 'München', remote_type: 'onsite',
@@ -116,7 +128,7 @@ await i18n.loadNamespaces(['clientJobs', 'intake', 'intakeCatalog', 'common', 't
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <AuthProvider><TooltipProvider>
-      <MemoryRouter initialEntries={['/dashboard/jobs?tab=archive']}>
+      <MemoryRouter initialEntries={[ENTWURF ? '/dashboard/aufnahme/job-kaputt' : '/dashboard/jobs?tab=archive']}>
         <Routes>
           <Route path="/dashboard/jobs" element={<JobsList />} />
           <Route path="/dashboard/aufnahme/:jobId" element={<ClientIntake />} />
