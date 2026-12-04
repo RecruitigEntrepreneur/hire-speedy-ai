@@ -2563,3 +2563,19 @@ aber erst, wenn auch der Kalender verbunden war. Jetzt entscheidet dieselbe Zäh
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
 ---
+
+## 105 — Kunden-Dashboard: „Bevor die ersten Kandidaten kommen: Kalender verbinden“ blieb trotz Kandidaten (05.12.2026)
+
+Commit siehe `git log` („Dashboard: Kalender-Zeile weg, sobald Kandidaten da sind“). Nach Nr. 103; Nr. 104 (Auftrag aus dem
+Rahmenvertrag) kommt aus einer anderen Sitzung. Luca hatte schon Kandidaten bekommen und eingestellt, die Zeile stand trotzdem da,
+weil sie nur am Kalenderstand hing. Jetzt entfällt der Hinweis „nicht verbunden“, sobald Kandidaten eingegangen sind; abgelaufen
+oder „IT wartet“ bleiben sichtbar. Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---

@@ -465,7 +465,9 @@ function SettingsBody({ cal, itFlow, closeIt, ohneTitel = false, ruecksprung }: 
 // Dashboard (Screen 3): schmale Zeile, wegklickbar
 // ---------------------------------------------------------------------------
 
-function DashboardRow({ cal, itFlow, closeIt, className, nurIt = false }: { cal: Calendar; itFlow: boolean; closeIt: () => void; className?: string; nurIt?: boolean }) {
+function DashboardRow({ cal, itFlow, closeIt, className, nurIt = false, kandidatenDa = false }: {
+  cal: Calendar; itFlow: boolean; closeIt: () => void; className?: string; nurIt?: boolean; kandidatenDa?: boolean;
+}) {
   const { t } = useKalT();
   const { user } = useAuth();
   // null = dem Merker im Konto folgen; true/false = gerade hier geklickt
@@ -488,7 +490,9 @@ function DashboardRow({ cal, itFlow, closeIt, className, nurIt = false }: { cal:
   };
 
   if (!status) return null;
-  const relevant = status.state === 'not_connected' || status.state === 'expired' || status.state === 'it_pending';
+  // „Bevor die ersten Kandidaten kommen“ (05.12.2026, Luca): Sind schon Kandidaten da, ist der Hinweis vorbei und die Zeile
+  // weg. Abgelaufen oder IT wartet bleibt sichtbar, das sind echte Probleme. Verbinden geht weiter unter Einstellungen › Kalender.
+  const relevant = (status.state === 'not_connected' && !kandidatenDa) || status.state === 'expired' || status.state === 'it_pending';
   const showIt = itFlow && status.state !== 'connected' && status.state !== 'not_configured';
   if (!showIt && (!relevant || hidden)) return null;
   // Kunde wartet auf die Gegenzeichnung (03.12.2026): Dann blieb die Zeile ganz weg – auch die IT-Erklärung nach dem
@@ -611,10 +615,12 @@ function KachelnBald() {
  * Dashboard, checklist = eine Zeile Stand mit nächstem Schritt.
  * Verarbeitet auch den Rücksprung aus Microsoft (?kalender=…).
  */
-export function CalendarConnectCard({ variant = 'settings', className, fuer = 'kunde', eingebettet = false, ruecksprung, zweck = 'standard', nurIt = false }: {
+export function CalendarConnectCard({ variant = 'settings', className, fuer = 'kunde', eingebettet = false, ruecksprung, zweck = 'standard', nurIt = false, kandidatenDa = false }: {
   variant?: Variant; className?: string; fuer?: 'kunde' | 'headhunter';
   /** Dashboard: nur zeigen, wenn die IT zustimmen muss (nach dem Rücksprung oder solange die Anfrage läuft). */
   nurIt?: boolean;
+  /** Dashboard (Kunde): schon Kandidaten eingegangen – dann kein „Bevor die ersten Kandidaten kommen“ mehr. */
+  kandidatenDa?: boolean;
   /** 'demo': Admin › Demo-Termine – eigene Texte, ohne Gesprächswerkzeug. */
   zweck?: 'standard' | 'demo';
   /** In einem eigenen Schritt (Terminseite): ohne Rahmen und ohne eigene Überschrift. */
@@ -625,7 +631,7 @@ export function CalendarConnectCard({ variant = 'settings', className, fuer = 'k
   const cal = useCalendarStatus();
   const { itFlow, itSanft, closeIt } = useCalendarReturn();
 
-  const inhalt = variant === 'dashboard' ? <DashboardRow cal={cal} itFlow={itFlow} closeIt={closeIt} className={className} nurIt={nurIt} />
+  const inhalt = variant === 'dashboard' ? <DashboardRow cal={cal} itFlow={itFlow} closeIt={closeIt} className={className} nurIt={nurIt} kandidatenDa={kandidatenDa} />
     : variant === 'checklist' ? <ChecklistLine cal={cal} itFlow={itFlow} closeIt={closeIt} className={className} />
     : eingebettet
     ? <div className={className}><SettingsBody cal={cal} itFlow={itFlow} closeIt={closeIt} ohneTitel ruecksprung={ruecksprung} /></div>

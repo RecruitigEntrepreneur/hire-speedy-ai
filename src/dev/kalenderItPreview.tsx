@@ -14,6 +14,10 @@ import '@/index.css';
 //   /__preview/kalender-it.html?kalender=it        Rücksprung von Microsoft: Erklärung und Anfrage an die IT
 //   /__preview/kalender-it.html?stand=wartet       Anfrage läuft schon: kleine Zeile mit „Erinnerung senden“
 //   &fuer=headhunter                               dieselbe Karte für Headhunter (du)
+// Laufender Kunde (gegengezeichnet, 05.12.2026): „Bevor die ersten Kandidaten kommen: Kalender verbinden“
+//   ?laufend=1                                     noch keine Kandidaten: Zeile sichtbar
+//   ?laufend=1&kandidaten=1                        Lucas Stand (Kandidaten da, eingestellt): Zeile weg
+//   ?laufend=1&kandidaten=1&stand=abgelaufen       Kalender abgelaufen: Zeile bleibt trotz Kandidaten
 if (!import.meta.env.DEV) throw new Error('This preview is only available in development.');
 
 // Hell wie die App nach „immer alle hell starten“ (03.12.2026); ?dunkel=1 zeigt die dunkle Fassung
@@ -25,8 +29,13 @@ const user = { id: USER_ID, email: 'luca@beispiel.de', aud: 'authenticated', cre
 const session = { access_token: 'preview', refresh_token: 'preview', expires_in: 3600, token_type: 'bearer', user } as Session;
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
+const laufend = params.get('laufend') === '1';
+const kandidatenDa = params.get('kandidaten') === '1';
+
 let status: CalendarStatus = params.get('stand') === 'wartet'
   ? { state: 'it_pending', provider: null, accountEmail: null, itRequest: { itEmail: 'it@beispiel-firma.de', sentAt: new Date().toISOString() } }
+  : params.get('stand') === 'abgelaufen'
+  ? { state: 'expired', provider: 'microsoft', accountEmail: 'luca@beispiel.de', itRequest: null }
   : { state: 'not_connected', provider: null, accountEmail: null, itRequest: null };
 
 // Abfragen (Rolle usw.) ohne Server: leere Antworten, Rolle „client“
@@ -71,9 +80,11 @@ export function Preview() {
     <AuthProvider>
       <MemoryRouter initialEntries={['/dashboard']}>
         <div className="mx-auto max-w-4xl space-y-6 p-6">
-          <p className="text-xs text-muted-foreground">Vorschau mit nachgestellten Daten · Kunde wartet auf die Gegenzeichnung · nichts wird gesendet</p>
+          <p className="text-xs text-muted-foreground">
+            Vorschau mit nachgestellten Daten · {laufend ? `laufender Kunde · ${kandidatenDa ? 'Kandidaten da' : 'noch keine Kandidaten'}` : 'Kunde wartet auf die Gegenzeichnung'} · nichts wird gesendet
+          </p>
           {/* wie im Kunden-Dashboard: im Wartezustand nur der IT-Weg */}
-          <CalendarConnectCard variant="dashboard" nurIt fuer={fuer} />
+          <CalendarConnectCard variant="dashboard" nurIt={!laufend} kandidatenDa={kandidatenDa} fuer={fuer} />
           <h1 className="text-2xl font-bold">Guten Tag, Luca</h1>
           <div className="h-24 rounded-lg border border-dashed border-border" />
         </div>

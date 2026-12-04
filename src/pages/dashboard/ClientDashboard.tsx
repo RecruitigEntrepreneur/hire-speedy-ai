@@ -52,6 +52,8 @@ export default function ClientDashboard() {
   const hatStellen = isLoading || (data?.liveJobs?.length ?? 0) > 0;
   /** Handy: Knopf „Neue Position aufnehmen“ im Kopf statt der Karte (nur laufende Kunden). */
   const kopfKnopf = !waiting && hatStellen;
+  /** Schon Kandidaten eingegangen (alle Stände, auch eingestellt)? Solange das lädt: ja, damit die Kalender-Zeile nicht aufblitzt. */
+  const kandidatenDa = isLoading || (data?.stats?.totalCandidates ?? 0) > 0;
 
   if (error) {
     return (
@@ -78,8 +80,9 @@ export default function ClientDashboard() {
 
         {/* Kalender verbinden, bevor die ersten Kandidaten kommen -- nur solange
             nicht verbunden (oder abgelaufen / wartet auf die IT), wegklickbar. Im Wartezustand
-            (Gegenzeichnung) nur der IT-Weg: Erklärung nach dem Rücksprung von Microsoft (03.12.2026). */}
-        <CalendarConnectCard variant="dashboard" nurIt={waiting} />
+            (Gegenzeichnung) nur der IT-Weg: Erklärung nach dem Rücksprung von Microsoft (03.12.2026).
+            Sind schon Kandidaten da, entfällt der Hinweis „nicht verbunden“ (05.12.2026, Luca). */}
+        <CalendarConnectCard variant="dashboard" nurIt={waiting} kandidatenDa={kandidatenDa} />
 
         {/* Header / Begrüßung. Handy, laufender Kunde (17.11.2026): „Neue Position aufnehmen“
             als Knopf neben „Rundgang“, Entwürfe eingeklappt darunter; die Karte entfällt dort. */}
