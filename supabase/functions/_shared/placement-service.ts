@@ -443,13 +443,19 @@ export async function loadInvoice(db: SupabaseClient, invoiceId: unknown) {
   return data as any;
 }
 
-/** Firmenprofil mit den Rechnungsdaten zur Rechnung: Inhaber der Organisation, sonst der Kunde. */
-async function billingCompany(db: SupabaseClient, inv: any) {
+/** Wessen Rechnungsdaten gelten für die Rechnung: Inhaber der Organisation, sonst der Kunde. */
+export async function billingOwnerOf(db: SupabaseClient, inv: any): Promise<string> {
   let ownerId = inv.client_id;
   if (inv.job_id) {
     const { data: job } = await db.from('jobs').select('client_id, organization_id').eq('id', inv.job_id).maybeSingle();
     if (job) ownerId = await billingOwnerOfJob(db, job as any);
   }
+  return ownerId;
+}
+
+/** Firmenprofil mit den Rechnungsdaten zur Rechnung: Inhaber der Organisation, sonst der Kunde. */
+async function billingCompany(db: SupabaseClient, inv: any) {
+  const ownerId = await billingOwnerOf(db, inv);
   const { data } = await db.from('company_profiles').select('company_name, legal_name, street, postal_code, city, address, tax_id, billing_email, billing_cc_emails, purchase_order_required, default_cost_center, billing_country').eq('user_id', ownerId).maybeSingle();
   return (data ?? {}) as any;
 }

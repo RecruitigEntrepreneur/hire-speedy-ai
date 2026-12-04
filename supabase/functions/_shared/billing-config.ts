@@ -176,4 +176,22 @@ export const COUNTRY_NAMES: Record<string, string> = {
   DE: 'Deutschland', AT: 'Österreich', CH: 'Schweiz', NL: 'Niederlande', BE: 'Belgien', FR: 'Frankreich', IT: 'Italien', ES: 'Spanien',
   PL: 'Polen', CZ: 'Tschechien', DK: 'Dänemark', SE: 'Schweden', FI: 'Finnland', LU: 'Luxemburg', IE: 'Irland', PT: 'Portugal',
   GB: 'Vereinigtes Königreich', US: 'USA', LI: 'Liechtenstein', NO: 'Norwegen', SI: 'Slowenien', HR: 'Kroatien', HU: 'Ungarn',
+  // 04.12.2026: übrige EU-Länder und Nachbarn, damit jeder Kunde ein Land wählen kann (z. B. „d.o.o.“ aus dem Balkan)
+  BG: 'Bulgarien', CY: 'Zypern', EE: 'Estland', GR: 'Griechenland', LT: 'Litauen', LV: 'Lettland', MT: 'Malta', RO: 'Rumänien',
+  SK: 'Slowakei', RS: 'Serbien', BA: 'Bosnien und Herzegowina', ME: 'Montenegro', MK: 'Nordmazedonien', AL: 'Albanien',
+  XK: 'Kosovo', TR: 'Türkei', UA: 'Ukraine', IS: 'Island', AE: 'Vereinigte Arabische Emirate', CA: 'Kanada',
 };
+
+/** Land, das die USt-IdNr. nahelegt (Präfix wie HR, SI; EL = Griechenland). Ohne Präfix: null. */
+export function countryFromVatId(vatId: string | null | undefined): string | null {
+  const p = String(vatId ?? '').replace(/\s/g, '').toUpperCase().slice(0, 2);
+  const c = p === 'EL' ? 'GR' : p;
+  return /^[A-Z]{2}$/.test(c) && COUNTRY_NAMES[c] ? c : null;
+}
+
+/** Steuerfall in Worten für die Prüfliste: „19 % USt“, „Reverse Charge, ohne USt“ … oder was dafür fehlt. */
+export function taxCaseText(country: string | null | undefined, vatId: string | null | undefined): string {
+  const t = taxCaseFor(country, vatId);
+  if (t.missing) return `${t.missing} fehlt`;
+  return t.taxCase === 'domestic' ? `${t.vatRate} % USt` : t.taxCase === 'reverse_charge' ? 'Reverse Charge, ohne USt' : 'nicht im Inland steuerbar, ohne USt';
+}

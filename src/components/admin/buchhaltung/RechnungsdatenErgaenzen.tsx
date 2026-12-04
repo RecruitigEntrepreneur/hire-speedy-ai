@@ -9,6 +9,7 @@ import {
   NUMBER_PRESETS, bicValid, billingSettingsApi, exampleNumber, ibanClean, ibanPretty, ibanValid, templateValid, yearly,
   type BillingSettings, type NumberKind,
 } from '@/lib/billingSettingsApi';
+import { buchhaltungApi, type CountryFix } from '@/lib/buchhaltungApi';
 import { errText } from './ui';
 
 // Rechnung prüfen › Ergänzen (04.12.2026, Marko): Was für die Freigabe fehlt, direkt hier wählen oder eintragen,
@@ -199,6 +200,59 @@ function Bankverbindung({ settings, onSaved }: { settings: BillingSettings | nul
       </div>
       <Button size="sm" className="w-full" disabled={busy || !valid} onClick={save}>
         {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}Bankverbindung speichern
+      </Button>
+    </Rahmen>
+  );
+}
+
+// Land fehlt (04.12.2026, GHQI d.o.o.): Ohne Land kein Steuerfall, also keine Freigabe. Hier wählen; die USt-IdNr.
+// schlägt ein Land vor. Je Land steht dabei, was es für die Rechnung heißt (19 % USt, Reverse Charge …).
+// Gespeichert wird in den Rechnungsdaten des Kunden, damit spätere Rechnungen es auch haben.
+export function KundenlandWaehlen({ invoiceId, company, fix, onSaved }: { invoiceId: string; company: string; fix: CountryFix; onSaved: () => void }) {
+  const qc = useQueryClient();
+  const [code, setCode] = useState(fix.suggest ?? '');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setCode(fix.suggest ?? ''); }, [invoiceId, fix.suggest]);
+  const opt = (c: string) => fix.options.find((o) => o.code === c);
+  const chosen = opt(code);
+  const fehlt = !!chosen && chosen.tax.endsWith('fehlt');
+
+  const save = async () => {
+    if (!chosen) return;
+    setBusy(true);
+    try {
+      await buchhaltungApi.setCountry(invoiceId, chosen.code);
+      toast.success(`${chosen.name} gespeichert. Die Rechnung wird neu berechnet.`);
+      await qc.invalidateQueries({ queryKey: ['admin-buchhaltung'] });
+      onSaved();
+    } catch (e) { toast.error(errText(e)); } finally { setBusy(false); }
+  };
+
+  const vorschlag = fix.suggest ? opt(fix.suggest) : null;
+  return (
+    <Rahmen title="Land des Kunden wählen">
+      {fix.address && <p className="text-xs text-muted-foreground">{company} · {fix.address}</p>}
+      {vorschlag && (
+        <Wahl active={code === vorschlag.code} onClick={() => setCode(vorschlag.code)} title={vorschlag.name} empfohlen
+          sub={`laut USt-IdNr. ${fix.vatId ?? ''} · ${vorschlag.tax}`} />
+      )}
+      <label className="block text-xs">
+        <span className="text-muted-foreground">{vorschlag ? 'Oder anderes Land' : 'Land'}</span>
+        <select value={vorschlag && code === vorschlag.code ? '' : code} onChange={(e) => setCode(e.target.value || (fix.suggest ?? ''))}
+          className={cn('mt-1 h-8 w-full rounded-md border border-input bg-background px-2 text-sm', !vorschlag && !code && 'text-muted-foreground')}>
+          <option value="">{vorschlag ? 'wie vorgeschlagen' : 'Bitte wählen'}</option>
+          {fix.options.filter((o) => o.code !== vorschlag?.code).map((o) => <option key={o.code} value={o.code}>{o.name}</option>)}
+        </select>
+      </label>
+      {chosen && (
+        <p className={cn('text-xs', fehlt ? 'text-destructive' : 'text-muted-foreground')}>
+          Auf der Rechnung: <span className={cn('font-medium', !fehlt && 'text-foreground')}>{chosen.name} → {chosen.tax}</span>
+          {!fix.vatId && !fehlt && chosen.code !== 'DE' ? ' (keine USt-IdNr. hinterlegt)' : ''}
+        </p>
+      )}
+      <p className="text-[11px] text-muted-foreground">Steht danach in den Rechnungsdaten von {company} und gilt auch für spätere Rechnungen.</p>
+      <Button size="sm" className="w-full" disabled={busy || !chosen} onClick={save}>
+        {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}Land speichern
       </Button>
     </Rahmen>
   );

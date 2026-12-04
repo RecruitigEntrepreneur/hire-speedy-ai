@@ -12,7 +12,7 @@ import {
   base64Url, buchhaltungApi, dateShort, eur, euroInput, parseEuro, todayIso, type CorrectionChanges, type InvoiceItem,
 } from '@/lib/buchhaltungApi';
 import { CheckList, Loading, errText, useRefresh } from './ui';
-import { RechnungsdatenErgaenzen } from './RechnungsdatenErgaenzen';
+import { KundenlandWaehlen, RechnungsdatenErgaenzen } from './RechnungsdatenErgaenzen';
 
 // ---------------------------------------------------------------------------
 // A3 Rechnung prüfen
@@ -56,6 +56,7 @@ export function PruefDialog({ invoiceId, onClose }: { invoiceId: string | null; 
             </div>
             <div className="space-y-4">
               <CheckList checks={d.checks} />
+              {d.countryFix && <KundenlandWaehlen invoiceId={d.invoice.id} company={d.invoice.company} fix={d.countryFix} onSaved={() => void q.refetch()} />}
               <RechnungsdatenErgaenzen needNumbering={fehlt('Nummernkreis')} needBank={fehlt('Bankverbindung')} onSaved={() => void q.refetch()} />
               {d.poFollowsPossible && (
                 <label className="flex items-start gap-2 text-sm">

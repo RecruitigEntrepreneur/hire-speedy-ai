@@ -13,10 +13,10 @@ import type { User } from 'https://esm.sh/@supabase/supabase-js@2';
 import { encodeBase64 } from 'https://deno.land/std@0.224.0/encoding/base64.ts';
 import { dbFail, must } from './interview-service.ts';
 import {
-  PACKAGE_NAMES, assertPeriodOpen, bookPayment, docOf, loadInvoice, notify, refreshDraft, releaseInvoiceCore, signedOnOf, todayKey,
+  PACKAGE_NAMES, assertPeriodOpen, billingOwnerOf, bookPayment, docOf, loadInvoice, notify, refreshDraft, releaseInvoiceCore, signedOnOf, todayKey,
   type PlacementCtx,
 } from './placement-service.ts';
-import { COUNTRY_NAMES, NUMBERING, counterYear, formatNumber, releaseBlockers, taxCaseFor } from './billing-config.ts';
+import { COUNTRY_NAMES, NUMBERING, counterYear, countryFromVatId, formatNumber, releaseBlockers, taxCaseFor, taxCaseText } from './billing-config.ts';
 import { eur, renderInvoicePdf } from './invoice-pdf.ts';
 import { layout } from './intake-mail.ts';
 import { isPackageKey, versionOfSnapshot } from './konditionen.ts';
@@ -185,7 +185,22 @@ export async function overview(ctx: PlacementCtx, user: User) {
 // A3: Rechnung prüfen
 // ---------------------------------------------------------------------------
 
-export interface Check { key: string; state: 'ok' | 'fail' | 'info'; label: string }
+export interface Check { key: string; state: 'ok' | 'fail' | 'info'; label: string; fix?: 'country' }
+
+/** Land fehlt: im Prüfen-Fenster wählen (04.12.2026). Je Land der Steuerfall, damit man sieht, was die Wahl bewirkt. */
+export interface CountryFix {
+  suggest: string | null;
+  vatId: string | null;
+  address: string;
+  options: { code: string; name: string; tax: string }[];
+}
+
+function countryFixOf(inv: any, vatId: string | null): CountryFix {
+  const options = Object.entries(COUNTRY_NAMES)
+    .map(([code, name]) => ({ code, name, tax: taxCaseText(code, vatId) }))
+    .sort((a, b) => (a.code === 'DE' ? -1 : b.code === 'DE' ? 1 : a.name.localeCompare(b.name, 'de')));
+  return { suggest: countryFromVatId(vatId), vatId, address: [inv.recipient?.street, inv.recipient?.city].filter(Boolean).join(', '), options };
+}
 
 async function checksFor(ctx: PlacementCtx, raw: any) {
   must(raw.status === 'draft', 'Die Rechnung ist schon gestellt.', 'conflict');
@@ -196,6 +211,7 @@ async function checksFor(ctx: PlacementCtx, raw: any) {
   const { data: p } = inv.placement_id ? await ctx.db.from('placements').select('*').eq('id', inv.placement_id).maybeSingle() : { data: null };
   const pl = p as any;
   const checks: Check[] = [];
+  let countryFix: CountryFix | null = null;
   const firm = cp.legal_name || cp.company_name || inv.recipient?.name || 'dem Kunden';
 
   // Anschrift und Land → Steuerfall
@@ -205,7 +221,10 @@ async function checksFor(ctx: PlacementCtx, raw: any) {
   else if (fresh.tax.missing) checks.push({ key: 'address', state: 'fail', label: `${fresh.tax.missing} fehlt` });
   else if (!country) {
     if (/^\d{5}$/.test(String(fresh.postalCode).trim()) && fresh.tax.taxCase === 'domestic') checks.push({ key: 'address', state: 'ok', label: 'Anschrift vollständig · Land fehlt, laut PLZ Deutschland → 19 % USt' });
-    else checks.push({ key: 'address', state: 'fail', label: 'Land fehlt (Rechnungsdaten des Kunden)' });
+    else {
+      checks.push({ key: 'address', state: 'fail', label: 'Land fehlt (Rechnungsdaten des Kunden)', fix: 'country' });
+      countryFix = countryFixOf(inv, inv.recipient?.vatId ?? null);
+    }
   } else checks.push({ key: 'address', state: 'ok', label: `Anschrift und Land: ${COUNTRY_NAMES[country] ?? country} → ${taxText}` });
 
   // Leistungsdatum
@@ -253,7 +272,7 @@ async function checksFor(ctx: PlacementCtx, raw: any) {
   for (const b of releaseBlockers('invoice')) checks.push({ key: 'config', state: 'fail', label: `${b} fehlt` });
 
   const rec = await customerRecipients(ctx, inv);
-  return { inv, checks, poFollowsPossible, email: rec.to, cc: rec.cc, company: firm, placement: pl };
+  return { inv, checks, poFollowsPossible, email: rec.to, cc: rec.cc, company: firm, placement: pl, countryFix };
 }
 
 export async function invoiceCheck(ctx: PlacementCtx, user: User, body: any) {
@@ -272,7 +291,28 @@ export async function invoiceCheck(ctx: PlacementCtx, user: User, body: any) {
     canRelease: !c.checks.some((x) => x.state === 'fail'),
     poFollowsPossible: c.poFollowsPossible,
     email: c.email, cc: c.cc,
+    countryFix: c.countryFix,
   };
+}
+
+/**
+ * Land des Kunden aus dem Prüfen-Fenster nachtragen (04.12.2026). Es landet in den Rechnungsdaten des Kunden
+ * (company_profiles.billing_country des Rechnungs-Inhabers) und gilt damit auch für spätere Rechnungen.
+ */
+export async function setInvoiceCountry(ctx: PlacementCtx, user: User, body: any) {
+  await requireAdminUser(ctx, user);
+  const inv = await loadInvoice(ctx.db, body?.invoiceId);
+  must(inv.status === 'draft', 'Die Rechnung ist schon gestellt.', 'conflict');
+  const code = text(body?.country, 2).toUpperCase();
+  must(/^[A-Z]{2}$/.test(code) && !!COUNTRY_NAMES[code], 'Bitte ein Land aus der Liste wählen.');
+  const owner = await billingOwnerOf(ctx.db, inv);
+  must(owner, 'Zur Rechnung gibt es keinen Kunden.', 'not_found');
+  const { data: cp, error: readErr } = await ctx.db.from('company_profiles').select('id').eq('user_id', owner).maybeSingle();
+  dbFail(readErr, 'Die Rechnungsdaten');
+  must(cp, 'Der Kunde hat noch keine Rechnungsdaten.', 'not_found');
+  const { error } = await ctx.db.from('company_profiles').update({ billing_country: code }).eq('id', (cp as any).id);
+  dbFail(error, 'Das Land');
+  return { ok: true as const, country: code, countryName: COUNTRY_NAMES[code] };
 }
 
 export async function releaseChecked(ctx: PlacementCtx, user: User, body: any) {

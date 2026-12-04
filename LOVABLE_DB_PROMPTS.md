@@ -2454,6 +2454,23 @@ Nur Frontend.
 > 5. Publish.
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
+## 98 — Rechnung prüfen: fehlendes Land des Kunden direkt im Fenster wählen (04.12.2026)
+
+Commit siehe `git log` („Rechnung prüfen: Land des Kunden …“). Nach Nr. 97.
+Die Rechnung an GHQI d.o.o. ließ sich nicht freigeben: „Land fehlt (Rechnungsdaten des Kunden)“, und im Fenster
+gab es keinen Weg, es nachzutragen. Jetzt erscheint dort „Land des Kunden wählen“ (Vorschlag aus der USt-IdNr.,
+je Land der Steuerfall). Gespeichert wird in `company_profiles.billing_country` des Rechnungs-Inhabers über die
+neue Admin-Aktion `invoice_set_country` der Function `buchhaltung`. Die Länderliste hat jetzt alle EU-Länder und
+die Nachbarn auf dem Balkan (Serbien, Bosnien und Herzegowina, Montenegro …), auch in den Rechnungsdaten des Kunden.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Genau diese 2 Edge Functions deployen (Module `buchhaltung-service`, `billing-config`, `placement-service`
+>    geändert): `buchhaltung`, `placement`.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Functions deployt, Publish durch.
+
 ---
 
 ## 98 — Notfall: „Wieder aktivieren“ öffnete eine abstürzende Aufnahme (04.12.2026)

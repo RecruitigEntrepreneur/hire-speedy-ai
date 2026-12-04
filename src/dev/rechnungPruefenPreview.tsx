@@ -10,18 +10,27 @@ import '@/index.css';
 // Ergänzen im Fenster; Speichern und Prüfen sind nachgestellt (kein Server, keine echten Daten).
 //   ?stand=leer    nichts eingetragen (Start)
 //   ?stand=belegt  Rechnungs-Kreis schon in Benutzung
+//   ?stand=land    Nummernkreis und Bank da, beim Kunden fehlt das Land (USt-IdNr. HR…)
 if (!import.meta.env.DEV) throw new Error('This preview is only available in development.');
 document.documentElement.classList.add('light');
 const params = new URLSearchParams(location.search);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-let settings: Record<string, unknown> | null = null;
+const landFall = params.get('stand') === 'land';
+let settings: Record<string, unknown> | null = landFall ? { number_invoice: 'MH-{YYYY}-{NNNN}', bank_holder: 'Beispiel', bank_iban: 'x' } : null;
 const inUse = params.get('stand') === 'belegt' ? ['invoice'] : [];
+let land: string | null = null;
+const LAENDER: Record<string, string> = { DE: 'Deutschland', AT: 'Österreich', BA: 'Bosnien und Herzegowina', HR: 'Kroatien', ME: 'Montenegro', RS: 'Serbien', SI: 'Slowenien', CH: 'Schweiz' };
+const VAT = 'HR12345678901';
+const EU = ['AT', 'HR', 'SI'];
+const steuer = (c: string) => (c === 'DE' ? '19 % USt' : EU.includes(c) ? 'Reverse Charge, ohne USt' : 'nicht im Inland steuerbar, ohne USt');
 
 function checks() {
   const s = settings ?? {};
-  const out = [
-    { key: 'address', state: 'ok', label: 'Anschrift vollständig · Land fehlt, laut PLZ Deutschland → 19 % USt' },
+  const out: { key: string; state: string; label: string; fix?: 'country' }[] = [
+    !landFall ? { key: 'address', state: 'ok', label: 'Anschrift vollständig · Land fehlt, laut PLZ Deutschland → 19 % USt' }
+      : land ? { key: 'address', state: 'ok', label: `Anschrift und Land: ${LAENDER[land]} → ${steuer(land)}` }
+        : { key: 'address', state: 'fail', label: 'Land fehlt (Rechnungsdaten des Kunden)', fix: 'country' },
     { key: 'date', state: 'ok', label: 'Leistungsdatum: Unterschrift 04.12.2026' },
     { key: 'amount', state: 'ok', label: 'Betrag 10.580,00 € netto aus Continuity 90 23 % × 46.000,00 €' },
     { key: 'terms', state: 'ok', label: 'Zahlungsziel 14 Tage aus dem Auftrag' },
@@ -50,11 +59,16 @@ Object.assign(supabase, {
 Object.defineProperty(supabase, 'functions', { configurable: true, value: {
   invoke: async (_name: string, opts?: { body?: Record<string, unknown> }) => {
     await wait(300);
+    if (opts?.body?.action === 'invoice_set_country') { land = String(opts.body.country); return { data: { ok: true, country: land, countryName: LAENDER[land] }, error: null }; }
     if (opts?.body?.action === 'invoice_check') {
       const c = checks();
+      const countryFix = landFall && !land ? {
+        suggest: 'HR', vatId: VAT, address: 'Beispielstraße 1, 10000 Beispielstadt',
+        options: Object.entries(LAENDER).map(([code, name]) => ({ code, name, tax: steuer(code) })),
+      } : null;
       return { data: {
-        invoice: { id: 'inv1', company: 'Beispiel GmbH', totalCents: 1259020, netCents: 1058000, candidateName: 'Alex Beispiel', jobTitle: 'PTA (m/w/d)', type: 'placement' },
-        pdfBase64: '', checks: c, canRelease: !c.some((x) => x.state === 'fail'), poFollowsPossible: false, email: 'rechnung@beispiel.de', cc: [],
+        invoice: { id: 'inv1', company: landFall ? 'Beispiel d.o.o.' : 'Beispiel GmbH', totalCents: landFall ? 2132000 : 1259020, netCents: landFall ? 2132000 : 1058000, candidateName: 'Alex Beispiel', jobTitle: landFall ? 'Sales Manager (m/w/d)' : 'PTA (m/w/d)', type: 'placement' },
+        pdfBase64: '', checks: c, canRelease: !c.some((x) => x.state === 'fail'), poFollowsPossible: false, email: 'rechnung@beispiel.de', cc: [], countryFix,
       }, error: null };
     }
     const message = 'Vorschau: nicht nachgestellt.';
