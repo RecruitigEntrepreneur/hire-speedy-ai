@@ -2,6 +2,14 @@ import type de from './de';
 import type { Messages } from '../../types';
 
 const nb: Messages<typeof de> = {
+  jobAfter: {
+    question: 'Og stillingen etterpå?',
+    hint: 'Velg ett alternativ.',
+    close: 'Besatt, avslutt søket',
+    closeHint: 'Stillingen stenges. Alle headhuntere får beskjed og slutter å søke.',
+    keep: 'Vi trenger flere personer',
+    keepHint: 'Stillingen forblir åpen, headhunterne søker videre.',
+  },
   common: {
     loading: 'lastes inn …',
     loadError: 'Kunne ikke lastes inn.',
@@ -308,8 +316,6 @@ const nb: Messages<typeof de> = {
       nonCompeteQ: 'Inneholder den en konkurranseklausul etter arbeidsforholdets slutt?',
       strict: 'Her gjelder strenge formkrav; en enkel digital signatur er ikke nok. Velg «Send selv».',
       paper: '{{first}} kan i tillegg be om en papirversjon. Vi legger ved en signaturside som begge signerer.',
-      closeJob: 'Lukk stillingen som besatt etter signering.',
-      closeJobHint: 'Fjern haken hvis det er flere plasser.',
       back: 'Tilbake',
       uploadSign: 'Last opp og signer nå',
       uploadLink: 'Last opp og send lenke',
@@ -397,8 +403,6 @@ const nb: Messages<typeof de> = {
     variable: 'Variabel lønn ved 100 %',
     none: 'ingen',
     differsFromOffer: 'Avviker fra tilbudet som ble akseptert ({{amount}}). Verdien i kontrakten gjelder.',
-    closeJob: 'Lukk deretter stillingen som besatt.',
-    closeJobHint: 'Andre headhuntere blir informert. Fjern haken hvis det er flere plasser.',
     note: 'Notat (valgfritt)',
     notePlaceholder: 'f.eks. {{first}} bekreftet det på telefon i dag',
     evidence: 'Dokumentasjon (kundens e-post, telefonnotat). Med dokumentasjon er meldingen bindende med en gang, uten bekrefter kunden.',

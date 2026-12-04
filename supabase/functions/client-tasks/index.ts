@@ -6,8 +6,7 @@ import { json, preflight } from '../_shared/http.ts';
 import { serviceClient } from '../_shared/intake-core.ts';
 import { authUser, defaultCtx, interviewFailure, must } from '../_shared/interview-service.ts';
 import {
-  answerQuestion, askFollowup, confirmStart, forwardQuestion, invoicePaid, invoiceQuestion, listClientTasks, logDone, questionColleagues,
-} from '../_shared/client-tasks.ts';
+  answerQuestion, askFollowup, confirmStart, forwardQuestion, invoicePaid, invoiceQuestion, listClientTasks, logDone, questionColleagues, afterHire } from '../_shared/client-tasks.ts';
 import { loadBillingSettings } from '../_shared/billing-config.ts';
 
 serve(async (req) => {
@@ -27,6 +26,7 @@ serve(async (req) => {
       case 'question_colleagues': return json(await questionColleagues(ctx, user, body));
       case 'ask_followup': return json(await askFollowup(ctx, user, body));
       case 'confirm_start': return json(await confirmStart(ctx, user, body));
+      case 'after_hire': return json(await afterHire(ctx, user, body));
       case 'invoice_paid': return json(await invoicePaid(ctx, user, body));
       case 'invoice_question': return json(await invoiceQuestion(ctx, user, body));
       default: must(false, 'Unbekannte Aktion.');

@@ -113,6 +113,7 @@ const sv: Messages<typeof de> = {
     research_position: 'Bekräfta',
     research_offer: 'Visa',
     job_paused: 'Ge återkoppling',
+    after_hire: 'Svara',
   },
   chip: {
     review: 'Granskning',
@@ -136,8 +137,10 @@ const sv: Messages<typeof de> = {
     research_position: 'Ersättning',
     research_offer: 'Ersättning',
     job_paused: 'Tjänst',
+    after_hire: 'Tjänst',
   },
   errors: {
+    afterHire: 'Svaret kunde inte sparas.',
     answer: 'Svaret kunde inte skickas.',
     confirmStart: 'Tillträdet kunde inte sparas.',
   },
@@ -230,6 +233,10 @@ const sv: Messages<typeof de> = {
     },
     job_paused: {
       geben: { label: 'Ge återkoppling', cta: 'Till presentationerna' },
+    },
+    after_hire: {
+      close: { label: 'Ja, tillsatt, avsluta sökningen', cta: 'Stäng tjänsten', done: 'Tjänsten är stängd. Alla headhunters har fått veta det.', hint: 'Som ”Stäng tjänsten”: alla headhunters får veta det och slutar söka.' },
+      keep: { label: 'Nej, vi söker fler', cta: 'Låt den vara öppen', done: 'Tjänsten förblir öppen. Vi frågar igen efter nästa anställning.', hint: 'Headhunterna fortsätter söka.' },
     },
     invoice: {
       pdf: { label: 'Visa faktura', cta: 'Öppna PDF' },

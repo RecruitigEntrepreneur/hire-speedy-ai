@@ -241,8 +241,14 @@ export function deriveRecruiterMailTasks(i: RecruiterInput, lang: Lang | null): 
 
   // Glocke: Zusage nicht bestätigt, Absage mitteilen, Stelle besetzt/geschlossen
   const openJobs = new Set(i.subs.filter((s) => OPEN_SUB.includes(String(s.status))).map((s) => s.job_id));
+  // „Stelle besetzt“ (Besetzung) und „Stelle geschlossen“ (Trigger auf jobs) kommen zur selben Stelle oft beide: eine Zeile je Stelle
+  const jobSeen = new Set<string>();
   for (const n of i.bell) {
     if ((n.type === 'job_closed' || n.type === 'job_filled') && !(n.related_type === 'job' && openJobs.has(n.related_id))) continue;
+    if (n.type === 'job_closed' || n.type === 'job_filled') {
+      if (jobSeen.has(n.related_id)) continue;
+      jobSeen.add(n.related_id);
+    }
     const ziel = hinweisZiel(n, 'recruiter');
     const link = !ziel ? '/recruiter' : 'pfad' in ziel ? ziel.pfad : candidateLink(sub.get(ziel.vorgang)?.candidate_id, ziel.vorgang);
     out.push({ key: `h:n:${n.id}`, title: String(n.title ?? ''), detail: n.message ? String(n.message) : null, link, urgent: n.type === 'offer_not_confirmed', at: n.created_at, action: tr(lang, H.aOpen) });

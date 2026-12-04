@@ -2,6 +2,14 @@ import type de from './de';
 import type { Messages } from '../../types';
 
 const en: Messages<typeof de> = {
+  jobAfter: {
+    question: 'And the role afterwards?',
+    hint: 'Please choose one.',
+    close: 'Filled, end the search',
+    closeHint: 'The role is closed. All headhunters are told and stop searching.',
+    keep: 'We still need more people',
+    keepHint: 'The role stays open, the headhunters keep searching.',
+  },
   common: {
     loading: 'loading …',
     loadError: 'Could not be loaded.',
@@ -308,8 +316,6 @@ const en: Messages<typeof de> = {
       nonCompeteQ: 'Does it contain a post-contractual non-compete clause?',
       strict: 'The strict written form applies to this; a simple digital signature is not enough. Please choose “Send yourself”.',
       paper: '{{first}} can also request a paper version. We attach a signature page on which both sign.',
-      closeJob: 'Close the position as filled after signing.',
-      closeJobHint: 'Untick if there are several openings.',
       back: 'Back',
       uploadSign: 'Upload and sign now',
       uploadLink: 'Upload and send link',
@@ -397,8 +403,6 @@ const en: Messages<typeof de> = {
     variable: 'Variable at 100 %',
     none: 'none',
     differsFromOffer: 'Differs from the accepted offer ({{amount}}). The value in the contract applies.',
-    closeJob: 'Then close the position as filled.',
-    closeJobHint: 'Other headhunters will be informed. Untick if there are several openings.',
     note: 'Note (optional)',
     notePlaceholder: 'e.g. {{first}} confirmed it on the phone today',
     evidence: 'Evidence (client email, phone note). With evidence the report is binding immediately, without it the client confirms.',

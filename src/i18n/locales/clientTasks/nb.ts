@@ -113,6 +113,7 @@ const nb: Messages<typeof de> = {
     research_position: 'Bekreft',
     research_offer: 'Se',
     job_paused: 'Gi tilbakemelding',
+    after_hire: 'Svar',
   },
   chip: {
     review: 'Vurdering',
@@ -136,8 +137,10 @@ const nb: Messages<typeof de> = {
     research_position: 'Erstatning',
     research_offer: 'Erstatning',
     job_paused: 'Stilling',
+    after_hire: 'Stilling',
   },
   errors: {
+    afterHire: 'Svaret kunne ikke lagres.',
     answer: 'Svaret kunne ikke sendes.',
     confirmStart: 'Oppstarten kunne ikke lagres.',
   },
@@ -230,6 +233,10 @@ const nb: Messages<typeof de> = {
     },
     job_paused: {
       geben: { label: 'Gi tilbakemelding', cta: 'Til presentasjonene' },
+    },
+    after_hire: {
+      close: { label: 'Ja, besatt, avslutt søket', cta: 'Steng stillingen', done: 'Stillingen er stengt. Alle headhuntere har fått beskjed.', hint: 'Som «Steng stillingen»: alle headhuntere får beskjed og slutter å søke.' },
+      keep: { label: 'Nei, vi trenger flere', cta: 'La den være åpen', done: 'Stillingen forblir åpen. Vi spør igjen etter neste ansettelse.', hint: 'Headhunterne søker videre.' },
     },
     invoice: {
       pdf: { label: 'Se faktura', cta: 'Åpne PDF' },

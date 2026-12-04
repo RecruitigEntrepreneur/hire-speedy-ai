@@ -113,6 +113,7 @@ const en: Messages<typeof de> = {
     research_position: 'Confirm',
     research_offer: 'View',
     job_paused: 'Give feedback',
+    after_hire: 'Answer',
   },
   chip: {
     review: 'Review',
@@ -136,8 +137,10 @@ const en: Messages<typeof de> = {
     research_position: 'Replacement',
     research_offer: 'Replacement',
     job_paused: 'Position',
+    after_hire: 'Role',
   },
   errors: {
+    afterHire: 'The answer could not be saved.',
     answer: 'The answer could not be sent.',
     confirmStart: 'The start could not be saved.',
   },
@@ -230,6 +233,10 @@ const en: Messages<typeof de> = {
     },
     job_paused: {
       geben: { label: 'Give feedback', cta: 'To the submissions' },
+    },
+    after_hire: {
+      close: { label: 'Yes, filled, end the search', cta: 'Close role', done: 'The role is closed. All headhunters have been told.', hint: 'Like “Close role”: all headhunters are told and stop searching.' },
+      keep: { label: 'No, we still need someone', cta: 'Keep open', done: 'The role stays open. We will ask again after the next hire.', hint: 'The headhunters keep searching.' },
     },
     invoice: {
       pdf: { label: 'View invoice', cta: 'Open PDF' },

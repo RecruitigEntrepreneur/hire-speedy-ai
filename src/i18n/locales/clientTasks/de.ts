@@ -113,6 +113,7 @@ const de = {
     research_position: 'Bestätigen',
     research_offer: 'Ansehen',
     job_paused: 'Rückmeldungen geben',
+    after_hire: 'Beantworten',
   },
   chip: {
     review: 'Prüfung',
@@ -136,8 +137,10 @@ const de = {
     research_position: 'Nachbesetzung',
     research_offer: 'Nachbesetzung',
     job_paused: 'Stelle',
+    after_hire: 'Stelle',
   },
   errors: {
+    afterHire: 'Die Antwort konnte nicht gespeichert werden.',
     answer: 'Die Antwort konnte nicht gesendet werden.',
     confirmStart: 'Der Antritt konnte nicht gespeichert werden.',
   },
@@ -230,6 +233,10 @@ const de = {
     },
     job_paused: {
       geben: { label: 'Rückmeldungen geben', cta: 'Zu den Vorstellungen' },
+    },
+    after_hire: {
+      close: { label: 'Ja, besetzt, Suche beenden', cta: 'Stelle schließen', done: 'Die Stelle ist geschlossen. Alle Headhunter sind informiert.', hint: 'Wie „Stelle schließen“: Alle Headhunter erfahren es und hören auf zu suchen.' },
+      keep: { label: 'Nein, wir suchen noch jemanden', cta: 'Offen lassen', done: 'Die Stelle bleibt offen. Nach der nächsten Besetzung fragen wir wieder.', hint: 'Die Headhunter suchen weiter.' },
     },
     invoice: {
       pdf: { label: 'Rechnung ansehen', cta: 'PDF öffnen' },

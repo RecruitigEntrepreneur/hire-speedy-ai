@@ -2,6 +2,14 @@ import type de from './de';
 import type { Messages } from '../../types';
 
 const sv: Messages<typeof de> = {
+  jobAfter: {
+    question: 'Och tjänsten sedan?',
+    hint: 'Välj ett alternativ.',
+    close: 'Tillsatt, avsluta sökningen',
+    closeHint: 'Tjänsten stängs. Alla headhunters får veta det och slutar söka.',
+    keep: 'Vi söker fler personer',
+    keepHint: 'Tjänsten förblir öppen, headhunterna fortsätter söka.',
+  },
   common: {
     loading: 'laddas …',
     loadError: 'Kunde inte laddas.',
@@ -308,8 +316,6 @@ const sv: Messages<typeof de> = {
       nonCompeteQ: 'Innehåller det en konkurrensklausul efter anställningens slut?',
       strict: 'Här gäller strängt skriftlighetskrav; en enkel digital underskrift räcker inte. Välj ”Skicka själv”.',
       paper: '{{first}} kan dessutom begära en pappersversion. Vi bifogar en underskriftssida där båda skriver under.',
-      closeJob: 'Stäng tjänsten som tillsatt efter underskriften.',
-      closeJobHint: 'Ta bort bocken om det finns flera platser.',
       back: 'Tillbaka',
       uploadSign: 'Ladda upp och skriv under nu',
       uploadLink: 'Ladda upp och skicka länk',
@@ -397,8 +403,6 @@ const sv: Messages<typeof de> = {
     variable: 'Rörlig lön vid 100 %',
     none: 'ingen',
     differsFromOffer: 'Avviker från ja-erbjudandet ({{amount}}). Värdet i avtalet gäller.',
-    closeJob: 'Stäng sedan tjänsten som tillsatt.',
-    closeJobHint: 'Andra headhunters informeras. Ta bort bocken om det finns flera platser.',
     note: 'Anteckning (valfritt)',
     notePlaceholder: 't.ex. {{first}} bekräftade det i telefon i dag',
     evidence: 'Underlag (kundens mejl, telefonanteckning). Med underlag är meddelandet bindande direkt, utan bekräftar kunden.',

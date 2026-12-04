@@ -15,7 +15,9 @@ export type ClientTaskKind =
   | 'counter' | 'offer_overdue' | 'send_contract' | 'contract_signed_check' | 'docusign_sign'
   | 'confirm_signature' | 'recruiter_question' | 'confirm_start' | 'invoice' | 'purchase_order'
   // Umbau Nachbesetzung 11.11.2026 (K7, K8, J2, F3)
-  | 'start_check' | 'end_confirm' | 'research_position' | 'research_offer' | 'job_paused';
+  | 'start_check' | 'end_confirm' | 'research_position' | 'research_offer' | 'job_paused'
+  // Stelle nach der Besetzung (04.12.2026)
+  | 'after_hire';
 
 export interface ClientTask {
   key: string;
@@ -101,6 +103,8 @@ export const clientTasksApi = {
   askFollowup: (submissionId: string, reason: string) => call<{ ok: true }>('ask_followup', { submissionId, reason }),
   confirmStart: (input: { placementId: string; way: 'started' | 'later' | 'not_started'; startedOn?: string; reason?: string; note?: string }) =>
     call<{ ok: true; state: string }>('confirm_start', { ...input }, i18n.t('clientTasks:errors.confirmStart')),
+  /** „Ist die Stelle damit besetzt?“ close = schließen (wie „Stelle schließen“), keep = offen lassen */
+  afterHire: (placementId: string, choice: 'close' | 'keep') => call<{ ok: true; closed: boolean }>('after_hire', { placementId, choice }, i18n.t('clientTasks:errors.afterHire')),
   invoicePaid: (invoiceId: string, paidOn: string) => call<{ ok: true }>('invoice_paid', { invoiceId, paidOn }),
   invoiceQuestion: (invoiceId: string, question: string) => call<{ ok: true }>('invoice_question', { invoiceId, question }),
 };

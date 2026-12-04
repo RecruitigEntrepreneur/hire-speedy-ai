@@ -2398,3 +2398,25 @@ Nummernkreise dort unter dem Schlüssel `rechnungsdaten`; `conditions_v2` bleibt
 > 6. Am Code nichts ändern. Am Ende melden: Migration im Journal (Nummer), Functions deployt, Publish durch.
 
 ---
+
+## 95 — Stelle nach der Besetzung: Kunde wählt „besetzt“ oder „weiter suchen“ (04.12.2026)
+
+Commit siehe `git log` („Stelle nach der Besetzung …“). Nach Nr. 94.
+Bisher fragte nur ein kleines, schon angehaktes Kästchen beim Vertrag; meldete der Headhunter die Unterschrift,
+fragte niemand, und die Stelle blieb still offen. Jetzt: Pflicht-Wahl ohne Vorauswahl im Vertragsfenster
+(gespeichert in `employment_contracts.job_decision`). Ohne Wahl bekommt der Kunde nach der Besetzung die Aufgabe
+„Ist die Stelle damit besetzt?“ (auch per Aufgaben-Mail). „Besetzt“ schließt wie „Stelle schließen“
+(besetzt über Matchunt; der Trigger auf `jobs` beendet die Suchen und informiert die Headhunter).
+In der Aufgaben-Mail an Headhunter wird „Stelle besetzt“/„Stelle geschlossen“ je Stelle zusammengefasst.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese Migration ausführen: `supabase/migrations/20261204140000_stelle_nach_besetzung.sql`
+>    (Spalte `job_decision` an `employment_contracts` mit Prüfregel; mehrfach ausführbar).
+> 3. Genau diese 7 Edge Functions deployen (Module `client-tasks`, `contract-service`, `aufgaben-mail-quellen`
+>    geändert, neu `stelle-danach`): `client-tasks`, `aufgaben-mail`, `contract-followups`, `contract-sign`,
+>    `contract-status`, `employment-contract`, `employment-docusign-webhook`.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Migration im Journal (Nummer), Functions deployt, Publish durch.
+
+---

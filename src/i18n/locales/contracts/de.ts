@@ -2,6 +2,14 @@
 // Anzeige-Helfer aus lib/contractApi.ts. Deutsch ist die Quelle. Headhunter „du“, Kunde „Sie“.
 // clientText.* geht als Nachricht an den KUNDEN (in seiner Sprache).
 const de = {
+  jobAfter: {
+    question: 'Und die Stelle danach?',
+    hint: 'Bitte eins wählen.',
+    close: 'Besetzt, Suche beenden',
+    closeHint: 'Die Stelle wird geschlossen. Alle Headhunter erfahren es und hören auf zu suchen.',
+    keep: 'Wir suchen noch weitere Personen',
+    keepHint: 'Die Stelle bleibt offen, die Headhunter suchen weiter.',
+  },
   common: {
     loading: 'wird geladen …',
     loadError: 'Konnte nicht geladen werden.',
@@ -308,8 +316,6 @@ const de = {
       nonCompeteQ: 'Enthält er ein Wettbewerbsverbot nach dem Ende?',
       strict: 'Dafür gilt die strenge Schriftform; eine einfache digitale Unterschrift reicht nicht. Bitte „Selbst verschicken“ wählen.',
       paper: '{{first}} kann zusätzlich eine Papierfassung verlangen. Wir hängen eine Unterschriftenseite an, auf der beide unterschreiben.',
-      closeJob: 'Nach der Unterschrift die Stelle als besetzt schließen.',
-      closeJobHint: 'Bei mehreren Plätzen den Haken entfernen.',
       back: 'Zurück',
       uploadSign: 'Hochladen und jetzt unterschreiben',
       uploadLink: 'Hochladen und Link senden',
@@ -398,8 +404,6 @@ const de = {
     variable: 'Variabel bei 100 %',
     none: 'keins',
     differsFromOffer: 'Weicht von der Zusage ab ({{amount}}). Es gilt der Wert laut Vertrag.',
-    closeJob: 'Stelle danach als besetzt schließen.',
-    closeJobHint: 'Andere Headhunter werden informiert. Bei mehreren Plätzen den Haken entfernen.',
     note: 'Notiz (optional)',
     notePlaceholder: 'z. B. {{first}} hat es heute am Telefon bestätigt',
     evidence: 'Beleg (Mail des Kunden, Telefonnotiz). Mit Beleg ist die Meldung sofort verbindlich, ohne bestätigt der Kunde.',

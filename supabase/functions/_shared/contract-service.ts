@@ -37,6 +37,7 @@ import type { MailContent } from './offer-mails.ts';
 import { tr, type Lang } from './i18n.ts';
 import { candidateLanguage, clientLanguage, languageOfEmail, languageOfUser, recruiterLanguage } from './recipient-language.ts';
 import { viaMatchunt } from './mail-i18n.ts';
+import { closeJobOf, jobDecisionOf, type JobDecision } from './stelle-danach.ts';
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -600,6 +601,8 @@ export async function signaturePage(o: { companyName: string; candidateName: str
 interface EnvelopeInput {
   signerName: string; signerEmail: string; signerUserId: string | null; candidateEmail: string;
   fileName: string; salary: number; variable: number | null; startDate: string; closeJob: boolean;
+  /** ausdrückliche Wahl des Kunden für die Stelle (04.12.2026); ohne: nach der Besetzung fragt eine Aufgabe */
+  jobDecision?: JobDecision | null;
   /** neu hochgeladen … */
   bytes?: Uint8Array;
   /** … oder schon abgelegt (Unterzeichner ändern) */
@@ -633,6 +636,7 @@ async function startEnvelope(ctx: ContractCtx, b: Bundle, c: any, user: User, x:
     company_signer_name: x.signerName, company_signer_email: x.signerEmail, company_signer_user_id: x.signerUserId, candidate_email: x.candidateEmail,
     company_signed_at: null, candidate_signed_at: null, envelope_synced_at: nowIso,
     fixed_term: false, non_compete: false, salary: x.salary, variable_salary: x.variable, start_date: x.startDate, close_job: x.closeJob,
+    ...(x.jobDecision ? { job_decision: x.jobDecision } : {}),
   }, expect);
   await event(ctx, c.id, 'sent_digital', 'client', user.id, { envelopeId, salary: x.salary, variable: x.variable, startDate: x.startDate, fileName: x.fileName, mode: 'embedded', self: !!x.signerUserId });
   b.contract = done;
@@ -713,7 +717,7 @@ export async function sendDigital(ctx: ContractCtx, user: User, body: any) {
 
   const c = await ensureContract(ctx, b, user.id, true);
   must(['preparing', 'sent_self'].includes(c.status), DIGITAL_RUNNING.includes(c.status) ? 'Es läuft schon ein Umschlag. Bitte zuerst zurückziehen.' : 'Der Vertrag ist schon gemeldet.', 'conflict');
-  const done = await startEnvelope(ctx, b, c, user, { ...signer, candidateEmail, fileName, salary: salary!, variable, startDate: body.startDate, closeJob: body.closeJob === true, bytes: bytes! }, ['preparing', 'sent_self']);
+  const done = await startEnvelope(ctx, b, c, user, { ...signer, candidateEmail, fileName, salary: salary!, variable, startDate: body.startDate, closeJob: closeJobOf(body), jobDecision: jobDecisionOf(body), bytes: bytes! }, ['preparing', 'sent_self']);
   const signUrl = await afterStart(ctx, b, done, user, baseFor(ctx, body));
   const who = (l: Lang) => signer.signerUserId ? (b.submission.company_revealed ? b.job.company_name : T(l, 'die Firma', 'the company', 'företaget', 'selskapet')) : signer.signerName;
   await tellRecruiter(ctx, b, (l) => T(l, 'Arbeitsvertrag zur Unterschrift verschickt', 'Employment contract sent for signature', 'Anställningsavtal skickat för underskrift', 'Arbeidsavtale sendt til signering'),
@@ -765,7 +769,7 @@ export async function changeSigner(ctx: ContractCtx, user: User, body: any) {
   await revokeLinks(ctx.db, c.id, ctx.now());
   await event(ctx, c.id, 'signer_changed', 'client', user.id, { from: c.company_signer_email, to: signer.signerEmail, oldEnvelopeId: c.envelope_id });
   const done = await startEnvelope(ctx, b, c, user, {
-    ...signer, candidateEmail: c.candidate_email, fileName, salary: c.salary, variable: c.variable_salary, startDate: c.start_date, closeJob: !!c.close_job, documentPath: c.document_path,
+    ...signer, candidateEmail: c.candidate_email, fileName, salary: c.salary, variable: c.variable_salary, startDate: c.start_date, closeJob: !!c.close_job, jobDecision: c.job_decision ?? null, documentPath: c.document_path,
   }, ['sent_digital']);
   const url = await afterStart(ctx, b, done, user, baseFor(ctx, body));
   return { ok: true, contract: contractView(done, 'client'), signUrl: url };
@@ -963,7 +967,9 @@ export async function report(ctx: ContractCtx, user: User, body: any) {
   const nowIso = new Date(ctx.now()).toISOString();
   const evidence = text(body.evidence);
   const note = text(body.note) || null;
-  const base = { ...f, reported_by: user.id, reported_role: role, reported_at: nowIso, report_note: note, close_job: body.closeJob === true, previous_status: c.status === 'reported' ? c.previous_status : c.status };
+  // Wahl für die Stelle trifft nur der Kunde; meldet der Headhunter, fragt nach der Besetzung eine Aufgabe (04.12.2026)
+  const decision = role === 'client' ? jobDecisionOf(body) : null;
+  const base = { ...f, reported_by: user.id, reported_role: role, reported_at: nowIso, report_note: note, close_job: role === 'client' ? closeJobOf(body) : false, ...(decision ? { job_decision: decision } : {}), previous_status: c.status === 'reported' ? c.previous_status : c.status };
   const first = firstName(b.candidate.full_name);
   const factsOut = { signedOn: f.signed_on, salary: f.salary, variable: f.variable_salary, startDate: f.start_date };
 

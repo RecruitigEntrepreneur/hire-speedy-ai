@@ -13,6 +13,7 @@ import {
 import i18n from '@/i18n';
 import { useTranslation } from 'react-i18next';
 import { fmtNumber } from '@/lib/localeFormat';
+import { StelleDanachWahl, type JobDecision } from './StelleDanachWahl';
 
 const td = (key: string, options?: Record<string, unknown>): string => i18n.t(`contracts:client.dialog.${key}`, options);
 
@@ -69,7 +70,8 @@ export function ContractDialog({ ctx, open, onOpenChange, initialWay = null, inl
   const [candidateEmail, setCandidateEmail] = useState('');
   const [fixedTerm, setFixedTerm] = useState<boolean | null>(null);
   const [nonCompete, setNonCompete] = useState<boolean | null>(null);
-  const [closeJob, setCloseJob] = useState(true);
+  // Stelle danach: Pflicht-Wahl ohne Vorauswahl (04.12.2026)
+  const [jobDecision, setJobDecision] = useState<JobDecision | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -87,6 +89,7 @@ export function ContractDialog({ ctx, open, onOpenChange, initialWay = null, inl
     setSignerName('');
     setSignerEmail('');
     setCandidateEmail(ctx.candidateEmail ?? '');
+    setJobDecision(null);
     setFixedTerm(ctx.offer?.contractType === 'fixed_term' ? true : null);
     setNonCompete(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,7 +132,7 @@ export function ContractDialog({ ctx, open, onOpenChange, initialWay = null, inl
         submissionId: ctx.submissionId, fileBase64: await fileToBase64(file), fileName: file.name,
         salary: digits(salary), variable: digits(variable), startDate,
         signerSelf, signerName: signerSelf ? myName : signerName.trim(), signerEmail: signerSelf ? '' : signerEmail.trim(), candidateEmail: candidateEmail.trim(),
-        fixedTerm: !!fixedTerm, nonCompete: !!nonCompete, closeJob,
+        fixedTerm: !!fixedTerm, nonCompete: !!nonCompete, closeJob: jobDecision === 'close', jobDecision: jobDecision ?? undefined,
       });
       refresh();
       if (r.signUrl) {
@@ -175,7 +178,7 @@ export function ContractDialog({ ctx, open, onOpenChange, initialWay = null, inl
   );
 
   const signerOk = signerSelf || (!!signerName.trim() && /\S+@\S+\.\S+/.test(signerEmail));
-  const readyDigital = !!file && !!digits(salary) && !!startDate && signerOk && /\S+@\S+\.\S+/.test(candidateEmail) && fixedTerm === false && nonCompete === false;
+  const readyDigital = !!file && !!digits(salary) && !!startDate && signerOk && /\S+@\S+\.\S+/.test(candidateEmail) && fixedTerm === false && nonCompete === false && !!jobDecision;
 
   const body = (
       <>
@@ -284,10 +287,7 @@ export function ContractDialog({ ctx, open, onOpenChange, initialWay = null, inl
               )}
               <p className="text-xs text-muted-foreground">{td('paper', { first })}</p>
             </div>
-            <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" className="mt-1" checked={closeJob} onChange={(e) => setCloseJob(e.target.checked)} />
-              <span>{td('closeJob')} <span className="text-muted-foreground">{td('closeJobHint')}</span></span>
-            </label>
+            <StelleDanachWahl value={jobDecision} onChange={setJobDecision} />
 
             <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
               <Button variant="secondary" className="rounded-full px-4" onClick={() => setStep('choose')}>{td('back')}</Button>

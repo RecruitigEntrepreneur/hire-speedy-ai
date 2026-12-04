@@ -89,7 +89,7 @@ export interface ContractContext {
   events: { type: string; role: string | null; at: string; details: Record<string, unknown> }[];
 }
 
-export interface ReportInput { submissionId: string; signedOn: string; salary: number | null; variable: number | null; startDate: string; closeJob?: boolean; note?: string; evidence?: string }
+export interface ReportInput { submissionId: string; signedOn: string; salary: number | null; variable: number | null; startDate: string; closeJob?: boolean; jobDecision?: 'close' | 'keep'; note?: string; evidence?: string }
 export interface DigitalInput {
   submissionId: string; fileBase64: string; fileName: string; salary: number | null; variable: number | null; startDate: string;
   signerName: string; signerEmail: string; candidateEmail: string; fixedTerm: boolean; nonCompete: boolean;
@@ -97,6 +97,8 @@ export interface DigitalInput {
   signerSelf?: boolean;
   /** nach der Unterschrift Stelle als besetzt schließen */
   closeJob?: boolean;
+  /** ausdrückliche Wahl für die Stelle (04.12.2026) */
+  jobDecision?: 'close' | 'keep';
 }
 
 type Ok = { ok: true; contract: ContractView };

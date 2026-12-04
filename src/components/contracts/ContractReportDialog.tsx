@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { contractApi, dateDe, euro, todayIso, type ContractContext } from '@/lib/contractApi';
 import { useTranslation } from 'react-i18next';
 import { fmtNumber } from '@/lib/localeFormat';
+import { StelleDanachWahl, type JobDecision } from './StelleDanachWahl';
 
 interface Props {
   ctx: ContractContext | null;
@@ -39,7 +40,8 @@ export function ContractReportDialog({ ctx, open, onOpenChange, mode = 'report',
   const [startDate, setStartDate] = useState('');
   const [note, setNote] = useState('');
   const [evidence, setEvidence] = useState('');
-  const [closeJob, setCloseJob] = useState(true);
+  // Stelle danach: Pflicht-Wahl des Kunden ohne Vorauswahl (04.12.2026)
+  const [jobDecision, setJobDecision] = useState<JobDecision | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -48,7 +50,7 @@ export function ContractReportDialog({ ctx, open, onOpenChange, mode = 'report',
     setSalary(fmt(c?.salary ?? ctx.offer?.salary ?? null));
     setVariable(fmt(c?.variable ?? ctx.offer?.variable ?? null));
     setStartDate(c?.startDate ?? ctx.offer?.startDate ?? '');
-    setNote(''); setEvidence(''); setCloseJob(true);
+    setNote(''); setEvidence(''); setJobDecision(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, ctx?.submissionId]);
 
@@ -58,7 +60,8 @@ export function ContractReportDialog({ ctx, open, onOpenChange, mode = 'report',
   const sal = digits(salary);
   const vari = digits(variable);
   const fee = ctx.feePercent && sal ? Math.round(((sal + (vari ?? 0)) * ctx.feePercent) / 100) : null;
-  const ready = !!signedOn && signedOn <= todayIso() && !!sal && !!startDate;
+  const needsDecision = role === 'client' && mode === 'report';
+  const ready = !!signedOn && signedOn <= todayIso() && !!sal && !!startDate && (!needsDecision || !!jobDecision);
   const title = role === 'recruiter' ? t('report.titleRecruiter', { first }) : mode === 'values' ? t('report.titleValues') : t('report.titleClient', { name: ctx.candidateName });
 
   const save = async () => {
@@ -66,7 +69,7 @@ export function ContractReportDialog({ ctx, open, onOpenChange, mode = 'report',
     try {
       const values = { submissionId: ctx.submissionId, signedOn, salary: sal, variable: vari, startDate };
       if (mode === 'values') await contractApi.confirm(ctx.submissionId, 'values', values);
-      else await contractApi.report({ ...values, closeJob: role === 'client' ? closeJob : undefined, note: note || undefined, evidence: evidence || undefined });
+      else await contractApi.report({ ...values, closeJob: role === 'client' ? jobDecision === 'close' : undefined, jobDecision: role === 'client' ? jobDecision ?? undefined : undefined, note: note || undefined, evidence: evidence || undefined });
       toast.success(role === 'client' ? (mode === 'values' ? t('report.toast.clientValues') : t('report.toast.clientReport'))
         : role === 'recruiter' ? t('report.toast.recruiter', { company: ctx.companyName }) : evidence ? t('report.toast.adminEvidence') : t('report.toast.admin'));
       queryClient.invalidateQueries({ queryKey: ['contract', ctx.submissionId] });
@@ -105,12 +108,7 @@ export function ContractReportDialog({ ctx, open, onOpenChange, mode = 'report',
           <p className="rounded-lg bg-secondary/60 px-3 py-2 text-xs font-medium">{t('report.differsFromOffer', { amount: euro(ctx.offer.salary) })}</p>
         )}
 
-        {role === 'client' && mode === 'report' && (
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-1" checked={closeJob} onChange={(e) => setCloseJob(e.target.checked)} />
-            <span>{t('report.closeJob')} <span className="text-muted-foreground">{t('report.closeJobHint')}</span></span>
-          </label>
-        )}
+        {needsDecision && <StelleDanachWahl value={jobDecision} onChange={setJobDecision} />}
         {role === 'recruiter' && (
           <label className="block text-sm"><span className="text-muted-foreground">{t('report.note')}</span>
             <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('report.notePlaceholder', { first })} className="mt-1 h-9" /></label>

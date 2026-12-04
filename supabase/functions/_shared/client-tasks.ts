@@ -28,7 +28,9 @@ export type ClientTaskKind =
   | 'counter' | 'offer_overdue' | 'send_contract' | 'contract_signed_check' | 'docusign_sign'
   | 'confirm_signature' | 'recruiter_question' | 'confirm_start' | 'invoice' | 'purchase_order'
   // Umbau 11.11.2026
-  | 'start_check' | 'end_confirm' | 'research_position' | 'research_offer' | 'job_paused';
+  | 'start_check' | 'end_confirm' | 'research_position' | 'research_offer' | 'job_paused'
+  // Stelle nach der Besetzung (04.12.2026)
+  | 'after_hire';
 
 export interface ClientTask {
   /** stabil, z. B. feedback:<interviewId> – das Protokoll erkennt damit Erledigtes */
@@ -1234,6 +1236,49 @@ export function deriveClientTasks(input: ClientTaskInput): { tasks: ClientTask[]
     });
   }
 
+  // ---------------------------------------------------------------- Stelle nach der Besetzung (04.12.2026, Luca)
+  // Vertrag verbindlich, Stelle noch offen, Kunde hat beim Vertrag nicht gewählt: besetzt oder weiter suchen?
+  // Schließt jemand die Stelle (egal wie), ist die Aufgabe weg.
+  for (const pl of input.placements) {
+    if (pl.replaces_placement_id || ['cancelled', 'voided'].includes(String(pl.placement_state ?? ''))) continue;
+    const s = input.submissions.find((x) => x.id === pl.submission_id);
+    const job = s ? jobById.get(s.job_id) : null;
+    if (!s || !job || ['filled', 'closed'].includes(String(job.status ?? '')) || job.research_for_placement_id) continue;
+    const c: any = contractBySub.get(s.id);
+    if (c?.job_decision === 'keep' || c?.job_decision === 'close') continue;
+    const key = `after-hire:${pl.id}`;
+    if (doneKeys.has(key)) continue;
+    const cand = candById.get(s.candidate_id);
+    const unlocked = !!(s.identity_unlocked || s.identity_revealed);
+    const nm = unlocked && cand?.full_name ? String(cand.full_name) : T('Ihr neuer Mitarbeiter', 'Your new hire', 'Din nyanställda', 'Din nyansatte');
+    const startKey = pl.first_working_day ?? pl.start_date ?? c?.start_date ?? null;
+    const startsOn = startKey ? dateDe(String(startKey).slice(0, 10)) : null;
+    const ask = T('Ist die Stelle damit besetzt?', 'Is the role filled now?', 'Är tjänsten tillsatt nu?', 'Er stillingen besatt nå?');
+    const starts = startsOn
+      ? T(m`${nm} fängt am ${startsOn} an`, m`${nm} starts on ${startsOn}`, m`${nm} börjar ${startsOn}`, m`${nm} begynner ${startsOn}`)
+      : T(m`${nm} ist eingestellt`, m`${nm} is hired`, m`${nm} är anställd`, m`${nm} er ansatt`);
+    const mates = input.submissions.filter((x) => x.job_id === job.id && x.id !== s.id && !CLOSED.includes(String(x.stage ?? '')) && !CLOSED.includes(String(x.status ?? ''))).length;
+    const searching = new Set((input.activations ?? []).filter((a: any) => a.job_id === job.id && a.status === 'active').map((a: any) => a.recruiter_id)).size;
+    tasks.push({
+      key, kind: 'after_hire', submissionId: null, jobId: job.id, jobTitle: job.title ?? null, who: job.title ?? T('Stelle', 'Role', 'Tjänst', 'Stilling'),
+      title: ask, detail: starts, since: pl.created_at ?? iso(now), urgent: false, waitingWho: null,
+      ref: { placementId: pl.id }, note: null,
+      context: ctxOf({
+        ask,
+        facts: [
+          ...fact(T('Eingestellt', 'Hired', 'Anställd', 'Ansatt'), starts, null, 'hired'),
+          ...fact(T('Weitere Kandidaten offen', 'Other open candidates', 'Andra öppna kandidater', 'Andre åpne kandidater'), mates ? String(mates) : null, null, 'open_candidates'),
+          ...fact(T('Headhunter suchen gerade', 'Headhunters searching', 'Headhunters som söker', 'Headhuntere som søker'), searching ? String(searching) : null, null, 'searching'),
+        ],
+        line: [starts, mates ? T(`${mates} weitere Kandidaten offen`, `${mates} more candidates open`, `${mates} fler kandidater öppna`, `${mates} flere kandidater åpne`) : null].filter(Boolean) as string[],
+        why: T('Ist die Stelle besetzt, schließen wir sie: Die Headhunter erfahren es und hören auf zu suchen. Suchen Sie noch jemanden, bleibt sie offen.',
+          'If the role is filled, we close it: the headhunters are told and stop searching. If you need more people, it stays open.',
+          'Är tjänsten tillsatt stänger vi den: headhunterna får veta det och slutar söka. Söker du fler förblir den öppen.',
+          'Er stillingen besatt, stenger vi den: headhunterne får beskjed og slutter å søke. Trenger du flere, forblir den åpen.'),
+      }),
+    });
+  }
+
   // F3 Stufe 1: „n Vorstellungen warten auf Ihre Rückmeldung“ (für eine Sammelzeile)
   const oldest = lateReviews.length ? Math.max(...lateReviews) : 0;
   const nl = lateReviews.length;
@@ -1348,6 +1393,13 @@ export async function loadClientTaskInput(db: SupabaseClient, userId: string, jo
     rowsIn(db, 'recruiter_job_activations', 'job_id, recruiter_id, status, activated_at', 'job_id', jobIds).catch(() => []),
     rowsIn(db, 'commercial_mandates', 'id, pricing_snapshot', 'id', jobs.map((j) => j.mandate_id)).catch(() => []),
   ]);
+  // Wahl des Kunden für die Stelle (job_decision, 20261204140000); fehlt die Spalte noch, gilt „nicht gefragt“
+  const decisions = await rowsIn(db, 'employment_contracts', 'submission_id, job_decision, close_job', 'submission_id', subIds).catch(() => []);
+  for (const c of contracts as any[]) {
+    const d = decisions.find((x: any) => x.submission_id === c.submission_id);
+    c.job_decision = d?.job_decision ?? null;
+    c.close_job = d?.close_job ?? null;
+  }
   const recruiterIds = [...submissions.map((s) => s.recruiter_id), ...activations.map((a: any) => a.recruiter_id), ...placements.map((p: any) => p.start_reported_by)];
   const placementIds = placements.map((p: any) => p.id);
   const [claims, researchOffers] = await Promise.all([
@@ -1643,6 +1695,42 @@ export async function askFollowup(ctx: ServiceCtx, user: User, body: any) {
   dbFail(error, 'Die Aufgabe für den Headhunter');
   await notify(ctx.db, s.recruiter_id, 'client_followup_request', tx(rl, m`${me.name} bittet dich nachzufassen`, m`${me.name} asks you to follow up`, m`${me.name} ber dig följa upp`, m`${me.name} ber deg følge opp`), `${label} · ${jobTitle}: ${why}`, 'submission', s.id);
   return { ok: true };
+}
+
+// ---------------------------------------------------------------- Stelle nach der Besetzung (04.12.2026)
+
+/** Antwort auf „Ist die Stelle damit besetzt?“: close = wie „Stelle schließen“ (besetzt über Matchunt), keep = offen lassen. */
+export async function afterHire(ctx: ServiceCtx, user: User, body: any) {
+  const lang = bodyLang(body);
+  const choice = body?.choice === 'close' ? 'close' : body?.choice === 'keep' ? 'keep' : null;
+  must(choice, tx(lang, 'Bitte eine Antwort wählen.', 'Please choose an answer.', 'Välj ett svar.', 'Velg et svar.'));
+  must(typeof body?.placementId === 'string' && UUID.test(body.placementId), tx(lang, 'Ungültige Einstellung.', 'Invalid hire.', 'Ogiltig anställning.', 'Ugyldig ansettelse.'));
+  const { data: p, error } = await ctx.db.from('placements').select('id, submission_id, first_working_day, start_date, agreed_salary').eq('id', body.placementId).maybeSingle();
+  dbFail(error, 'Die Einstellung');
+  must(p, tx(lang, 'Diese Einstellung gibt es nicht.', 'This hire does not exist.', 'Den här anställningen finns inte.', 'Denne ansettelsen finnes ikke.'), 'not_found');
+  const { data: s } = await ctx.db.from('submissions').select('id, job_id').eq('id', (p as any).submission_id).maybeSingle();
+  must(s, tx(lang, 'Die Bewerbung fehlt.', 'The application is missing.', 'Ansökan saknas.', 'Søknaden mangler.'), 'not_found');
+  const jobId = await requireJob(ctx, user, (s as any).job_id, lang);
+  const { data: job } = await ctx.db.from('jobs').select('id, title, status').eq('id', jobId).maybeSingle();
+  const title = (job as any)?.title ?? '';
+  if (choice === 'close' && !['filled', 'closed'].includes(String((job as any)?.status ?? ''))) {
+    // Wie client_close_job mit „besetzt über Matchunt“: der Trigger auf jobs beendet die Suchen und informiert die Headhunter
+    const { error: upErr } = await ctx.db.from('jobs').update({
+      status: 'filled', closed_reason: 'filled_via_matchunt', closed_at: new Date(ctx.now()).toISOString(),
+      closed_hire_submission_id: (s as any).id, closed_hire_start: (p as any).first_working_day ?? (p as any).start_date ?? null,
+      closed_hire_salary: (p as any).agreed_salary ?? null,
+      paused_at: null, pause_until: null, pause_reason: null,
+    }).eq('id', jobId);
+    dbFail(upErr, 'Die Stelle');
+  }
+  await writeLog(ctx, {
+    task_key: `after-hire:${(p as any).id}`, kind: 'after_hire', submission_id: (s as any).id, job_id: jobId,
+    label: choice === 'close'
+      ? tx(lang, m`${title}: besetzt, Suche beendet`, m`${title}: filled, search ended`, m`${title}: tillsatt, sökningen avslutad`, m`${title}: besatt, søket avsluttet`)
+      : tx(lang, m`${title}: weiter suchen`, m`${title}: keep searching`, m`${title}: fortsätt söka`, m`${title}: søk videre`),
+    answer: choice, done_by: user.id,
+  });
+  return { ok: true, closed: choice === 'close' };
 }
 
 // ---------------------------------------------------------------- 14 Antritt bestätigen

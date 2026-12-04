@@ -244,6 +244,14 @@ function optionsFor(t: ClientTask, h: TaskHandlers | null, extra: { recruiter: s
           run: async () => { await besetzungApi.answerOffer(t.ref.placementId!, false); return 'logged'; } },
         { key: 'ansehen', label: tw('opt.research_offer.ansehen.label'), labelDe: twDe('opt.research_offer.ansehen.label'), cta: tw('opt.research_offer.ansehen.cta'), run: go(besetzung()) },
       ];
+    case 'after_hire':
+      // Stelle nach der Besetzung (04.12.2026): „besetzt“ schließt wie „Stelle schließen“, „offen lassen“ merkt sich die Antwort
+      return [
+        { key: 'close', label: tw('opt.after_hire.close.label'), labelDe: twDe('opt.after_hire.close.label'), cta: tw('opt.after_hire.close.cta'), hint: tw('opt.after_hire.close.hint'), doneText: tw('opt.after_hire.close.done'),
+          run: async () => { await clientTasksApi.afterHire(t.ref.placementId!, 'close'); return 'logged'; } },
+        { key: 'keep', label: tw('opt.after_hire.keep.label'), labelDe: twDe('opt.after_hire.keep.label'), cta: tw('opt.after_hire.keep.cta'), hint: tw('opt.after_hire.keep.hint'), doneText: tw('opt.after_hire.keep.done'),
+          run: async () => { await clientTasksApi.afterHire(t.ref.placementId!, 'keep'); return 'logged'; } },
+      ];
     case 'job_paused':
       return [
         { key: 'geben', label: tw('opt.job_paused.geben.label'), labelDe: twDe('opt.job_paused.geben.label'), cta: tw('opt.job_paused.geben.cta'), run: go(`/dashboard/candidates?job=${t.jobId ?? ''}&tab=neu`) },
