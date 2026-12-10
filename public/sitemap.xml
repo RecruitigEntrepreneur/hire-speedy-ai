@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Website von Matchunt (27.11.2026). Startseite in sechs Sprachfassungen (/w/<sprache>), dazu die Unterseiten. -->
+<!-- Website von Matchunt (27.11.2026). Startseite in sechs Sprachfassungen (/w/<sprache>), dazu die Unterseiten.
+     lastmod = letzte inhaltliche Änderung der Seite (10.12.2026 eingetragen); bei Änderungen an einer Seite mitziehen. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://matchunt.ai/</loc>
+    <loc>https://matchunt.ai/</loc><lastmod>2026-12-03</lastmod>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://matchunt.ai/"/>
     <xhtml:link rel="alternate" hreflang="de" href="https://matchunt.ai/w/de"/>
     <xhtml:link rel="alternate" hreflang="de-AT" href="https://matchunt.ai/w/de-at"/>
@@ -11,15 +12,15 @@
     <xhtml:link rel="alternate" hreflang="sv" href="https://matchunt.ai/w/sv"/>
     <xhtml:link rel="alternate" hreflang="nb" href="https://matchunt.ai/w/no"/>
   </url>
-  <url><loc>https://matchunt.ai/w/de</loc></url>
-  <url><loc>https://matchunt.ai/w/de-at</loc></url>
-  <url><loc>https://matchunt.ai/w/de-ch</loc></url>
-  <url><loc>https://matchunt.ai/w/en</loc></url>
-  <url><loc>https://matchunt.ai/w/sv</loc></url>
-  <url><loc>https://matchunt.ai/w/no</loc></url>
-  <url><loc>https://matchunt.ai/headhunter</loc></url>
-  <url><loc>https://matchunt.ai/karriere</loc></url>
-  <url><loc>https://matchunt.ai/impressum</loc></url>
-  <url><loc>https://matchunt.ai/datenschutz</loc></url>
-  <url><loc>https://matchunt.ai/agb</loc></url>
+  <url><loc>https://matchunt.ai/w/de</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://matchunt.ai/w/de-at</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://matchunt.ai/w/de-ch</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://matchunt.ai/w/en</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://matchunt.ai/w/sv</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://matchunt.ai/w/no</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://matchunt.ai/headhunter</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://matchunt.ai/karriere</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://matchunt.ai/impressum</loc><lastmod>2026-11-27</lastmod></url>
+  <url><loc>https://matchunt.ai/datenschutz</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://matchunt.ai/agb</loc><lastmod>2026-11-27</lastmod></url>
 </urlset>
