@@ -2597,3 +2597,18 @@ nur für diese Stelle gewählt hat, nie ein günstigeres Paket), und „Genehmig
 > 6. Am Code nichts ändern. Am Ende melden: Function deployt, Publish durch.
 
 ---
+
+## 107 — Website: Sitemap mit Änderungsdatum je Seite (10.12.2026)
+
+Commit siehe `git log` („Sitemap: Änderungsdatum je Seite, damit Google Neues schneller findet“).
+Nur `public/sitemap.xml`: jede Seite trägt jetzt `lastmod`, damit Google Änderungen schneller findet
+(neues Symbol und neuer Text bei Google). Unabhängig von Nr. 106.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
