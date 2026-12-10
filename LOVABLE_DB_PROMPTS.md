@@ -2612,3 +2612,21 @@ Nur `public/sitemap.xml`: jede Seite trägt jetzt `lastmod`, damit Google Änder
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
 ---
+
+## 108 — Startseite: Plattform-Galerie mit Vergleich, Unterschrift in „Wer sucht“ und neuer Bereiche-Karte (10.12.2026)
+
+Commit siehe `git log` („Startseite: Plattform-Galerie aus dem Labor übernommen“). Nach Nr. 107. Nur Frontend.
+Aus dem Website-Labor übernommen (nur diese Sektion, nicht der ganze Labor-Stand):
+- Vergleichskarte mit Logo, fünf Beispiel-Gesichtern und „+“, am Rechner 7 Punkte, bis 767 px Breite 5.
+- „Sie sehen, wer für Ihre Stelle sucht“ zeigt unten den Weg bis zur Unterschrift.
+- Neue Karte „Für diese Bereiche suchen unsere Headhunter.“ mit zehn Bereichen; jede Kachel führt auf den Aufnahme-Link.
+- Neues Zeichen „Zahnrad“ (zwei Zahnräder), auch auf der Headhunter-Seite in „Deine Bereiche“.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---

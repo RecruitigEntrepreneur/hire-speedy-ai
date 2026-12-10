@@ -16,7 +16,8 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as 
 import { START_URL } from "@/startseite/nachbau/basis";
 import { kl } from "@/startseite/nachbau/rampTakt";
 import { Werkzeuge } from "@/startseite/matchunt/s60-3-plattform/Werkzeuge";
-import { Aufnahme, FeedbackVertrag, Suche } from "../pf4-plattform/Plattform4";
+import { Aufnahme, Suche, UnterschriftKurz } from "../pf4-plattform/Plattform4";
+import { BereicheKarte } from "./BereicheKarte";
 import { Vergleich } from "../pf4-plattform/Vergleich";
 import { useTx } from "@/startseite/website/uebersetzen";
 import "./pf8.css";
@@ -26,8 +27,9 @@ const KARTEN = [
   { name: "Aufnahme", karte: <Aufnahme />, breit: false },
   { name: "Vergleich", karte: <Vergleich />, breit: true },
   { name: "Werkzeuge", karte: <Werkzeuge />, breit: false },
-  { name: "Wer sucht", karte: <Suche />, breit: false },
-  { name: "Bis zur Unterschrift", karte: <FeedbackVertrag />, breit: false },
+  // 10.12.2026 (Marko): „Bis zur Unterschrift“ steckt jetzt unten in „Wer sucht“; an ihrer Stelle die Bereiche.
+  { name: "Wer sucht", karte: <Suche unten={<UnterschriftKurz />} />, breit: false },
+  { name: "Bereiche", karte: <BereicheKarte />, breit: false },
 ];
 
 const Pfeil = ({ zurueck }: { zurueck?: boolean }) => (

@@ -67,6 +67,29 @@
 .mu .pf4-vgl-tabelle td.pf4-vgl-jb, .mu .pf4-vgl-tabelle td.pf4-vgl-hh { color: var(--mu-ls); }
 .mu .pf4-vgl-tabelle tbody:last-of-type tr:last-child td.pf4-vgl-wir { border-radius: 0 0 10px 10px; }
 .mu .pf4-vgl-klein { display: none; }
+.mu .pf4-vgl-n5 { display: none; }
+/* Bis 767 px sind alle Galerie-Karten so hoch wie die längste (pf8.css): zugeklappt dort nur die ersten 5 Zeilen,
+   sonst würde der Vergleich alle Karten verlängern (10.12.2026). Am Rechner (feste 600 px) bleiben es 7. */
+@media (max-width: 767px) {
+  .mu .pf4-vgl:not(.offen) .pf4-vgl-tabelle > tbody:first-of-type > tr:nth-child(n+6) { display: none; }
+  .mu .pf4-vgl:not(.offen) .pf4-vgl-tabelle > tbody:first-of-type > tr:nth-child(5) td.pf4-vgl-wir { border-radius: 0 0 10px 10px; }
+  .mu .pf4-vgl-n7 { display: none; }
+  .mu .pf4-vgl-n5 { display: inline; }
+}
+/* 10.12.2026: Logo im Spaltenkopf, Gesichter bei „Viele geprüfte Headhunter“, Matchunt-Spalte als durchgehender Streifen */
+.mu .pf4-vgl-tabelle thead th.pf4-vgl-wir { font-size: 14px; color: var(--mu-ak); }
+.mu .pf4-vgl-marke { display: inline-flex; align-items: center; gap: 7px; }
+.mu .pf4-vgl-marke svg { flex: none; }
+.mu .pf4-vgl-tabelle tbody tr td.pf4-vgl-wir { border-top: 1px solid color-mix(in srgb, var(--mu-ak) 14%, transparent); }
+.mu .pf4-vgl-tabelle tbody tr { border-top-color: transparent; }
+.mu .pf4-vgl-tabelle tbody tr > th, .mu .pf4-vgl-tabelle tbody tr > td.pf4-vgl-jb, .mu .pf4-vgl-tabelle tbody tr > td.pf4-vgl-hh { border-top: 1px solid color-mix(in srgb, var(--mu-ln) 70%, transparent); }
+.mu .pf4-vgl-tabelle .pf4-vgl-gruppe th { border-top: 0; }
+.mu .pf4-vgl-tabelle td.leer { color: color-mix(in srgb, var(--mu-ls) 55%, transparent); }
+.mu .pf4-vgl-gesichter { display: flex; align-items: center; margin: 0 0 7px; }
+.mu .pf4-vgl-gesichter img, .mu .pf4-vgl-gesichter i, .mu .pf4-vgl-gesichter b { width: 26px; height: 26px; margin-left: -8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--mu-fl); }
+.mu .pf4-vgl-gesichter img, .mu .pf4-vgl-gesichter i { object-fit: cover; background: var(--mu-fl2); }
+.mu .pf4-vgl-gesichter b { display: grid; place-items: center; background: var(--mu-ak); color: var(--mu-akt); font-size: 15px; font-weight: 600; line-height: 1; }
+.mu .pf4-vgl-gesichter :first-child { margin-left: 0; }
 .mu .pf4-vgl-tabelle .pf4-vgl-gruppe { border-top: 0; }
 .mu .pf4-vgl-tabelle .pf4-vgl-gruppe th { padding: 22px 0 6px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.01em; color: var(--mu-ls); }
 .mu .pf4-vgl-mehr { animation: pf4-vgl-auf 0.35s var(--mu-leicht, ease-out) both; }
@@ -95,6 +118,18 @@
   .mu .pf4-vgl .pf4-vgl-tabelle tbody th { grid-column: 1 / -1; width: auto; padding: 10px 0 4px; font-size: 12px; font-weight: 600; color: var(--mu-tx); }
   .mu .pf4-vgl .pf4-vgl-tabelle tbody td { width: auto; padding: 4px 6px 10px; font-size: 12px; line-height: 1.3; }
   .mu .pf4-vgl .pf4-vgl-tabelle td.pf4-vgl-wir { font-size: 12.5px; }
+  .mu .pf4-vgl-gesichter img, .mu .pf4-vgl-gesichter i, .mu .pf4-vgl-gesichter b { width: 22px; height: 22px; margin-left: -7px; font-size: 13px; }
+  .mu .pf4-vgl-gesichter :first-child { margin-left: 0; }
+  .mu .pf4-vgl-tabelle thead th.pf4-vgl-wir { font-size: 12px; }
+  /* Handy: Gesichter und Abstände knapper, damit die Karte nicht länger wird als die übrigen Galerie-Karten */
+  .mu .pf4-vgl-gesichter { margin-bottom: 4px; }
+  .mu .pf4-vgl-gesichter img, .mu .pf4-vgl-gesichter i, .mu .pf4-vgl-gesichter b { width: 19px; height: 19px; margin-left: -6px; font-size: 12px; }
+  .mu .pf4-vgl .pf4-vgl-tabelle thead th { padding-top: 4px; padding-bottom: 4px; }
+  .mu .pf4-vgl-quelle { margin-top: 8px; }
+  /* Handy: Zeilen als Raster, die Linie gehört wieder an die Zeile, nicht an jede Zelle */
+  .mu .pf4-vgl .pf4-vgl-tabelle tbody tr { border-top: 1px solid color-mix(in srgb, var(--mu-ln) 70%, transparent); }
+  .mu .pf4-vgl .pf4-vgl-tabelle tbody tr > th, .mu .pf4-vgl .pf4-vgl-tabelle tbody tr > td { border-top: 0; }
+  .mu .pf4-vgl .pf4-vgl-tabelle tbody tr.pf4-vgl-gruppe { border-top: 0; }
   .mu .pf4-vgl .pf4-vgl-tabelle tbody:last-of-type tr:last-child td.pf4-vgl-wir { border-radius: 0 0 8px 8px; }
   .mu .pf4-vgl .pf4-vgl-tabelle thead .pf4-vgl-wir { border-radius: 8px 8px 0 0; }
   .mu .pf4-vgl .pf4-vgl-tabelle .pf4-vgl-gruppe th { padding: 16px 0 2px; color: var(--mu-ls); }
@@ -110,6 +145,11 @@
 .mu .s603-quer .s602-raster > .s602-klein:has(.pf4-f) .s602-bild { flex: none; }
 .mu .pf4-f { transition: opacity 0.35s; }
 .mu .pf4-f.aus { opacity: 0; }
+/* 10.12.2026: Weg bis zur Unterschrift als Kasten unten in „Wer sucht“ (Galerie 60.8) */
+.mu .pf4-uk { transition: opacity 0.5s; }
+.mu .pf4-uk.aus { opacity: 0; }
+.mu .pf4-uk.neu .pf4-f-weg i::after { transition: none; }
+.mu .pf4-uk .s602-weg { margin-top: 14px; }
 .mu .pf4-f .s602-jobkopf { min-height: 40px; }
 .mu .pf4-f-weg i, .mu .pf4-f-weg i.an { position: relative; overflow: hidden; background: var(--mu-ln); }
 .mu .pf4-f-weg i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--mu-ak); transform: scaleX(0); transform-origin: left; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }

@@ -5,7 +5,9 @@ import "./s06.css";
 
 export type ZeichenArt = "stelle" | "suche" | "kennen" | "einstellen" | "gespraech" | "profil" | "termin"
   // Bereiche der Headhunter-Seite (03.12.2026)
-  | "zahnrad" | "kurve" | "muenze" | "bildschirm" | "paket" | "megafon" | "krone" | "bank";
+  | "zahnrad" | "kurve" | "muenze" | "bildschirm" | "paket" | "megafon" | "krone" | "bank"
+  // Bereiche der Plattform-Galerie (10.12.2026): Medizin und Pharma, Recht und Compliance
+  | "kreuz" | "waage";
 
 // w = eigene Strichstärke (wahlweise; ohne Angabe die übliche)
 type Teil = { d: string; b: number; dauer: number; w?: number } | { punkt: [number, number, number]; b: number };
@@ -60,12 +62,27 @@ const FORMEN: Record<ZeichenArt, Teil[]> = {
     { d: "M14 80H82", b: 860, dauer: 300 },
   ],
   // ── Bereiche (03.12.2026): Technik, Vertrieb, Finanzen, IT, Einkauf und Logistik, Marketing, Geschäftsführung
-  // Ein Zahnrad: Ring, acht Zähne, Achse.
+  // Zwei Zahnräder, die ineinandergreifen (10.12.2026, Marko: Variante 2 statt Kreis mit Strahlen, der wie eine Sonne
+  // aussah). Feinerer Strich, sonst laufen die Zähne in Kachelgröße zusammen.
   zahnrad: [
-    { d: "M68 48A20 20 0 1 1 67.9 47.4", b: 0, dauer: 700 },
-    { d: "M48 14V24", b: 620, dauer: 110 }, { d: "M72 24L65 31", b: 680, dauer: 110 }, { d: "M82 48H72", b: 740, dauer: 110 }, { d: "M72 72L65 65", b: 800, dauer: 110 },
-    { d: "M48 82V72", b: 860, dauer: 110 }, { d: "M24 72L31 65", b: 920, dauer: 110 }, { d: "M14 48H24", b: 980, dauer: 110 }, { d: "M24 24L31 31", b: 1040, dauer: 110 },
-    { punkt: [48, 48, 6], b: 1120 },
+    { d: "M35.5 34.5L36.2 27.3A27 27 0 0 1 43.8 27.3L44.5 34.5A20 20 0 0 1 50.6 37L56.2 32.4A27 27 0 0 1 61.6 37.8L57 43.4A20 20 0 0 1 59.5 49.5L66.7 50.2A27 27 0 0 1 66.7 57.8L59.5 58.5A20 20 0 0 1 57 64.6L61.6 70.2A27 27 0 0 1 56.2 75.6L50.6 71A20 20 0 0 1 44.5 73.5L43.8 80.7A27 27 0 0 1 36.2 80.7L35.5 73.5A20 20 0 0 1 29.4 71L23.8 75.6A27 27 0 0 1 18.4 70.2L23 64.6A20 20 0 0 1 20.5 58.5L13.3 57.8A27 27 0 0 1 13.3 50.2L20.5 49.5A20 20 0 0 1 23 43.4L18.4 37.8A27 27 0 0 1 23.8 32.4L29.4 37A20 20 0 0 1 35.5 34.5Z", b: 0, dauer: 900, w: 6 },
+    { d: "M47 54A7 7 0 1 1 46.9 53.6", b: 820, dauer: 280, w: 6 },
+    { d: "M72.6 14.8L75.5 11A16 16 0 0 1 80.3 13.7L78.4 18.2A11.5 11.5 0 0 1 81 22.6L85.8 23.2A16 16 0 0 1 85.8 28.8L81 29.4A11.5 11.5 0 0 1 78.4 33.8L80.3 38.3A16 16 0 0 1 75.5 41L72.6 37.2A11.5 11.5 0 0 1 67.4 37.2L64.5 41A16 16 0 0 1 59.7 38.3L61.6 33.8A11.5 11.5 0 0 1 59 29.4L54.2 28.8A16 16 0 0 1 54.2 23.2L59 22.6A11.5 11.5 0 0 1 61.6 18.2L59.7 13.7A16 16 0 0 1 64.5 11L67.4 14.8A11.5 11.5 0 0 1 72.6 14.8Z", b: 900, dauer: 700, w: 6 },
+  ],
+  // Medizin und Pharma (10.12.2026): ein Kreuz als Umriss.
+  kreuz: [
+    { d: "M38 14H58V38H82V58H58V82H38V58H14V38H38Z", b: 0, dauer: 1000 },
+  ],
+  // Recht und Compliance (10.12.2026): eine Waage mit Säule, Balken und zwei Schalen.
+  waage: [
+    { d: "M48 20V80", b: 0, dauer: 380 },
+    { d: "M32 80H64", b: 320, dauer: 220 },
+    { d: "M18 32H78", b: 480, dauer: 380 },
+    { d: "M24 32L13 58M24 32L35 58", b: 820, dauer: 260 },
+    { d: "M10 58H38A14 11 0 0 1 10 58Z", b: 1020, dauer: 300 },
+    { d: "M72 32L61 58M72 32L83 58", b: 1120, dauer: 260 },
+    { d: "M58 58H86A14 11 0 0 1 58 58Z", b: 1320, dauer: 300 },
+    { punkt: [48, 18, 5], b: 1450 },
   ],
   // Eine Kurve, die steigt, mit Pfeilspitze.
   kurve: [

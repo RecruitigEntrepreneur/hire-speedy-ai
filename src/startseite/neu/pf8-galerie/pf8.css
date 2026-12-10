@@ -58,4 +58,25 @@
   .mu .pf8-platz, .mu .pf8-platz:has(.pf4-vgl.offen) { height: auto; min-height: 0; }
   .mu .pf8-pfeile { display: none; }
 }
+/* Karte „Bereiche“ (10.12.2026): acht Bereiche mit Zeichen, unten die Beispiel-Stellen des markierten */
+.mu .pf8-ber { gap: 14px; }
+.mu .pf8-platz .s602-app.pf8-ber { flex: 1; } /* auch auf dem Handy die ganze Karte füllen */
+.mu .pf8-ber-raster { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(52px, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.mu .pf8-ber-raster li { display: flex; min-width: 0; }
+.mu .pf8-ber-raster a { flex: 1; min-width: 0; overflow-wrap: break-word; hyphens: auto; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--mu-ln) 70%, transparent); font-size: 13.5px; font-weight: 500; line-height: 1.25; color: var(--mu-tx); text-decoration: none; transition: background 0.3s, border-color 0.3s, color 0.3s; }
+.mu .pf8-ber-raster a.da { background: color-mix(in srgb, var(--mu-ak) 8%, transparent); border-color: color-mix(in srgb, var(--mu-ak) 40%, transparent); color: var(--mu-ak); }
+.mu .pf8-ber-raster a:focus-visible { outline: 2px solid var(--mu-ak); outline-offset: 2px; }
+.mu .pf8-ber-raster a span { flex: 1; min-width: 0; }
+.mu .pf8-ber-pfeil { flex: none; opacity: 0; transform: translateX(-4px); transition: opacity 0.25s, transform 0.25s; }
+.mu .pf8-ber-raster a.da .pf8-ber-pfeil { opacity: 1; transform: none; }
+.mu .pf8-ber-raster .pf8-ber-z { flex: none; width: 30px; height: 30px; color: currentColor; }
+.mu .pf8-ber-stellen { margin-top: auto; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--mu-ln) 60%, transparent); font-size: 13px; color: var(--mu-ls); }
+.mu .pf8-ber-stellen p { margin: 0 0 8px; }
+.mu .pf8-ber-stellen b { color: var(--mu-tx); font-weight: 600; animation: pf8-ber-ein 0.35s both; }
+.mu .pf8-ber-stellen ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; animation: pf8-ber-ein 0.35s both; }
+.mu .pf8-ber-stellen li { padding: 4px 10px; border-radius: 999px; background: var(--mu-fl); color: var(--mu-tx); font-size: 12.5px; }
+@keyframes pf8-ber-ein { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+/* Handy: alle Galerie-Karten sind so hoch wie die längste, die Kacheln werden hoch; Zeichen über dem Namen */
+@media (max-width: 480px) { .mu .pf8-ber { gap: 10px; } .mu .pf8-ber-raster { gap: 6px; grid-auto-rows: minmax(44px, 1fr); } .mu .pf8-ber-raster a { flex-direction: column; justify-content: center; text-align: center; min-height: 44px; padding: 5px 6px; font-size: 11.5px; line-height: 1.2; gap: 4px; border-radius: 10px; } .mu .pf8-ber-raster a span { flex: none; } .mu .pf8-ber-pfeil { display: none; } .mu .pf8-ber-raster .pf8-ber-z { width: 24px; height: 24px; } .mu .pf8-ber-stellen { padding-top: 10px; font-size: 12px; } .mu .pf8-ber-stellen p { margin-bottom: 6px; } .mu .pf8-ber-stellen li { padding: 3px 8px; font-size: 11.5px; } }
+@media (prefers-reduced-motion: reduce) { .mu .pf8-ber-raster a, .mu .pf8-ber-pfeil { transition: none; } .mu .pf8-ber-stellen b, .mu .pf8-ber-stellen ul { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .mu .pf8-punkte button, .mu .pf8-punkte button::after, .mu .pf8-pfeile button { transition: none; } }

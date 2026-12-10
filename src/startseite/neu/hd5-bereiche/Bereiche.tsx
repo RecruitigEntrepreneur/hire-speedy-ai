@@ -16,7 +16,8 @@ import { Zeichen, type ZeichenArt } from "@/startseite/matchunt/s06-zeichen/Zeic
 import "./hd5.css";
 
 // z = Zeichen, tinte = Tinten-Geschichte des Bereichs (nur in der Fassung mit Zeichen, HD19)
-const BEREICHE: { name: string; ton: number; stellen: string[]; z: ZeichenArt; tinte: Art }[] = [
+// exportiert für die Bereiche-Karte der Plattform-Galerie (pf8, 10.12.2026); hier unverändert
+export const BEREICHE: { name: string; ton: number; stellen: string[]; z: ZeichenArt; tinte: Art }[] = [
   { name: "Technik und Produktion", ton: 100, stellen: ["Leitung Konstruktion", "Leitung Produktion", "Projektingenieur"], z: "zahnrad", tinte: "technik" },
   { name: "Vertrieb", ton: 75, stellen: ["Vertriebsleitung", "Key-Account-Management", "Vertrieb Außendienst"], z: "kurve", tinte: "vertrieb" },
   { name: "Finanzen", ton: 55, stellen: ["Leitung Finanzen", "Leitung Controlling", "Bilanzbuchhaltung"], z: "bank", tinte: "finanzen" },

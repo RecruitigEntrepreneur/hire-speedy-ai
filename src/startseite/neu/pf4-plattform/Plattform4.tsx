@@ -76,7 +76,8 @@ const TAKT_2 = [1000, 950, 950, 1300, 3200, 1000, 1000, 1000, 2600, 500] as cons
 // [neu, im Rennen] ab Schritt 4; Beispielwerte, keine echten Daten (steht unter der Sektion).
 const RENNEN: [number, number][] = [[1, 2], [2, 4], [3, 5], [4, 7]];
 const NEUE = ["Leiter Controlling · 12 Jahre", "Controllerin · 9 Jahre", "Head of Finance · 15 Jahre", "Leiterin Controlling · 11 Jahre"];
-export function Suche() {
+/** `unten` (Galerie 60.8, 10.12.2026): ersetzt die ruhige zweite Stelle unten; ohne Angabe wie bisher (60.4). */
+export function Suche({ unten }: { unten?: ReactNode } = {}) {
   const tx = useTx();
   const [ref, da] = useSichtbar<HTMLElement>(0.35);
   const s = useSchritte(da, TAKT_2, 8);
@@ -125,13 +126,15 @@ export function Suche() {
           })}
         </div>
       </div>
-      <div className="s602-app s602-ruhig">
-        <div className="s602-jobkopf"><span><strong className="s602-titel">{tx("Bilanzbuchhaltung")}</strong><small>{tx("Festanstellung · Vor Ort · seit heute")}</small></span></div>
-        <div className="s602-fuss">
-          <span className="s602-neues">{tx("Headhunter suchen gerade.")}</span>
-          <span className="s602-sucher"><span className="s602-gesichter"><Person foto={3} /></span>{tx("1 Headhunter sucht")}</span>
+      {unten ?? (
+        <div className="s602-app s602-ruhig">
+          <div className="s602-jobkopf"><span><strong className="s602-titel">{tx("Bilanzbuchhaltung")}</strong><small>{tx("Festanstellung · Vor Ort · seit heute")}</small></span></div>
+          <div className="s602-fuss">
+            <span className="s602-neues">{tx("Headhunter suchen gerade.")}</span>
+            <span className="s602-sucher"><span className="s602-gesichter"><Person foto={3} /></span>{tx("1 Headhunter sucht")}</span>
+          </div>
         </div>
-      </div>
+      )}
     </Karte>
   );
 }
@@ -226,6 +229,26 @@ export function FeedbackVertrag() {
         </ol>
       </div>
     </Karte>
+  );
+}
+
+/** Galerie 60.8 (10.12.2026, Marko: „das hier in die Karte mit rein“): der Weg bis zur Unterschrift als Kasten unten in
+ *  „Sie sehen, wer für Ihre Stelle sucht“. Gleicher Takt wie FeedbackVertrag, waagerecht (Balken und Namen), ohne Liste.
+ *  Die Kandidatin gehört zur zweiten Stelle (Bilanzbuchhaltung): oben läuft „Leitung Controlling“ erst bis „Interviews“. */
+export function UnterschriftKurz() {
+  const tx = useTx();
+  const [ref, da] = useSichtbar<HTMLDivElement>(0.35);
+  const s = useSchritte(da, TAKT_6, 4);
+  const voll = s === 5 ? 4 : s;
+  return (
+    <div ref={ref} className={kl("s602-app pf4-uk", s === 5 && "aus", s === 0 && "neu")}>
+      <div className="s602-jobkopf s602-mitte">
+        <span className="s602-wer"><Person /><span><strong className="s602-titel">{tx("Kandidatin 1")}</strong><small>{tx("Bilanzbuchhaltung")} · {tx("ohne Mail-Pingpong")}</small></span></span>
+        {voll > 0 && <em className={kl("s602-stand pf4-f-stand", voll === 4 && "fertig")} key={voll}>{voll === 4 && <Haken />}{tx(STAND_F[voll])}</em>}
+      </div>
+      <div className="s602-weg pf4-f-weg">{WEG_F.map((w, i) => <i key={w} className={kl(i < voll && "an")} />)}</div>
+      <div className="s602-wegnamen">{WEG_F.map((w, i) => <span key={w} className={kl(i === voll - 1 && "da")}>{tx(w)}</span>)}</div>
+    </div>
   );
 }
 
