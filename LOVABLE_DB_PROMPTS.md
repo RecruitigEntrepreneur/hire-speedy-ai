@@ -2613,7 +2613,7 @@ Nur `public/sitemap.xml`: jede Seite trägt jetzt `lastmod`, damit Google Änder
 
 ---
 
-## 108 — Startseite: Plattform-Galerie mit Vergleich, Unterschrift in „Wer sucht“ und neuer Bereiche-Karte (10.12.2026)
+## 108 — Startseite: Plattform-Galerie neu; Headhunter-Seite: zehn Bereiche (10.12.2026)
 
 Commit siehe `git log` („Startseite: Plattform-Galerie aus dem Labor übernommen“). Nach Nr. 107. Nur Frontend.
 Aus dem Website-Labor übernommen (nur diese Sektion, nicht der ganze Labor-Stand):
@@ -2621,6 +2621,8 @@ Aus dem Website-Labor übernommen (nur diese Sektion, nicht der ganze Labor-Stan
 - „Sie sehen, wer für Ihre Stelle sucht“ zeigt unten den Weg bis zur Unterschrift.
 - Neue Karte „Für diese Bereiche suchen unsere Headhunter.“ mit zehn Bereichen; jede Kachel führt auf den Aufnahme-Link.
 - Neues Zeichen „Zahnrad“ (zwei Zahnräder), auch auf der Headhunter-Seite in „Deine Bereiche“.
+- Headhunter-Seite, „Such dort, wo du dich auskennst.“: zehn statt acht Bereiche (neu Medizin und Pharma, Recht und
+  Compliance, je mit Zeichen und Tinte), über den Beispielen steht „Typische Stellen“; Texte auf en/sv/nb übersetzt.
 
 > 1. Aktuellen Stand von `main` übernehmen.
 > 2. Keine Migration ausführen.

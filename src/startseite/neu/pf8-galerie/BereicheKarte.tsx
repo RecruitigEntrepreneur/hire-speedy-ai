@@ -9,23 +9,14 @@
 import { useEffect, useState } from "react";
 import { START_URL, useSichtbar } from "@/startseite/nachbau/basis";
 import { kl } from "@/startseite/nachbau/rampTakt";
-import { Zeichen, type ZeichenArt } from "@/startseite/matchunt/s06-zeichen/Zeichen";
+import { Zeichen } from "@/startseite/matchunt/s06-zeichen/Zeichen";
 import { BEREICHE as HD5 } from "../hd5-bereiche/Bereiche";
 import { useTx } from "@/startseite/website/uebersetzen";
 
 const TAKT = 2600;
 
-// Die acht aus HD5 plus Medizin und Recht (10.12.2026, Marko: „welche Bereiche fehlen noch?“ → „Medizin und Recht“).
-// Nur hier ergänzt; HD5/HD19 bleiben bei acht (dort hängt an jedem Bereich auch eine Tinten-Geschichte).
-type Bereich = { name: string; stellen: string[]; z: ZeichenArt };
-const MEDIZIN: Bereich = { name: "Medizin und Pharma", stellen: ["Ärztliche Leitung", "Apothekenleitung", "PTA"], z: "kreuz" };
-const RECHT: Bereich = { name: "Recht und Compliance", stellen: ["Leitung Recht", "Compliance Officer", "Datenschutz"], z: "waage" };
-const nach = (name: string) => HD5.findIndex((b) => b.name === name) + 1;
-const BEREICHE: Bereich[] = [
-  ...HD5.slice(0, nach("IT")), MEDIZIN,
-  ...HD5.slice(nach("IT"), nach("Personal")), RECHT,
-  ...HD5.slice(nach("Personal")),
-];
+// Seit 10.12.2026 stehen Medizin und Recht direkt in HD5 (zehn Bereiche), hier dieselbe Liste.
+const BEREICHE = HD5;
 
 export function BereicheKarte() {
   const tx = useTx();

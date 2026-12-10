@@ -10,7 +10,9 @@ export type Pose = { dauer: number; f: (t: number) => P[] };
 export type Zeichen = { posen: Pose[]; still: number };
 export type Art = "stelle" | "suche" | "profil" | "gespraech" | "angebot" | "null" | "eins" | "paar"
   // Bereiche der Headhunter-Seite (03.12.2026)
-  | "technik" | "vertrieb" | "finanzen" | "it" | "logistik" | "personal" | "marketing" | "fuehrung" | "finanzenKr";
+  | "technik" | "vertrieb" | "finanzen" | "it" | "logistik" | "personal" | "marketing" | "fuehrung" | "finanzenKr"
+  // Bereiche Medizin und Recht (10.12.2026)
+  | "medizin" | "recht";
 
 const fest = (ps: P[]) => () => ps;
 const reihe = (n: number, abstand: number, y = 0, r = D): P[] =>
@@ -165,6 +167,24 @@ export const ZEICHEN: Record<Art, Zeichen> = {
       { dauer: 1.1, f: fest([{ x: -0.5, y: 0, r: 0.25 }]) },
       { dauer: 2.2, f: (t) => [{ x: -0.5, y: 0, r: 0.22 }, ...[0, 1].flatMap((k) => { const u = (t * 0.55 + k * 0.5) % 1; const R = 0.32 + u * 0.72; return [-0.6, 0, 0.6].map((w) => ({ x: -0.5 + Math.cos(w) * R, y: Math.sin(w) * R, r: 0.11 - u * 0.05 })); })] },
       { dauer: 3.0, f: (t) => { const n = Math.min(1, t / 2.2); return [{ x: -0.22, y: 0, r: 0.3 + Math.sin(t * 2.4) * 0.012 }, { x: 0.62 - n * 0.3, y: -0.34 + n * 0.12, r: 0.1 }, { x: 0.7 - n * 0.3, y: 0.02, r: 0.1 }, { x: 0.58 - n * 0.28, y: 0.38 - n * 0.12, r: 0.1 }]; } },
+    ],
+  },
+  // Medizin und Pharma (10.12.2026): ein Punkt → wird zum Kreuz → schlägt wie ein Herz
+  medizin: {
+    still: 2,
+    posen: [
+      { dauer: 1.1, f: fest([{ x: 0, y: 0, r: 0.25 }]) },
+      { dauer: 1.6, f: fest([{ x: 0, y: 0, r: 0.17 }, { x: 0, y: -0.36, r: 0.15 }, { x: 0, y: 0.36, r: 0.15 }, { x: -0.36, y: 0, r: 0.15 }, { x: 0.36, y: 0, r: 0.15 }]) },
+      { dauer: 3.2, f: (t) => { const s = 1 + 0.08 * Math.max(0, Math.sin(t * TAU * 0.8)) ** 6; return [{ x: 0, y: 0, r: 0.17 * s }, { x: 0, y: -0.36 * s, r: 0.15 * s }, { x: 0, y: 0.36 * s, r: 0.15 * s }, { x: -0.36 * s, y: 0, r: 0.15 * s }, { x: 0.36 * s, y: 0, r: 0.15 * s }]; } },
+    ],
+  },
+  // Recht und Compliance (10.12.2026): zwei Seiten → die Waage pendelt → sie kommt ins Gleichgewicht
+  recht: {
+    still: 2,
+    posen: [
+      { dauer: 1.2, f: fest([{ x: -0.55, y: 0.05, r: 0.19 }, { x: 0.55, y: 0.05, r: 0.19 }]) },
+      { dauer: 2.0, f: (t) => { const k = Math.sin(0.32 * Math.cos(t * 3.4) * Math.max(0, 1 - t / 2)); return [{ x: 0, y: -0.48, r: 0.12 }, ...[-0.6, -0.3, 0, 0.3, 0.6].map((x) => ({ x, y: -0.22 + x * k, r: 0.085 })), { x: -0.6, y: 0.24 - 0.6 * k, r: 0.19 }, { x: 0.6, y: 0.24 + 0.6 * k, r: 0.19 }]; } },
+      { dauer: 3.0, f: (t) => { const k = Math.sin(0.025 * Math.sin(t * 2)); return [{ x: 0, y: -0.48, r: 0.12 }, ...[-0.6, -0.3, 0, 0.3, 0.6].map((x) => ({ x, y: -0.22 + x * k, r: 0.085 })), { x: -0.6, y: 0.24 - 0.6 * k, r: 0.19 }, { x: 0.6, y: 0.24 + 0.6 * k, r: 0.19 }]; } },
     ],
   },
   // Geschäftsführung: die Spitze → zwei darunter → das Haus steht

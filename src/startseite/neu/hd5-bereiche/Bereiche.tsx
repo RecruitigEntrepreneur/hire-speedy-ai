@@ -16,14 +16,17 @@ import { Zeichen, type ZeichenArt } from "@/startseite/matchunt/s06-zeichen/Zeic
 import "./hd5.css";
 
 // z = Zeichen, tinte = Tinten-Geschichte des Bereichs (nur in der Fassung mit Zeichen, HD19)
-// exportiert für die Bereiche-Karte der Plattform-Galerie (pf8, 10.12.2026); hier unverändert
+// exportiert für die Bereiche-Karte der Plattform-Galerie (pf8, 10.12.2026)
 export const BEREICHE: { name: string; ton: number; stellen: string[]; z: ZeichenArt; tinte: Art }[] = [
   { name: "Technik und Produktion", ton: 100, stellen: ["Leitung Konstruktion", "Leitung Produktion", "Projektingenieur"], z: "zahnrad", tinte: "technik" },
   { name: "Vertrieb", ton: 75, stellen: ["Vertriebsleitung", "Key-Account-Management", "Vertrieb Außendienst"], z: "kurve", tinte: "vertrieb" },
   { name: "Finanzen", ton: 55, stellen: ["Leitung Finanzen", "Leitung Controlling", "Bilanzbuchhaltung"], z: "bank", tinte: "finanzen" },
   { name: "IT", ton: 85, stellen: ["IT-Leitung", "Softwareentwicklung", "IT-Sicherheit"], z: "bildschirm", tinte: "it" },
+  // 10.12.2026 (Marko): Medizin und Recht dazu, jetzt zehn Bereiche
+  { name: "Medizin und Pharma", ton: 60, stellen: ["Ärztliche Leitung", "Apothekenleitung", "PTA"], z: "kreuz", tinte: "medizin" },
   { name: "Einkauf und Logistik", ton: 65, stellen: ["Leitung Einkauf", "Strategischer Einkauf", "Leitung Logistik"], z: "paket", tinte: "logistik" },
   { name: "Personal", ton: 45, stellen: ["Leitung Personal", "HR Business Partner", "Personalreferent"], z: "kennen", tinte: "personal" },
+  { name: "Recht und Compliance", ton: 50, stellen: ["Leitung Recht", "Compliance Officer", "Datenschutz"], z: "waage", tinte: "recht" },
   { name: "Marketing", ton: 70, stellen: ["Leitung Marketing", "Produktmanagement", "Kommunikation"], z: "megafon", tinte: "marketing" },
   { name: "Geschäftsführung", ton: 92, stellen: ["Kaufmännische Leitung", "Technische Leitung", "Leitung Standort"], z: "krone", tinte: "fuehrung" },
 ];
@@ -94,7 +97,7 @@ export function Bereiche({ zeichen = false }: { zeichen?: boolean } = {}) {
       )}
       <div className="mu-wrap hd5-kopf">
         <h2 className="mu-h2">{tx("Such dort, wo du dich auskennst.")}</h2>
-        <p className="mu-text mu-leise">{tx("Fach- und Führungsstellen in acht Bereichen.")}</p>
+        <p className="mu-text mu-leise">{tx("Fach- und Führungsstellen in zehn Bereichen.")}</p>
       </div>
       <div
         ref={ref}
@@ -132,7 +135,11 @@ export function Bereiche({ zeichen = false }: { zeichen?: boolean } = {}) {
                 </span>
               ) : <i className="hd5-farbe" aria-hidden="true" />}
               <b>{tx(b.name)}</b>
-              <ul className="hd5-stellen">{b.stellen.map((s) => <li key={s}>{tx(s)}</li>)}</ul>
+              {/* 10.12.2026 (Marko: „man weiß erstmal nicht, was gemeint ist“): Überschrift über den Beispielen */}
+              <div className="hd5-stellen">
+                <small className="hd5-stellen-titel">{tx("Typische Stellen")}</small>
+                <ul>{b.stellen.map((s) => <li key={s}>{tx(s)}</li>)}</ul>
+              </div>
             </button>
           );
         })}
