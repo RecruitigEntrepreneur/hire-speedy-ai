@@ -18,9 +18,9 @@ import { Zeichen, type ZeichenArt } from "@/startseite/matchunt/s06-zeichen/Zeic
 import { Fenster } from "./Fenster";
 import { hhFoto } from "@/startseite/matchunt/fotos";
 
-// Kopf-Reihe unter dem Suchfeld (12.12.2026, Marko): links Leon Benko, rechts Danny Kostić-Bağci – echte Headhunter mit
-// ihrer Zustimmung, wie in den Kreisbahnen (neu/kb3-bahnen) –, dazwischen die Beispiel-Gesichter 2–4.
-const KOEPFE: (string | null)[] = ["/headhunter/leon-benko.jpg", hhFoto(1), hhFoto(2), hhFoto(3), "/headhunter/danny-kostic-bagci.jpg"];
+// Kopf-Reihe unter dem Suchfeld (12.12.2026, Marko): Leon Benko auf dem vierten, Danny Kostić-Bağci auf dem fünften
+// Platz – echte Headhunter mit ihrer Zustimmung, wie in den Kreisbahnen (neu/kb3-bahnen) –, davor die Beispiel-Gesichter 1–3.
+const KOEPFE: (string | null)[] = [hhFoto(0), hhFoto(1), hhFoto(2), "/headhunter/leon-benko.jpg", "/headhunter/danny-kostic-bagci.jpg"];
 import "./k1.css";
 
 // Kopfzeile: Einträge und Knopf aus website/texte (übersetzt), Adressen aus website/adressen (27.11.2026).

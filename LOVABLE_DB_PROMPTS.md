@@ -2626,7 +2626,7 @@ Aus dem Website-Labor übernommen (nur diese Sektion, nicht der ganze Labor-Stan
   PostHog als Ziel „headhunter_plus“ (nur mit Einwilligung).
 - Kreisbahnen: zwei echte Headhunter-Fotos (Leon Benko, Danny Kostić-Bağci, mit ihrer Zustimmung) vorne in der
   Gesichter-Reihe und auf dem inneren Ring; neue Bilder `public/headhunter/leon-benko.jpg` und `danny-kostic-bagci.jpg`.
-- Einstieg (Suchfeld oben): in der Kopf-Reihe unter dem Suchfeld links Leon, rechts Danny.
+- Einstieg (Suchfeld oben): in der Kopf-Reihe unter dem Suchfeld Leon auf Platz 4, Danny auf Platz 5.
 - „Sie sehen, wer für Ihre Stelle sucht“ zeigt unten den Weg bis zur Unterschrift.
 - Neue Karte „Für diese Bereiche suchen unsere Headhunter.“ mit zehn Bereichen; jede Kachel führt auf den Aufnahme-Link.
 - Neues Zeichen „Zahnrad“ (zwei Zahnräder), auch auf der Headhunter-Seite in „Deine Bereiche“.
