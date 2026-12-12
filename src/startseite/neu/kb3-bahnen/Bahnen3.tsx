@@ -8,11 +8,12 @@
 // Netz aus Kreisbahnen, auf denen Headhunter ruhig kreisen; reihum leuchtet einer auf und schickt einen Punkt
 // zur Mitte (eine Vorstellung). Das Bild liegt zweimal übereinander (Grund und Blau), das blaue ist ausgeschnitten.
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent, type PointerEvent } from "react";
 import { TeMarke } from "@/startseite/nachbau3/te/Marke";
 import { Zeichen } from "@/startseite/matchunt/s06-zeichen/Zeichen";
 import "@/startseite/matchunt/s63-bahnen/s63.css";
 import { hhFoto } from "@/startseite/matchunt/fotos";
+import { BEWERBEN_URL } from "@/startseite/nachbau/basis";
 import { useTx } from "@/startseite/website/uebersetzen";
 import "@/startseite/matchunt/s63-1-bahnen/s631.css";
 import "./kb3.css";
@@ -64,7 +65,29 @@ function LupeTinte({ lauf, hell, stand }: { lauf: boolean; hell: boolean; stand:
   );
 }
 
-function Lage({ an, echt, lauf, lupe }: { an: number; echt: boolean; lauf: boolean; lupe: LupeStand }) {
+// Plus zum Mitmachen (12.12.2026, Marko): das Plus dreht sich zu „Sie?“, rechts daneben erscheint leise
+// „Headhunter werden ›“ (kein großer Knopf, kein Text unter der Reihe; Wortwahl von Marko). Plus und Text führen zur
+// Bewerbung. Wann es sich dreht (Variante 2 aus dem Wireframe, Marko 12.12.2026):
+// - Grund-Auslöser: die Seite steht still und die Reihe ist ganz im Bild – nach dem Laden und jedes Mal, wenn das
+//   Scrollen aufhört. Dann 3 s lang, höchstens dreimal je Besuch. Gilt auch am Handy.
+// - Großer Kreis: solange die Maus näher als PLUS_NAEHE px am Plus ist (erfasst Reihe und „Hunderte geprüfte …“),
+//   bleibt es gedreht; verlässt sie den Kreis, dreht es zurück.
+// - Direkt auf Plus oder Text: ebenso, solange die Maus dort ist. Am Handy dreht der erste Tipp, der zweite
+//   führt hin (steht es gerade von selbst gedreht da, führt schon der erste hin). Tastatur: dreht beim Fokus.
+// Bei „weniger Bewegung“ dreht es sich nicht von selbst. In der verdeckten Grund-Lage ist es nicht fokussierbar.
+// Messen: data-ziel „headhunter_plus“ (PostHog zählt Klicks darauf getrennt von anderen Bewerben-Links). Solange das
+// Plus nicht gedreht ist, steht dort „-“: dann zählt PostHog den Tipp nicht (der erste Tipp am Handy öffnet nur).
+const PLUS_TIPP = 4000, PLUS_KURZ = 3000, PLUS_HOECHSTENS = 3, SCROLL_RUHE = 600, PLUS_ERSTES = 1700, PLUS_NAEHE = 180;
+type PlusStand = {
+  dreht: boolean;
+  rein: (e: PointerEvent<HTMLAnchorElement>) => void;
+  raus: () => void;
+  druck: (e: PointerEvent<HTMLAnchorElement>) => void;
+  klick: (e: MouseEvent<HTMLAnchorElement>) => void;
+  fokus: (e: FocusEvent<HTMLAnchorElement>) => void;
+};
+
+function Lage({ an, echt, lauf, lupe, plus }: { an: number; echt: boolean; lauf: boolean; lupe: LupeStand; plus: PlusStand }) {
   const tx = useTx();
   const [ab, ak] = an < 0 ? [-1, -1] : FOLGE[an % FOLGE.length];
   // Überschrift als ein Satz übersetzt; das letzte Wort bleibt mit der Lupe zusammen (wie bisher „Headhunter.“).
@@ -105,11 +128,17 @@ function Lage({ an, echt, lauf, lupe }: { an: number; echt: boolean; lauf: boole
           <p className="mu-text">{tx("Sie müssen keinen einzeln suchen, briefen oder verhandeln.")}</p>
           {/* 26.11.2026 (63.3): Reihe aus Headhunter-Bildern und die Zahl in Worten */}
           <div className="kb3-reihe" data-da={lauf}>
-            <span className="kb3-gesichter" aria-hidden="true">
+            <span className="kb3-gesichter">
               {Array.from({ length: 8 }, (_, i) => (
-                <i key={i} style={{ "--i": i } as CSSProperties}>{echt && hhFoto(i) ? <img src={hhFoto(i)!} alt="" /> : <Person />}</i>
+                <i key={i} aria-hidden="true" style={{ "--i": i } as CSSProperties}>{echt && hhFoto(i) ? <img src={hhFoto(i)!} alt="" /> : <Person />}</i>
               ))}
-              <i className="kb3-mehr" style={{ "--i": 8 } as CSSProperties}>+</i>
+              <a href={BEWERBEN_URL} className="kb3-mehr" data-offen={plus.dreht} data-ziel={plus.dreht ? "headhunter_plus" : "-"} style={{ "--i": 8 } as CSSProperties}
+                aria-label={tx("Headhunter werden")} tabIndex={echt ? undefined : -1}
+                onPointerEnter={plus.rein} onPointerLeave={plus.raus} onPointerDown={plus.druck} onClick={plus.klick} onFocus={plus.fokus} onBlur={plus.raus}>
+                <span className="kb3-seite kb3-vorn" aria-hidden="true">+</span>
+                <span className="kb3-seite kb3-hinten" aria-hidden="true">{tx("Sie?")}</span>
+                <span className="kb3-werden" aria-hidden="true">{tx("Headhunter werden")} ›</span>
+              </a>
             </span>
             <span className="kb3-zahl"><b>{tx("Hunderte geprüfte Headhunter")}</b><small>{tx("sehen Ihre Stelle, ohne Firmennamen.")}</small></span>
           </div>
@@ -183,12 +212,88 @@ export function Bahnen3() {
     },
   };
 
+  // Plus zum Mitmachen: ein Zustand für beide Lagen
+  const [plusOffen, setPlusOffen] = useState(false); // Maus darauf, Tipp oder Fokus
+  const [plusKurz, setPlusKurz] = useState(false);   // 3 s von selbst (Grund-Auslöser)
+  const [plusNah, setPlusNah] = useState(false);     // Maus im großen Kreis ums Plus
+  const plusZeiger = useRef("mouse");
+  const plusUhr = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const kurzUhr = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const kurzZahl = useRef(0);
+  useEffect(() => () => { [plusUhr, kurzUhr].forEach((u) => { if (u.current) clearTimeout(u.current); }); }, []);
+  const dreheKurz = useCallback(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setPlusKurz(true);
+    if (kurzUhr.current) clearTimeout(kurzUhr.current);
+    kurzUhr.current = setTimeout(() => setPlusKurz(false), PLUS_KURZ);
+  }, []);
+
+  // Grund-Auslöser: nach dem Laden (sobald die Gesichter da sind) und wenn das Scrollen aufhört, falls die Reihe ganz
+  // im Bild ist; höchstens PLUS_HOECHSTENS-mal je Besuch
+  useEffect(() => {
+    if (!imBild) return;
+    const reiheGanz = () => {
+      const r = ref.current?.querySelector(".s63-blau .kb3-reihe")?.getBoundingClientRect();
+      return !!r && r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight;
+    };
+    const pruefe = () => {
+      if (kurzZahl.current >= PLUS_HOECHSTENS || !reiheGanz()) return;
+      kurzZahl.current += 1;
+      dreheKurz();
+    };
+    let ruhe: ReturnType<typeof setTimeout> | undefined;
+    const erst = setTimeout(pruefe, PLUS_ERSTES);
+    const scroll = () => { clearTimeout(ruhe); ruhe = setTimeout(pruefe, SCROLL_RUHE); };
+    window.addEventListener("scroll", scroll, { passive: true });
+    return () => { clearTimeout(erst); clearTimeout(ruhe); window.removeEventListener("scroll", scroll); };
+  }, [imBild, dreheKurz]);
+
+  // Großer Kreis: Abstand der Maus zur Mitte des Plus (nur Maus, nur solange die Sektion im Bild ist)
+  useEffect(() => {
+    if (!imBild) return;
+    let bild = 0, x = 0, y = 0;
+    const miss = () => {
+      bild = 0;
+      const r = ref.current?.querySelector(".s63-blau .kb3-mehr")?.getBoundingClientRect();
+      setPlusNah(!!r && r.width > 0 && Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)) < PLUS_NAEHE);
+    };
+    const zug = (e: globalThis.PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      x = e.clientX; y = e.clientY;
+      if (!bild) bild = requestAnimationFrame(miss);
+    };
+    const weg = () => setPlusNah(false);
+    window.addEventListener("pointermove", zug, { passive: true });
+    document.documentElement.addEventListener("mouseleave", weg);
+    return () => {
+      cancelAnimationFrame(bild);
+      window.removeEventListener("pointermove", zug);
+      document.documentElement.removeEventListener("mouseleave", weg);
+      setPlusNah(false);
+    };
+  }, [imBild]);
+
+  const plus: PlusStand = {
+    dreht: plusOffen || plusKurz || plusNah,
+    rein: (e) => { if (e.pointerType === "mouse") setPlusOffen(true); },
+    raus: () => setPlusOffen(false),
+    druck: (e) => { plusZeiger.current = e.pointerType; },
+    klick: (e) => {
+      if (plusZeiger.current === "mouse" || plusOffen || plusKurz || plusNah) return;
+      e.preventDefault();
+      setPlusOffen(true);
+      if (plusUhr.current) clearTimeout(plusUhr.current);
+      plusUhr.current = setTimeout(() => setPlusOffen(false), PLUS_TIPP);
+    },
+    fokus: (e) => { if (e.currentTarget.matches(":focus-visible")) setPlusOffen(true); },
+  };
+
   return (
     <section ref={ref} className="s63" data-ruht={!imBild}>
       <div className="s63-buehne">
-        <Lage an={an} echt={false} lauf={imBild} lupe={lupe} />
+        <Lage an={an} echt={false} lauf={imBild} lupe={lupe} plus={plus} />
         <div className="s63-blau mu-feld">
-          <Lage an={an} echt lauf={imBild} lupe={lupe} />
+          <Lage an={an} echt lauf={imBild} lupe={lupe} plus={plus} />
         </div>
       </div>
     </section>

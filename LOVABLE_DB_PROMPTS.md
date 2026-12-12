@@ -2620,6 +2620,10 @@ Aus dem Website-Labor übernommen (nur diese Sektion, nicht der ganze Labor-Stan
 - Vergleichskarte mit Logo, vier Beispiel-Gesichtern und „+“, am Rechner 7 Punkte, bis 767 px Breite 5.
 - „Aufnahme aus Ihrer Anzeige“ zeigt den ganzen Weg: die Anzeige wird eingelesen, alle übernommenen Angaben stehen in
   einem Raster (offen bleibt nur das Gehalt, ein Klick), darunter, was nach dem Einreichen passiert; Texte auf en/sv/nb.
+- Kreisbahnen („Ihre Stelle geht an alle Headhunter.“): das Plus am Ende der Gesichter-Reihe dreht sich zu „Sie?“ und
+  zeigt leise „Headhunter werden ›“ (Link zur Bewerbung) – wenn die Maus in die Nähe kommt, und wenn die Seite mit der
+  Reihe im Bild stillsteht (höchstens dreimal je Besuch); am Handy erster Tipp dreht, zweiter führt hin. Klicks zählt
+  PostHog als Ziel „headhunter_plus“ (nur mit Einwilligung).
 - „Sie sehen, wer für Ihre Stelle sucht“ zeigt unten den Weg bis zur Unterschrift.
 - Neue Karte „Für diese Bereiche suchen unsere Headhunter.“ mit zehn Bereichen; jede Kachel führt auf den Aufnahme-Link.
 - Neues Zeichen „Zahnrad“ (zwei Zahnräder), auch auf der Headhunter-Seite in „Deine Bereiche“.
