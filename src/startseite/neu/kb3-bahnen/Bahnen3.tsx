@@ -18,7 +18,8 @@ import { useTx } from "@/startseite/website/uebersetzen";
 import "@/startseite/matchunt/s63-1-bahnen/s631.css";
 import "./kb3.css";
 
-// je Knoten: Winkel und Foto-Nummer (null = Personen-Zeichen). Jedes der acht Beispiel-Fotos kommt nur einmal vor.
+// je Knoten: Winkel und Foto-Nummer in ACHT_FOTOS (null = Personen-Zeichen). Jedes der acht Fotos kommt nur einmal vor;
+// 0 und 1 (innerer Ring) sind seit 12.12.2026 Leon und Danny.
 const BAHNEN: { r: number; dauer: number; klein?: boolean; knoten: [number, number | null][] }[] = [
   { r: 150, dauer: 80, knoten: [[300, 0], [110, 1], [200, null]] },
   { r: 250, dauer: 110, knoten: [[20, 2], [95, null], [150, 3], [215, null], [290, 4]] },
@@ -65,6 +66,12 @@ function LupeTinte({ lauf, hell, stand }: { lauf: boolean; hell: boolean; stand:
   );
 }
 
+// Fotos für Reihe und Bahnen (12.12.2026, Marko): zuerst zwei echte Headhunter mit Zustimmung der beiden (Leon Benko,
+// Danny Kostić-Bağci; Profilbilder von LinkedIn, Originale in daten/personen/), danach die Beispiel-Gesichter 3–8.
+// In der Reihe vorne, damit beide auch auf dem Handy (dort sieben Plätze) zu sehen sind; in den Bahnen auf dem
+// inneren Ring (Foto 0 und 1). Reihe und Bahnen zeigen so dieselben acht Personen.
+const ACHT_FOTOS: (string | null)[] = ["/headhunter/leon-benko.jpg", "/headhunter/danny-kostic-bagci.jpg", ...[2, 3, 4, 5, 6, 7].map(hhFoto)];
+
 // Plus zum Mitmachen (12.12.2026, Marko): das Plus dreht sich zu „Sie?“, rechts daneben erscheint leise
 // „Headhunter werden ›“ (kein großer Knopf, kein Text unter der Reihe; Wortwahl von Marko). Plus und Text führen zur
 // Bewerbung. Wann es sich dreht (Variante 2 aus dem Wireframe, Marko 12.12.2026):
@@ -108,7 +115,7 @@ function Lage({ an, echt, lauf, lupe, plus }: { an: number; echt: boolean; lauf:
                       <div className="s63-aufrecht">
                         {/* 24.11.2026: Außerhalb des blauen Felds stehen anonyme Zeichen. Das Foto liegt nur in der blauen Lage –
                             wächst das Blau beim Scrollen über einen Headhunter, erscheint dort sein Bild. */}
-                        <div className="s63-knoten" data-an={aktiv} data-foto={foto !== null}>{echt && foto !== null && hhFoto(foto) ? <img src={hhFoto(foto)!} alt="" /> : <Person />}</div>
+                        <div className="s63-knoten" data-an={aktiv} data-foto={foto !== null}>{echt && foto !== null && ACHT_FOTOS[foto] ? <img src={ACHT_FOTOS[foto]!} alt="" /> : <Person />}</div>
                       </div>
                     </div>
                   </div>
@@ -129,8 +136,8 @@ function Lage({ an, echt, lauf, lupe, plus }: { an: number; echt: boolean; lauf:
           {/* 26.11.2026 (63.3): Reihe aus Headhunter-Bildern und die Zahl in Worten */}
           <div className="kb3-reihe" data-da={lauf}>
             <span className="kb3-gesichter">
-              {Array.from({ length: 8 }, (_, i) => (
-                <i key={i} aria-hidden="true" style={{ "--i": i } as CSSProperties}>{echt && hhFoto(i) ? <img src={hhFoto(i)!} alt="" /> : <Person />}</i>
+              {ACHT_FOTOS.map((foto, i) => (
+                <i key={i} aria-hidden="true" style={{ "--i": i } as CSSProperties}>{echt && foto ? <img src={foto} alt="" /> : <Person />}</i>
               ))}
               <a href={BEWERBEN_URL} className="kb3-mehr" data-offen={plus.dreht} data-ziel={plus.dreht ? "headhunter_plus" : "-"} style={{ "--i": 8 } as CSSProperties}
                 aria-label={tx("Headhunter werden")} tabIndex={echt ? undefined : -1}

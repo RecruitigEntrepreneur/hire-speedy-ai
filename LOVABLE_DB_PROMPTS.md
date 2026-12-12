@@ -2624,6 +2624,8 @@ Aus dem Website-Labor übernommen (nur diese Sektion, nicht der ganze Labor-Stan
   zeigt leise „Headhunter werden ›“ (Link zur Bewerbung) – wenn die Maus in die Nähe kommt, und wenn die Seite mit der
   Reihe im Bild stillsteht (höchstens dreimal je Besuch); am Handy erster Tipp dreht, zweiter führt hin. Klicks zählt
   PostHog als Ziel „headhunter_plus“ (nur mit Einwilligung).
+- Kreisbahnen: zwei echte Headhunter-Fotos (Leon Benko, Danny Kostić-Bağci, mit ihrer Zustimmung) vorne in der
+  Gesichter-Reihe und auf dem inneren Ring; neue Bilder `public/headhunter/leon-benko.jpg` und `danny-kostic-bagci.jpg`.
 - „Sie sehen, wer für Ihre Stelle sucht“ zeigt unten den Weg bis zur Unterschrift.
 - Neue Karte „Für diese Bereiche suchen unsere Headhunter.“ mit zehn Bereichen; jede Kachel führt auf den Aufnahme-Link.
 - Neues Zeichen „Zahnrad“ (zwei Zahnräder), auch auf der Headhunter-Seite in „Deine Bereiche“.
