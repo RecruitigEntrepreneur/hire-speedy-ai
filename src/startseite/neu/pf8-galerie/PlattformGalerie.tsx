@@ -24,7 +24,9 @@ import "./pf8.css";
 
 // Reihenfolge 30.11.2026 (Marko): Vergleich an zweiter Stelle, danach die Werkzeuge.
 const KARTEN = [
-  { name: "Aufnahme", karte: <Aufnahme />, breit: false },
+  // 12.12.2026 (Marko): bisherige Karte plus eingelesene Anzeige, Fortschritt, Gehalt mit einem Klick und was danach passiert.
+  // (Ein Versuch mit fünf getrennten Bildern war schlechter und ist wieder raus.)
+  { name: "Aufnahme", karte: <Aufnahme mehr />, breit: false },
   { name: "Vergleich", karte: <Vergleich />, breit: true },
   { name: "Werkzeuge", karte: <Werkzeuge />, breit: false },
   // 10.12.2026 (Marko): „Bis zur Unterschrift“ steckt jetzt unten in „Wer sucht“; an ihrer Stelle die Bereiche.

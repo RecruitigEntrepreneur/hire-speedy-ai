@@ -34,7 +34,13 @@ const Person = ({ klasse, foto }: { klasse?: string; foto?: number }) => {
 const ETAPPEN = ["Eckdaten", "Vergütung", "Konditionen", "Anforderungen", "Rahmendaten"];
 const FELDER: [string, string][] = [["Arbeitsmodell", "Hybrid"], ["Erfahrung", "ab 8 Jahren"], ["Führung", "Team von 6"], ["Aufgaben", "Abschluss, Planung, Reporting"]];
 const TAKT_1 = [900, 750, 750, 750, 750, 1500, 2800, 500] as const;
-export function Aufnahme() {
+/** `mehr` (Galerie 60.8, 12.12.2026): dieselbe Karte, dazu die eingelesene Anzeige, Fortschritt, Gehalt mit einem Klick
+ *  und was nach dem Einreichen passiert. Ohne Angabe wie bisher (60.4). */
+export function Aufnahme({ mehr }: { mehr?: boolean } = {}) {
+  if (mehr) return <AufnahmeMehr />;
+  return <AufnahmeEinfach />;
+}
+function AufnahmeEinfach() {
   const tx = useTx();
   const [ref, da] = useSichtbar<HTMLElement>(0.35);
   const s = useSchritte(da, TAKT_1, 6);
@@ -58,6 +64,81 @@ export function Aufnahme() {
           </div>
         </dl>
         <span className={kl("s602-knopf", s >= 6 && "bereit")}>{tx("Weiter")}</span>
+      </div>
+    </Karte>
+  );
+}
+
+/* 1b · Galerie: Aufnahme mit dem ganzen Weg (12.12.2026, Marko: „was will der Kunde hier sehen?“)
+   Beantwortet drei Fragen: Wie fange ich an (Anzeige rutscht hinein), wie viel Arbeit ist das (Fortschritt, Gehalt mit
+   einem Klick), was passiert danach (drei Schritte unter dem Knopf, leiten zur Karte „Wer sucht“ über).
+   12.12.2026 (Marko: „wo sind die anderen Details der Stelle?“): statt drei Zeilen ein Raster mit allem, was aus der
+   Anzeige übernommen wurde (Desktop acht Angaben + „6 weitere“, Handy sieben + „7 weitere“; zusammen immer 14), offen
+   bleibt nur das Gehalt.
+   0 Ablage leer · 1 Anzeige kommt · 2–4 Angaben füllen sich in Dreiergruppen · 5 Pause · 6 Gehalt fragen · 7 gewählt ·
+   8 Schritte danach haken sich ab · 9 aus */
+const TAKT_1M = [1000, 1100, 650, 650, 650, 900, 1000, 900, 3200, 500] as const;
+// Reihenfolge zählt: die ersten sieben stehen auch auf dem Handy, die letzte nur ab 481 px
+const ERKANNT: [string, string][] = [
+  ["Standort", "München"], ["Arbeitsmodell", "Hybrid"], ["Erfahrung", "ab 8 Jahren"], ["Führung", "Team von 6"],
+  ["Vertrag", "Unbefristet"], ["Start", "ab April"], ["Sprachen", "Deutsch, Englisch"], ["Systeme", "SAP S/4HANA"],
+];
+const ERKANNT_GESAMT = 14;
+// [lang, kurz]: auf dem Handy die Kurzform, damit die Vorschläge in eine Zeile passen (sonst würden alle Karten länger)
+const GEHALT_M: [string, string][] = [["80.000 – 95.000 €", "80–95 T€"], ["95.000 – 110.000 €", "95–110 T€"], ["über 110.000 €", "110+ T€"]];
+const DANACH = ["Wir prüfen die Stelle", "Headhunter suchen, Ihr Firmenname bleibt verborgen", "Sie sehen, wer für Sie sucht"];
+function AufnahmeMehr() {
+  const tx = useTx();
+  const [ref, da] = useSichtbar<HTMLElement>(0.35);
+  const s = useSchritte(da, TAKT_1M, 8);
+  const gruppe = Math.min(Math.max(s - 1, 0), 3); // so viele Dreiergruppen sind gefüllt
+  const gehalt = s >= 7;
+  const angaben = [0, 8, 11, ERKANNT_GESAMT][gruppe] + (gehalt ? 1 : 0);
+  const sichtbar = (i: number) => gruppe > Math.floor(i / 3);
+  return (
+    <Karte gross titel={tx("Aufnahme aus Ihrer Anzeige")} innenRef={ref} weg={s === 9}>
+      <div className="s602-app pf4-am">
+        <div className={kl("pf4-am-quelle", s >= 1 && "da")}>
+          <span className="pf4-am-leer">{tx("Anzeige ablegen, einfügen oder Link")}</span>
+          <span className="pf4-am-datei">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+            <span>Leitung_Controlling.pdf · {tx("eingelesen")}</span>
+            <em>{tx("noch etwa 3 Min.")}</em>
+          </span>
+        </div>
+        <div className="s602-etappen pf4-am-etappen">{ETAPPEN.map((e, i) => <span key={e} className={kl(i === 0 && "da")}>{tx(e)}</span>)}</div>
+        <strong className="s602-titel">{tx(STELLE)}</strong>
+        <div className="pf4-am-fort" aria-hidden="true"><i style={{ width: `${Math.round((angaben / 18) * 100)}%` }} /></div>
+        <p className={kl("s602-hinweis s602-ein", s >= 2 && "an")}>{tx("{n} von 18 Angaben aus Ihrer Anzeige", { n: angaben })}</p>
+        <ul className="pf4-am-raster">
+          {ERKANNT.map(([n, w], i) => (
+            <li key={n} className={kl("s602-ein", i >= 7 && "pf4-am-gross", sichtbar(i) && "an")} style={{ transitionDelay: `${(i % 3) * 140}ms` }}>
+              <small><Haken />{tx(n)}</small><b>{tx(w)}</b>
+            </li>
+          ))}
+          <li className={kl("s602-ein pf4-am-weitere", sichtbar(8) && "an")} style={{ transitionDelay: "280ms" }}>
+            <small>
+              <span className="pf4-am-lang">{tx("+{n} weitere", { n: ERKANNT_GESAMT - ERKANNT.length })}</span>
+              <span className="pf4-am-kurz">{tx("+{n} weitere", { n: ERKANNT_GESAMT - 7 })}</span>
+            </small>
+            <b>{tx("Aufgaben, Profil …")}</b>
+          </li>
+        </ul>
+        <dl className="s602-felder pf4-am-offen">
+          <div>
+            <dt>{tx("Gehalt")}</dt>
+            <dd className="pf4-am-gehalt">
+              {s >= 6
+                ? GEHALT_M.map(([g, k], i) => <span key={g} className={kl("pf4-am-chip", gehalt && i === 1 && "da", gehalt && i !== 1 && "weg")}><span className="pf4-am-lang">{tx(g)}</span><span className="pf4-am-kurz">{tx(k)}</span></span>)
+                : <span className="s602-fehlt">{tx("fehlt noch")}</span>}
+            </dd>
+          </div>
+        </dl>
+        <span className={kl("s602-knopf", gehalt && "bereit")}>{tx("Weiter")}</span>
+        <div className="pf4-am-danach">
+          <small>{tx("Nach dem Einreichen")}</small>
+          <ol>{DANACH.map((d, i) => <li key={d} className={kl(s >= 8 && "an")} style={{ transitionDelay: s >= 8 ? `${i * 450}ms` : "0ms" }}><i><Haken /></i>{tx(d)}</li>)}</ol>
+        </div>
       </div>
     </Karte>
   );
