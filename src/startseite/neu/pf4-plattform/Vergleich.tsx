@@ -9,7 +9,8 @@
 // Texte noch nicht übersetzt (en/sv/nb folgen, wenn die Zeilen feststehen); tx() gibt bis dahin Deutsch zurück.
 // 10.12.2026 (Marko): Logo im Kopf der Matchunt-Spalte, Gesichter bei „Viele geprüfte Headhunter“ (KI-Beispielgesichter
 // aus fotos.ts, keine echten Headhunter) und zugeklappt 7 statt 5 Punkte, damit die Karte nicht leer endet.
-// Danach: fünf Gesichter und „+“, Spaltenkopf größer, Linien in der Matchunt-Spalte blau getönt, „–“ heller.
+// Danach: Gesichter und „+“, Spaltenkopf größer, Linien in der Matchunt-Spalte blau getönt, „–“ heller.
+// 12.12.2026 (Marko): vier statt fünf Gesichter, auf dem Handy wirkte die Reihe gequetscht.
 import { useState } from "react";
 import { kl } from "@/startseite/nachbau/rampTakt";
 import { useTx } from "@/startseite/website/uebersetzen";
@@ -66,7 +67,7 @@ export function Vergleich() {
       <td className="pf4-vgl-wir">
         {z.gesichter && (
           <span className="pf4-vgl-gesichter" aria-hidden="true">
-            {[0, 1, 2, 3, 4].map((i) => {
+            {[0, 1, 2, 3].map((i) => {
               const f = hhFoto(i);
               return f ? <img key={i} src={f} alt="" loading="lazy" /> : <i key={i} />;
             })}
