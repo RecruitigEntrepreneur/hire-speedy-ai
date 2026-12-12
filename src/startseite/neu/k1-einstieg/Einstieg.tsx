@@ -17,6 +17,10 @@ import type { Art } from "@/startseite/nachbau3/te/tinte";
 import { Zeichen, type ZeichenArt } from "@/startseite/matchunt/s06-zeichen/Zeichen";
 import { Fenster } from "./Fenster";
 import { hhFoto } from "@/startseite/matchunt/fotos";
+
+// Kopf-Reihe unter dem Suchfeld (12.12.2026, Marko): links Leon Benko, rechts Danny Kostić-Bağci – echte Headhunter mit
+// ihrer Zustimmung, wie in den Kreisbahnen (neu/kb3-bahnen) –, dazwischen die Beispiel-Gesichter 2–4.
+const KOEPFE: (string | null)[] = ["/headhunter/leon-benko.jpg", hhFoto(1), hhFoto(2), hhFoto(3), "/headhunter/danny-kostic-bagci.jpg"];
 import "./k1.css";
 
 // Kopfzeile: Einträge und Knopf aus website/texte (übersetzt), Adressen aus website/adressen (27.11.2026).
@@ -356,7 +360,7 @@ export function Einstieg({ namen, h1 = "Die beste Person für Ihre Stelle hat sc
           {eingabe && (
             <div className="k1-koepfe">
               <span className="k1-koepfe-reihe" aria-hidden="true">
-                {[0, 1, 2, 3, 4].map((i) => { const f = hhFoto(i); return f ? <img key={i} src={f} alt="" loading="eager" /> : <i key={i} />; })}
+                {KOEPFE.map((f, i) => (f ? <img key={i} src={f} alt="" loading="eager" /> : <i key={i} />))}
                 {/* 30.11.2026 (Marko): Plus als sechster Kreis – es sind mehr als diese fünf Headhunter. Bewusst ohne Zahl. */}
                 <b className="k1-koepfe-mehr">
                   {/* 30.11.2026 (Marko, Fassung A): Glas-Kreis – weißer Rand wie die Köpfe, leicht heller Kreis, weißes Plus. */}
