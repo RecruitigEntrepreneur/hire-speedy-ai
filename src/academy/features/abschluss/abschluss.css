@@ -1,0 +1,7 @@
+/* W25 Nach dem Abschluss: nur Ergänzungen zu academy.css, nur var(--ak-…). */
+
+.ab-weiter { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ak-ak); font-weight: 500; text-decoration: none; }
+.ab-weiter:hover { text-decoration: underline; text-underline-offset: 4px; }
+.ab-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.ab-antwort { padding: 10px 0 10px 14px; border-left: 3px solid var(--ak-ln); }
+.ab-antwort + .ab-antwort { margin-top: 8px; }

@@ -1,0 +1,36 @@
+/* W21 · Feedback für den Lernpartner (Präfix lp-, nur Werte aus academy.css) */
+.lp-fehler { color: var(--ak-fehler); }
+.lp-absatz { white-space: pre-line; overflow-wrap: anywhere; }
+.lp-stueck { overflow-x: auto; }
+.lp-einfach { display: grid; gap: 6px; padding-left: 1.1em; list-style: disc; }
+
+/* Ein Punkt der Rubrik: Text, darunter oder daneben ja / nein / kam nicht vor */
+.lp-punkt { display: grid; gap: 8px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--ak-ln); }
+.lp-punkt:last-child { border-bottom: 0; }
+@media (min-width: 640px) { .lp-punkt { grid-template-columns: minmax(0, 1fr) auto; } }
+.lp-punkt-text { margin: 0; font-size: 16px; line-height: 1.45; }
+.lp-wahlen { display: flex; gap: 6px; }
+.lp-wahl { position: relative; display: inline-flex; }
+.lp-wahl input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.lp-wahl span {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 14px;
+  border: 1px solid var(--ak-ln); border-radius: var(--ak-rk); background: var(--ak-bg); color: var(--ak-tx);
+  font-size: 15px; font-weight: 500; white-space: nowrap; transition: background 0.15s, border-color 0.15s;
+}
+.lp-wahl:hover span { border-color: var(--ak-ls); }
+.lp-wahl input:checked + span { border-color: var(--ak-tx); background: var(--ak-fl2); font-weight: 600; }
+.lp-wahl input:focus-visible + span { outline: 2px solid var(--ak-ak); outline-offset: 2px; }
+.lp-wahl input:disabled { cursor: default; }
+@media (max-width: 380px) { .lp-wahl span { padding: 0 11px; } }
+
+/* Vergleich nach der Eichung und eigenes Feedback */
+.lp-vergleich { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--ak-ln); }
+.lp-vergleich:last-child { border-bottom: 0; }
+.lp-details > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; list-style: none; }
+.lp-details > summary::-webkit-details-marker { display: none; }
+
+/* Auswahl der Stücke, wenn es mehrere gibt */
+.lp-auswahl { display: flex; flex-wrap: wrap; gap: 8px; }
+.lp-auswahl > button[aria-pressed="true"] { border-color: var(--ak-tx); background: var(--ak-fl2); }
+
+@media (prefers-reduced-motion: reduce) { .lp-wahl span { transition: none; } }

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { GraduationCap, Loader2, ArrowLeft, Shield } from 'lucide-react';
+import { Loader2, ArrowLeft, Shield } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,6 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/lib/auth';
 import { academySignUp, academySignIn } from '../lib/useAcademy';
+import { WEBSITE_AKADEMIE } from '../lib/adressen';
+import { AkademieMarke } from '../components/AcademyLayout';
 
 const emailSchema = z.string().email('Bitte gib eine gültige E-Mail-Adresse ein');
 const passwordSchema = z.string().min(6, 'Das Passwort muss mindestens 6 Zeichen haben');
@@ -77,18 +79,16 @@ export default function AcademyAuth() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/30 flex items-center justify-center p-4">
+    <div className="flex min-h-screen items-center justify-center p-4" style={{ background: 'var(--ak-fl)' }}>
       <div className="w-full max-w-md">
-        <Link to="/" className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-          <ArrowLeft className="h-4 w-4" /> Zurück zur Startseite
-        </Link>
+        <a href={WEBSITE_AKADEMIE} className="ak-zurueck mb-6">
+          <ArrowLeft className="h-4 w-4" /> Zurück zur Akademie-Seite
+        </a>
 
-        <Card className="border-border/50 shadow-xl animate-scale-in">
+        <Card className="border-0 shadow-none" style={{ borderRadius: 'var(--ak-r)' }}>
           <CardHeader className="pb-2 text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-navy">
-              <GraduationCap className="h-6 w-6 text-primary-foreground" />
-            </div>
-            <CardTitle className="text-2xl">
+            <p className="ak-marke mx-auto mb-3"><AkademieMarke /></p>
+            <CardTitle className="ak-h2" style={{ fontSize: 26 }}>
               {mode === 'signup' ? 'Akademie-Konto erstellen' : 'In der Akademie anmelden'}
             </CardTitle>
             <CardDescription>
@@ -146,7 +146,7 @@ export default function AcademyAuth() {
                   {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
                 </div>
 
-                <Button type="submit" className="w-full" variant="hero" disabled={loading}>
+                <Button type="submit" className="ak-knopf w-full" disabled={loading}>
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" />
                     : mode === 'signup' ? 'Konto erstellen' : 'Anmelden'}
                 </Button>

@@ -1,0 +1,76 @@
+/* W7 · Gruppe und Live-Runde (Präfix gr-, nur Werte aus academy.css) */
+
+.gr-raster { display: grid; gap: 40px; grid-template-columns: minmax(0, 1fr); }
+/* Spalten mit fester Spur: sonst schiebt die Breite der Reiter die Spalte über den Rand */
+.gr-spalte { display: grid; min-width: 0; align-content: start; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 960px) {
+  .gr-raster { grid-template-columns: minmax(0, 1fr) 320px; gap: 48px; align-items: start; }
+}
+
+/* Links im Fließtext mit Antippfläche von 44 px */
+.gr-link { min-height: 44px; }
+.gr-leise { color: var(--ak-ls); font-size: 14px; }
+.gr-fehler { color: var(--ak-fehler); }
+.gr-absatz { white-space: pre-line; overflow-wrap: anywhere; }
+.gr-autor { color: var(--ak-tx); font-weight: 600; }
+
+/* „Beitreten ab 17:50“: ruhig, nicht klickbar, kein Countdown */
+.gr-warten {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1px solid var(--ak-ln);
+  border-radius: var(--ak-rk); color: var(--ak-ls); font-size: 16px; font-weight: 500; white-space: nowrap;
+}
+
+/* Vergangene Wochen */
+.gr-woche { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.gr-links { display: flex; flex-wrap: wrap; align-items: center; column-gap: 20px; }
+.gr-link-ersatz { display: inline-flex; align-items: center; min-height: 44px; }
+.gr-nacharbeit { font-size: 15px; line-height: 1.5; }
+
+/* Reflexion */
+.gr-eigene { padding: 14px 16px 4px; border-radius: var(--ak-r-klein); background: var(--ak-karte); box-shadow: inset 0 0 0 1px var(--ak-kante); }
+.gr-antworten { display: grid; gap: 12px; padding: 0; list-style: none; }
+.gr-antworten > li { padding: 14px 16px 4px; border-radius: var(--ak-r-klein); border: 1px solid var(--ak-ln); }
+.gr-antwort-fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.gr-hilfreich {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; border: 0; background: none;
+  font: inherit; font-size: 14px; color: var(--ak-ls); cursor: pointer;
+}
+.gr-hilfreich:hover { color: var(--ak-tx); }
+.gr-hilfreich[aria-pressed="true"] { color: var(--ak-tx); font-weight: 600; }
+
+/* Kanäle */
+.gr-neu { height: 22px; margin-left: 8px; padding: 0 8px; font-size: 12px; vertical-align: 1px; }
+.gr-faden { display: grid; gap: 12px; padding: 0 0 0 16px; list-style: none; border-left: 2px solid var(--ak-ln); }
+.gr-abgabe { grid-template-columns: minmax(0, 1fr) auto; }
+.gr-abgabe-links { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 16px; }
+.gr-stueck { margin-bottom: 12px; overflow-x: auto; }
+@media (max-width: 520px) {
+  .gr-abgabe { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .gr-abgabe-links { justify-content: flex-start; }
+}
+
+/* Seitenleiste */
+.gr-partner-name { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+.gr-leute { display: grid; gap: 6px; padding: 0; list-style: none; }
+
+/* Bedienung der Trainerin */
+.gr-trainerin-raster { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .gr-trainerin-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+.gr-feld { display: grid; gap: 4px; min-width: 0; }
+.gr-felder-4, .gr-felder-2 { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 420px) { .gr-felder-2 { grid-template-columns: minmax(0, 1fr); } }
+.gr-paar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--ak-ln); }
+.gr-paar:last-child { border-bottom: 0; }
+.gr-gefahr { color: var(--ak-fehler); border-color: color-mix(in srgb, var(--ak-fehler) 45%, var(--ak-ln)); }
+
+/* Am Handy: vier Reiter ohne seitliches Scrollen */
+@media (max-width: 480px) {
+  .gr-kanaele .ak-reiter { gap: 12px; }
+  .gr-kanaele .ak-reiter button { font-size: 15px; }
+  .gr-neu-wort { display: none; }
+  .gr-neu { margin-left: 5px; padding: 0 7px; }
+}
+@media (max-width: 400px) {
+  .gr-kanaele .ak-reiter { gap: 10px; }
+  .gr-kanaele .ak-reiter button { font-size: 14px; }
+}
