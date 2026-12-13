@@ -2627,6 +2627,10 @@ Aus dem Website-Labor übernommen (nur diese Sektion, nicht der ganze Labor-Stan
 - Kreisbahnen: zwei echte Headhunter-Fotos (Leon Benko, Danny Kostić-Bağci, mit ihrer Zustimmung) vorne in der
   Gesichter-Reihe und auf dem inneren Ring; neue Bilder `public/headhunter/leon-benko.jpg` und `danny-kostic-bagci.jpg`.
 - Einstieg (Suchfeld oben): in der Kopf-Reihe unter dem Suchfeld Leon auf Platz 4, Danny auf Platz 5.
+- Honorar-Sektion (neue Fassung 15.5): „Über Geld spricht man nicht.“ steht als Zitat erst groß in der Mitte und geht
+  an seinen Platz, dann bauen sich „Wir schon: 20 % Honorar.“ und die Säulen auf; scrollt man von oben herein, hält die
+  Seite an, bis das durch ist (3,6 s, einmal je Besuch). Die blaue Säule dreht sich beim Drüberfahren/Antippen und
+  zeigt ein Rechenbeispiel; Knopf „Headhunter beauftragen“. Texte auf en/sv/nb.
 - „Sie sehen, wer für Ihre Stelle sucht“ zeigt unten den Weg bis zur Unterschrift.
 - Neue Karte „Für diese Bereiche suchen unsere Headhunter.“ mit zehn Bereichen; jede Kachel führt auf den Aufnahme-Link.
 - Neues Zeichen „Zahnrad“ (zwei Zahnräder), auch auf der Headhunter-Seite in „Deine Bereiche“.

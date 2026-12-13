@@ -10,6 +10,14 @@ const W: Woerterbuch = {
   en: {
     // Überschrift
     "Über Geld spricht man nicht.": "Nobody talks about money.",
+    // Satz als Zitat (15.5): Anführungszeichen je Sprache
+    "„{satz}“": "“{satz}”",
+    "Headhunter beauftragen": "Engage headhunters",
+    // Rückseite der blauen Säule (15.5): Rechenbeispiel
+    "18.000 €": "€18,000",
+    "statt 24.300 € im Schnitt": "instead of €24,300 on average",
+    "bei 90.000 € Jahresgehalt": "at a €90,000 annual salary",
+    "Rechenbeispiel: bei 90.000 € Jahresgehalt 18.000 € statt 24.300 € im Schnitt": "Example: at a €90,000 annual salary, €18,000 instead of €24,300 on average",
     "Wir schon: 20 % Honorar.": "We do: a 20% fee.",
     // Sätze links, Quelle, Knopf
     "Honorar erfolgsbasiert: fällig erst bei Einstellung.": "Success-based fee: due only on hire.",
@@ -28,6 +36,12 @@ const W: Woerterbuch = {
   },
   sv: {
     "Über Geld spricht man nicht.": "Man pratar inte om pengar.",
+    "„{satz}“": "”{satz}”",
+    "Headhunter beauftragen": "Anlita headhunters",
+    "18.000 €": "18 000 €",
+    "statt 24.300 € im Schnitt": "i stället för 24 300 € i snitt",
+    "bei 90.000 € Jahresgehalt": "vid 90 000 € i årslön",
+    "Rechenbeispiel: bei 90.000 € Jahresgehalt 18.000 € statt 24.300 € im Schnitt": "Räkneexempel: vid 90 000 € i årslön 18 000 € i stället för 24 300 € i snitt",
     "Wir schon: 20 % Honorar.": "Det gör vi: 20 % i arvode.",
     "Honorar erfolgsbasiert: fällig erst bei Einstellung.": "Resultatbaserat arvode: betalas först vid anställning.",
     "Honorar als Anteil am Zielgehalt, fällig erst bei Einstellung.": "Arvode som andel av årslönen, betalas först vid anställning.",
@@ -43,6 +57,12 @@ const W: Woerterbuch = {
   },
   nb: {
     "Über Geld spricht man nicht.": "Man snakker ikke om penger.",
+    "„{satz}“": "«{satz}»",
+    "Headhunter beauftragen": "Engasjer headhuntere",
+    "18.000 €": "18 000 €",
+    "statt 24.300 € im Schnitt": "i stedet for 24 300 € i snitt",
+    "bei 90.000 € Jahresgehalt": "ved 90 000 € i årslønn",
+    "Rechenbeispiel: bei 90.000 € Jahresgehalt 18.000 € statt 24.300 € im Schnitt": "Regneeksempel: ved 90 000 € i årslønn 18 000 € i stedet for 24 300 € i snitt",
     "Wir schon: 20 % Honorar.": "Det gjør vi: 20 % i honorar.",
     "Honorar erfolgsbasiert: fällig erst bei Einstellung.": "Resultatbasert honorar: forfaller først ved ansettelse.",
     "Honorar als Anteil am Zielgehalt, fällig erst bei Einstellung.": "Honorar som andel av årslønnen, forfaller først ved ansettelse.",
