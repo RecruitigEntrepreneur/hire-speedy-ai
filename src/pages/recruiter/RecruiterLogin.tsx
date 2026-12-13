@@ -116,6 +116,9 @@ export default function RecruiterLogin() {
 
   // Schon angemeldet, etwa über den Link in der Willkommensmail: direkt weiter.
   if (phase === 'email' && user && (role === 'recruiter' || role === 'admin')) return <Navigate to={next} replace />;
+  // 13.12.2026: Ohne persönlichen Link gibt es nur noch die gemeinsame Anmeldung (/anmelden); `next` geht mit.
+  // Mit Link (#Schlüssel aus der Willkommensmail) bleibt diese Seite, damit die Mails weiter funktionieren.
+  if (!link && !user) return <Navigate to={next === '/recruiter' ? '/anmelden' : `/anmelden?next=${encodeURIComponent(next)}`} replace />;
 
   const checkingLink = !!link && !peek;
   const emailLead = checkingLink ? t('common.oneMoment')
@@ -152,8 +155,6 @@ export default function RecruiterLogin() {
               : <>
                 <p className="mh-muted mh-verify-hint">{t('login.sixDigits')}</p>
                 <button type="button" className="mh-link mh-login-later" disabled={busy} onClick={() => { setPhase('pwlogin'); setError(''); setNotice(''); setPassword(''); }}>{t('login.withPassword')}</button>
-                {/* 13.12.2026: Die Website hat nur noch ein „Anmelden“ (Headhunter-Seiten -> hier); Unternehmen finden so ihren Weg. */}
-                <p className="mh-muted mh-verify-hint">{t('login.companyHint')} <a href="/anmelden" style={{ color: 'var(--mh-text)', textDecoration: 'underline', textUnderlineOffset: 2 }}>{t('login.companyLink')}</a></p>
               </>}
           </form>}
 

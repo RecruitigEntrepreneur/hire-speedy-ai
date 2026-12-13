@@ -127,7 +127,8 @@ const alreadyRegistered = (error: { code?: string; message?: string }) =>
   error.code === 'email_exists' || /already|exists|registered/i.test(error.message ?? '');
 
 /** Bestehendes Headhunter-Konto zu einer Adresse, ohne etwas anzulegen (Profil und Rolle). */
-async function findRecruiter(db: SupabaseClient, email: string): Promise<{ id: string; name: string } | null> {
+// 13.12.2026: auch von der gemeinsamen Anmeldung genutzt (login-any.ts über client-login).
+export async function findRecruiter(db: SupabaseClient, email: string): Promise<{ id: string; name: string } | null> {
   const { data: profile, error } = await db.from('profiles').select('user_id,full_name').eq('email', email).limit(1).maybeSingle();
   dbError(error);
   if (!profile) return null;

@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import i18n, { currentLanguage } from '@/i18n';
+import { safeRecruiterPath } from '@/lib/recruiterLogin';
 
 /**
  * Kundenanmeldung per Code (/anmelden, Entscheidung 25.09.2026): persönlicher
@@ -14,6 +15,16 @@ export type ClientLinkPeek = { status: 'open'; name: string; masked_email: strin
 export function safeClientPath(value: string | null | undefined): string {
   if (!value || !/^\/dashboard(\/|\?|$)/.test(value)) return '/dashboard';
   return value;
+}
+
+/**
+ * Gemeinsame Anmeldung (13.12.2026): wohin es nach der Anmeldung geht – nach der Rolle des Kontos.
+ * `next` gilt nur, wenn es in den Bereich der Rolle führt; Admins landen immer im Admin.
+ */
+export function zielNachAnmeldung(rolle: string | null | undefined, next: string | null | undefined): string {
+  if (rolle === 'admin') return '/admin';
+  if (rolle === 'recruiter') return safeRecruiterPath(next);
+  return safeClientPath(next);
 }
 
 /** Beim ersten Mal (noch kein Passwort) bietet das Dashboard den Rundgang an, auch mit Stelle. */

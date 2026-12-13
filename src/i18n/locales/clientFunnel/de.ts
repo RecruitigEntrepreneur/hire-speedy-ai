@@ -509,8 +509,6 @@ const de = {
     notYou: 'Nicht Sie? Andere Adresse',
     havePassword: 'Sie haben schon ein Passwort?',
     withPassword: 'Mit Passwort anmelden',
-    recruiterHint: 'Sie sind Headhunter?',
-    recruiterLink: 'Hier anmelden',
     changeAddress: 'Adresse ändern',
     newCode: 'Neuer Code',
     newCodeSent: 'Ein neuer Code ist unterwegs.',

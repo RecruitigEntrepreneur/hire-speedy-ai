@@ -1,7 +1,7 @@
 // Kopfzeile der Website (Kopf A, 27.11.2026): Logo, Navigation, „Anmelden“, Sprache, Knopf.
 // 13.12.2026 (Marko, Variante A): bei den Kunden-Seiten fallen „Ablauf“ und „Honorar“ weg, dazu kommt „Akademie“.
-// „Anmelden“ ist ein einziger Link ohne Auswahl: auf Kunden-Seiten zur Anmeldung für Unternehmen, auf den
-// Headhunter-Seiten zur Anmeldung für Headhunter (die Anmeldeseiten verweisen jeweils auf die andere).
+// „Anmelden“ ist ein einziger Link ohne Auswahl – auf allen Seiten zur gemeinsamen Anmeldung (/anmelden), die
+// selbst erkennt, ob es ein Kunden- oder Headhunter-Konto ist (13.12.2026).
 // Unter 1100 px statt der Einträge ein Menü (☰), das alles enthält – auch den Knopf. Der Rahmen hält die
 // Leiste beim Scrollen oben fest. `art`: Kunden-Seiten oder Headhunter-Seite (andere Einträge und anderer Knopf).
 import { useEffect, useRef, useState, type RefObject } from "react";
@@ -35,7 +35,7 @@ export function Kopf({ art = "kunde", aktiv }: { art?: "kunde" | "headhunter"; a
     // „Akademie“ hat eine eigene Seite (09.12.2026). Dort führen „Ablauf“ und „Verdienst“ zurück auf die Headhunter-Seite.
     ? [[t.ablauf, aktiv === "akademie" ? `${SEITEN.headhunter}#ablauf` : "#ablauf"], [t.verdienst, aktiv === "akademie" ? `${SEITEN.headhunter}#verdienst` : "#verdienst"], [t.akademie, SEITEN.akademie], [t.unternehmen, SEITEN.start]]
     : [[t.headhunter, SEITEN.headhunter], [t.akademie, SEITEN.akademie]];
-  const anmelden = hh ? SEITEN.anmeldenHeadhunter : SEITEN.anmeldenUnternehmen;
+  const anmelden = SEITEN.anmeldenUnternehmen; // gemeinsame Anmeldung für alle (/anmelden)
   const knopf: [string, string] = hh ? [t.bewerben, BEWERBEN_URL] : [t.knopf, START_URL];
   const [menueAuf, setMenueAuf, menueRef] = useAuf<HTMLElement>();
 

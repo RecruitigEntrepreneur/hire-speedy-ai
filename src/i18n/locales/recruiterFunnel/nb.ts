@@ -498,8 +498,6 @@ const nb: Messages<typeof de> = {
     signedIn: 'Du er logget inn',
     loadingDashboard: 'Dashbordet ditt lastes inn …',
     otherAddress: 'Ikke deg? Annen adresse',
-    companyHint: 'Er du en bedrift?',
-    companyLink: 'Logg inn her',
     sixDigits: 'Vi sender deg en sekssifret kode.',
     newCode: 'Ny kode',
     nothingArrived: 'Har du ikke fått noe? Sjekk også søppelposten.',

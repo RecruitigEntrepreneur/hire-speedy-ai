@@ -13,7 +13,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
 import type { CodeSession } from '@/lib/recruiterOnboardingApi';
 import { PASSWORD_SET_KEY } from '@/lib/recruiterLogin';
-import { clientLoginApi, safeClientPath, withFirstVisit, type ClientLinkPeek } from '@/lib/clientLogin';
+import { clientLoginApi, safeClientPath, withFirstVisit, zielNachAnmeldung, type ClientLinkPeek } from '@/lib/clientLogin';
 import '@/components/onboarding/onboarding.css';
 
 type Phase = 'email' | 'code' | 'password' | 'done';
@@ -27,16 +27,23 @@ type Phase = 'email' | 'code' | 'password' | 'done';
  * ins Dashboard. Ohne Link über die eigene Adresse. Der Server verschickt Codes
  * nur an bestehende Kundenkonten und legt nie ein Konto an.
  */
+// 13.12.2026 (Marko: „können wir nicht einen für alle machen?“): /anmelden ist die gemeinsame Anmeldung für
+// Kunden und Headhunter. Ohne persönlichen Link fragt die Seite nur die Adresse ab; der Server wählt den Weg
+// (client-login: code-any / verify-any) und meldet die Rolle, danach geht es in den passenden Bereich
+// (zielNachAnmeldung). Kein „Kundenbereich“ mehr im Kopf. Mit Link (#Schlüssel aus der Kunden-Zugangsmail) wie
+// bisher; Headhunter-Links aus der Willkommensmail laufen weiter über /recruiter/login.
 export default function ClientLogin() {
   const { t } = useTranslation('clientFunnel');
   const passwordError = (e: AuthError) => e.code === 'weak_password' ? t('login.weakPassword') : t('login.passwordSaveFailed');
   const bold = { bold: <strong /> };
   const [params] = useSearchParams();
-  const next = safeClientPath(params.get('next'));
+  const nextRoh = params.get('next');
+  const next = safeClientPath(nextRoh);
   const navigate = useNavigate();
   const { user, role } = useAuth();
   const [phase, setPhase] = useState<Phase>('email');
   const [firstVisit, setFirstVisit] = useState(false);
+  const [rolle, setRolle] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [sentTo, setSentTo] = useState('');
   const [code, setCode] = useState('');
@@ -69,18 +76,19 @@ export default function ClientLogin() {
   // Beim ersten Mal bietet das Dashboard den Rundgang an, auch wenn schon eine Stelle da ist.
   useEffect(() => {
     if (phase !== 'done') return;
-    const target = firstVisit ? withFirstVisit(next) : next;
+    const zielRolle = role ?? rolle;
+    const target = zielRolle === 'recruiter' || zielRolle === 'admin' ? zielNachAnmeldung(zielRolle, nextRoh) : firstVisit ? withFirstVisit(next) : next;
     if (user && role) { navigate(target, { replace: true }); return; }
     const timer = window.setTimeout(() => navigate(target, { replace: true }), 4000);
     return () => window.clearTimeout(timer);
-  }, [phase, user, role, next, firstVisit, navigate]);
+  }, [phase, user, role, rolle, next, nextRoh, firstVisit, navigate]);
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true); setError(''); setNotice('');
     try { await work(); } catch (e) { setError(e instanceof Error ? e.message : t('login.requestFailed')); } finally { setBusy(false); }
   };
   const requestCode = (again = false) => run(async () => {
-    const result = await clientLoginApi<{ masked_email: string; code_length?: number }>({ action: 'code', ...identity });
+    const result = await clientLoginApi<{ masked_email: string; code_length?: number }>({ action: known ? 'code' : 'code-any', ...identity });
     setSentTo(result.masked_email); setCodeLength(Math.min(10, Math.max(6, result.code_length ?? 6)));
     setCode(''); setPhase('code');
     if (again) setNotice(t('login.newCodeSent'));
@@ -89,7 +97,8 @@ export default function ClientLogin() {
   const confirmCode = (value: string) => run(async () => {
     let passwordSet = false;
     try {
-      const session = await clientLoginApi<CodeSession>({ action: 'verify', ...identity, code: value });
+      const session = await clientLoginApi<CodeSession & { rolle?: string }>({ action: known ? 'verify' : 'verify-any', ...identity, code: value });
+      setRolle(session.rolle ?? 'client');
       const { data, error } = await supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
       if (error) throw error;
       passwordSet = !!data.user?.user_metadata?.[PASSWORD_SET_KEY];
@@ -111,7 +120,7 @@ export default function ClientLogin() {
   });
 
   // Schon angemeldet, etwa in einem zweiten Tab: direkt weiter.
-  if (phase === 'email' && user && (role === 'client' || role === 'admin')) return <Navigate to={next} replace />;
+  if (phase === 'email' && user && role) return <Navigate to={zielNachAnmeldung(role, nextRoh)} replace />;
 
   const checkingLink = !!link && !peek;
   const emailLead = checkingLink ? t('login.oneMoment')
@@ -134,7 +143,6 @@ export default function ClientLogin() {
       <div/>
       <a href="/" className="flex flex-col items-center" aria-label={t('login.homeLabel')}>
         <MatchuntWordmark size="md"/>
-        <span className="mt-0.5 text-[11px] text-muted-foreground">{t('login.tag')}</span>
       </a>
       <div className="flex items-center justify-end gap-2"><LanguageMenu/><ThemeToggle standard="light"/></div>
     </header>
@@ -151,11 +159,7 @@ export default function ClientLogin() {
             <button autoFocus={!!known} className="mh-button mh-primary mh-full" type="submit" disabled={busy}>{busy ? <Loader2 size={16} className="animate-spin"/> : <Mail size={16}/>}{busy ? t('login.oneMoment') : t('login.sendCode')}</button>
             {known
               ? <button type="button" className="mh-link mh-login-later" disabled={busy} onClick={forgetLink}>{t('login.notYou')}</button>
-              : <>
-                <p className="mh-muted mh-verify-hint">{t('login.havePassword')} <a href="/auth" style={{ color: 'var(--mh-text)', textDecoration: 'underline', textUnderlineOffset: 2 }}>{t('login.withPassword')}</a></p>
-                {/* 13.12.2026: Die Website hat nur noch ein „Anmelden“ (Kunden-Seiten -> hier); Headhunter finden so ihren Weg. */}
-                <p className="mh-muted mh-verify-hint">{t('login.recruiterHint')} <a href="/recruiter/login" style={{ color: 'var(--mh-text)', textDecoration: 'underline', textUnderlineOffset: 2 }}>{t('login.recruiterLink')}</a></p>
-              </>}
+              : <p className="mh-muted mh-verify-hint">{t('login.havePassword')} <a href="/auth" style={{ color: 'var(--mh-text)', textDecoration: 'underline', textUnderlineOffset: 2 }}>{t('login.withPassword')}</a></p>}
           </form>}
 
           {phase === 'code' && <>

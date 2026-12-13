@@ -2640,11 +2640,28 @@ Aus dem Website-Labor übernommen (nur diese Sektion, nicht der ganze Labor-Stan
 - Headhunter-Seite, „Such dort, wo du dich auskennst.“: zehn statt acht Bereiche (neu Medizin und Pharma, Recht und
   Compliance, je mit Zeichen und Tinte), über den Beispielen steht „Typische Stellen“; Texte auf en/sv/nb übersetzt.
 
+> Nicht einzeln ausführen: Dieser Stand wird mit Auftrag 109 veröffentlicht (dort erst die Edge Function, dann
+> Publish). Grund: Die neue Anmeldeseite im selben Stand braucht die Function schon beim Publish.
+
+---
+
+## 109 — Eine Anmeldung für alle (/anmelden) – erst Edge Function, dann Publish (13.12.2026)
+
+Commit siehe `git log` („Eine Anmeldung für Kunden und Headhunter“). Nach Nr. 107; enthält auch alles aus Nr. 108.
+- `/anmelden` ist die gemeinsame Anmeldung: nur E-Mail, der Server wählt den Weg (Kundenkonto oder unbekannt →
+  Kundenanmeldung, reines Headhunter-Konto → Headhunter-Anmeldung) und meldet die Rolle; danach geht es ins
+  Dashboard, in den Headhunter-Bereich oder ins Admin. Kein „Kundenbereich“ mehr im Kopf.
+- Neue Aktionen `code-any` / `verify-any` in der Edge Function `client-login` (neues Modul
+  `_shared/login-any.ts`; `_shared/recruiter-code.ts` exportiert `findRecruiter`, sonst unverändert).
+- `/recruiter/login` ohne persönlichen Link leitet auf `/anmelden` weiter (mit `next`); die Links aus den
+  Willkommensmails (`/recruiter/login#…`) funktionieren wie bisher.
+- Website-Kopfzeile: „Anmelden“ führt überall auf `/anmelden`.
+
 > 1. Aktuellen Stand von `main` übernehmen.
 > 2. Keine Migration ausführen.
-> 3. Keine Edge Function deployen.
+> 3. Genau diese Edge Function deployen: `client-login`. Erst wenn der Deploy durch ist, weiter.
 > 4. Keine Secrets anlegen oder ändern.
 > 5. Publish.
-> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+> 6. Am Code nichts ändern. Am Ende melden: Function deployt, Publish durch.
 
 ---

@@ -498,8 +498,6 @@ const sv: Messages<typeof de> = {
     signedIn: 'Du är inloggad',
     loadingDashboard: 'Din dashboard laddas …',
     otherAddress: 'Inte du? Annan adress',
-    companyHint: 'Är du ett företag?',
-    companyLink: 'Logga in här',
     sixDigits: 'Vi skickar en sexsiffrig kod till dig.',
     newCode: 'Ny kod',
     nothingArrived: 'Har inget kommit? Titta även i skräpposten.',
