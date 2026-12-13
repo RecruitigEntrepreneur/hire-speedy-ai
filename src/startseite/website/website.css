@@ -136,6 +136,9 @@
 
 /* Kopf A (27.11.2026): bleibt oben stehen (der Rahmen hält ihn), „Anmelden ▾“, Menü unter 1100 px */
 .mw-kopf-halter { position: sticky; top: 0; z-index: 40; }
+/* Der Halter trägt die Klasse .mu und damit deren weißen Grund – über dem Einstieg muss auch er durchsichtig sein (13.12.2026). */
+.mw-kopf-halter { transition: background-color 0.25s ease; }
+.mw-kopf-halter:has(> .mw-kopf-durch) { background-color: transparent; }
 .mw-kopf-anm { position: relative; }
 .mw-kopf-anm > button { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--mu-ls); font: inherit; font-size: 15px; cursor: pointer; transition: color 0.15s; }
 .mw-kopf-anm > button:hover, .mw-kopf-anm > button[aria-expanded="true"] { color: var(--mu-tx); }
