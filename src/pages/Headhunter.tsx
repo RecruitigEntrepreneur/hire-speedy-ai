@@ -7,11 +7,8 @@ import BereicheZeichen from '@/startseite/neu/hd19-bereiche-zeichen';
 import Schutz from '@/startseite/neu/hd6-schutz';
 import Buero from '@/startseite/neu/hd9-buero';
 import AnbindungenKompakt from '@/startseite/neu/hd20-anbindungen-kompakt';
-import Liga from '@/startseite/neu/hd11-liga';
-import Akademie from '@/startseite/neu/hd12-akademie';
 import Gruender from '@/startseite/neu/hd14-gruender';
 import Fragen from '@/startseite/neu/hd13-fragen';
-import Abschluss from '@/startseite/neu/hd15-abschluss';
 import { Rahmen } from '@/startseite/website/Rahmen';
 import { Kopf } from '@/startseite/website/Kopf';
 import { websiteSprache } from './website/sprache';
@@ -26,10 +23,11 @@ import '@/startseite/schriften.css';
  * Anbindungen kompakt (HD20). Oben der Kopf der Website mit Menü und Sprachwahl; der Einstieg braucht three; übersetzt in
  * Englisch, Schwedisch und Norwegisch (website/uebersetzung/hd-*).
  */
+// 13.12.2026 (Marko: „Headhunter-Seite F ist die aktuelle, also so übernehmen“): genau Seite F aus dem Baukasten,
+// neun Sektionen in dieser Reihenfolge. Raus gegenüber vorher: Liga (HD11), Akademie (HD12), Abschluss (HD15).
 const SEKTIONEN = [
   ['neu:hd16', Einstieg], ['neu:hd2', Leiste], ['neu:hd18', HonorarRegler], ['neu:hd19', BereicheZeichen],
-  ['neu:hd6', Schutz], ['neu:hd9', Buero], ['neu:hd20', AnbindungenKompakt], ['neu:hd11', Liga],
-  ['neu:hd12', Akademie], ['neu:hd14', Gruender], ['neu:hd13', Fragen], ['neu:hd15', Abschluss],
+  ['neu:hd9', Buero], ['neu:hd20', AnbindungenKompakt], ['neu:hd6', Schutz], ['neu:hd14', Gruender], ['neu:hd13', Fragen],
 ] as const;
 
 /** Sprungmarken der Kopfzeile dieser Seite. „Ablauf“ zeigt seit Seite F auf „Dein Büro ist eingerichtet“ (die Sektion

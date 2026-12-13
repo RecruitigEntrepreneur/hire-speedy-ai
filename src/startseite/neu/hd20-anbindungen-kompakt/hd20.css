@@ -14,6 +14,8 @@
 /* der Punkt läuft von Matchunt hinauf zum Werkzeug */
 .hd20 .hd10-leitung i { animation-name: hd10-auf; }
 .hd20-kern { height: 56px; padding: 0 22px 0 16px; font-size: 18px; }
+/* hd10.css stellt den Knoten unter 1100 px nach oben (für die Kacheln von HD10); hier bleibt er bis 900 px unter der Reihe */
+@media (min-width: 900px) { .hd10.hd20 .hd20-kern { order: 0; margin: 0; } .hd20 .hd10-leitung { margin-left: 0; } }
 .hd20-folgt { margin: 24px 0 0; font-size: 14px; line-height: 1.5; color: var(--mu-ls); text-align: center; }
 
 /* schmal: Matchunt in der Mitte, die Werkzeuge im Kreis darum, jede mit einer Leitung (Wireframe „Handy C“, 03.12.2026) */

@@ -29,7 +29,7 @@ export function Leiste() {
       <div className="mu-wrap">
         <div className="hd2-kopf">
           <h2 className="mu-h2">{tx("Diese Headhunter suchen schon über Matchunt.")}</h2>
-          <p className="mu-text mu-leise">{tx("Selbstständige und kleine Agenturen, in allen acht Bereichen.")}</p>
+          <p className="mu-text mu-leise">{tx("Selbstständige und kleine Agenturen, in allen zehn Bereichen.")}</p>
         </div>
         <div className="hd2-reihe">
           <i className="hd2-eck" data-wo="ol" aria-hidden="true" />

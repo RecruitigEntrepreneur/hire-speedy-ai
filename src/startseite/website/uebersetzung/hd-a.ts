@@ -85,8 +85,8 @@ const W: Woerterbuch = {
       "Example: 15% of a €90,000 annual salary. Matchunt writes the invoice.",
     // HD2 „Wer schon sucht“. „KMB Partners“ (alt-Text des Logos) bleibt unübersetzt.
     "Diese Headhunter suchen schon über Matchunt.": "These headhunters already search through Matchunt.",
-    "Selbstständige und kleine Agenturen, in allen acht Bereichen.":
-      "Independents and small agencies, in all eight areas.",
+    "Selbstständige und kleine Agenturen, in allen zehn Bereichen.":
+      "Independents and small agencies, in all ten areas.",
     "IT, Life Science, Engineering": "IT, Life Science, Engineering",
     "Technik und Produktion": "Engineering and production",
     "Vertrieb": "Sales",
@@ -199,8 +199,8 @@ const W: Woerterbuch = {
       "Exempel: 15\u00A0% av 90\u00A0000\u00A0€ i årslön. Matchunt skriver fakturan.",
     // HD2 „Wer schon sucht“. „KMB Partners“ (alt-Text des Logos) bleibt unübersetzt.
     "Diese Headhunter suchen schon über Matchunt.": "Dessa headhunters söker redan via Matchunt.",
-    "Selbstständige und kleine Agenturen, in allen acht Bereichen.":
-      "Egenföretagare och små byråer, inom alla åtta områden.",
+    "Selbstständige und kleine Agenturen, in allen zehn Bereichen.":
+      "Egenföretagare och små byråer, inom alla tio områden.",
     "IT, Life Science, Engineering": "IT, Life Science, Engineering",
     "Technik und Produktion": "Teknik och produktion",
     "Vertrieb": "Försäljning",
@@ -313,8 +313,8 @@ const W: Woerterbuch = {
       "Eksempel: 15\u00A0% av 90\u00A0000\u00A0€ i årslønn. Matchunt skriver fakturaen.",
     // HD2 „Wer schon sucht“. „KMB Partners“ (alt-Text des Logos) bleibt unübersetzt.
     "Diese Headhunter suchen schon über Matchunt.": "Disse headhunterne søker allerede via Matchunt.",
-    "Selbstständige und kleine Agenturen, in allen acht Bereichen.":
-      "Selvstendige og små byråer, innen alle åtte områder.",
+    "Selbstständige und kleine Agenturen, in allen zehn Bereichen.":
+      "Selvstendige og små byråer, innen alle ti områder.",
     "IT, Life Science, Engineering": "IT, Life Science, Engineering",
     "Technik und Produktion": "Teknikk og produksjon",
     "Vertrieb": "Salg",

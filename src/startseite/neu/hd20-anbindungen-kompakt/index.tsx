@@ -14,7 +14,8 @@ type Werk = { name: string; zeig: string; logo?: string; breit?: boolean; schrif
 const VERBUNDEN: Werk[] = [
   { name: "Lebenslauf", zeig: "Lebenslauf hochladen" },
   { name: "LinkedIn", zeig: "Profiltext einfügen", logo: "linkedin", breit: true },
-  { name: "HubSpot", zeig: "Kandidaten übernehmen", schrift: true },
+  // Logo: offizieller Schriftzug von hubspot.com (Kopfzeile der Startseite, 09.12.2026), unverändert
+  { name: "HubSpot", zeig: "Kandidaten übernehmen", logo: "hubspot", breit: true },
   { name: "Outlook", zeig: "Outlook-Kalender", logo: "outlook" },
   // Google Kalender: von Marko am 03.12.2026 als verbunden gemeldet (in HD10 und live steht er noch als „In Arbeit“)
   { name: "Google", zeig: "Google Kalender", logo: "google-kalender" },
