@@ -5,7 +5,7 @@ import { RECHT, texte } from "./texte";
 import { useSeitenSprache } from "./kontext";
 import { SprachMenue } from "./SprachMenue";
 import { zentraleOeffnen } from "./einwilligung";
-import { KONTAKT, SEITEN } from "./adressen";
+import { SEITEN } from "./adressen";
 import { START_URL } from "@/startseite/nachbau/basis";
 
 export function Fuss() {
@@ -19,9 +19,9 @@ export function Fuss() {
         <div className="mw-fuss-raster">
           <div className="mw-fuss-spalte mw-fuss-erste">
             <a className="mw-fuss-marke" href={SEITEN.start} aria-label={k.startseite}><MatchuntLogo size={24} />Matchunt</a>
+            {/* 13.12.2026 (Marko): der Satz aus der Beschreibung bei Google (index.html der App) statt „Headhunter für Ihre
+                Stelle.“; E-Mail und Telefon stehen nicht mehr im Fuß (weiter im Impressum). */}
             <p>{t.satz}</p>
-            <a href={`mailto:${KONTAKT.email}`}>{KONTAKT.email}</a>
-            <a href={KONTAKT.telefonLink}>{KONTAKT.telefon}</a>
           </div>
           {/* Fuß A (13.12.2026, Marko): wie die Kopfzeile ohne Ablauf und Honorar; ein „Anmelden“ für alle (/anmelden) statt
               „Anmelden als Unternehmen“ und „Anmelden als Headhunter“. */}
