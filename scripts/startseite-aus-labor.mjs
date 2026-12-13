@@ -62,6 +62,8 @@ export const KARRIERE = [['kr', 'neu/kr-karriere']];
 /** Adressen der Website-Seiten in der App (ersetzt website/adressen.ts des Labors). */
 const APP_SEITEN = {
   start: '/', ablauf: '/#ablauf', honorar: '/#honorar', headhunter: '/headhunter', karriere: '/karriere',
+  // 13.12.2026: Menüpunkt „Akademie“ – bis die Akademie-Seite in der App liegt, direkt auf die Akademie
+  akademie: 'https://akademie.matchunt.ai',
   anmelden: '/auth', anmeldenUnternehmen: '/anmelden', anmeldenHeadhunter: '/recruiter/login',
 };
 const WEGLASSEN = new Set(['website/einwilligung.ts', 'website/EinwilligungsDialoge.tsx', 'website/NachEinwilligung.tsx', 'website/demoApi.ts']);

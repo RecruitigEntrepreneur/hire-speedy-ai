@@ -8,7 +8,7 @@ export type Texte = {
   menue: string; hinweisSchliessen: string;
   /** Kopfzeile der Unterseiten (Rechtstexte, Headhunter) – dieselben Einträge wie in der Tafel der Startseite. */
   kopf: { navigation: string; startseite: string; ablauf: string; honorar: string; headhunter: string; anmelden: string; knopf: string;
-    verdienst: string; unternehmen: string; alsUnternehmen: string; alsHeadhunter: string; bewerben: string; menueAuf: string; menueZu: string };
+    verdienst: string; akademie: string; unternehmen: string; alsUnternehmen: string; alsHeadhunter: string; bewerben: string; menueAuf: string; menueZu: string };
   /** Blauer Abschluss-Aufruf vor dem Fuß (Startseite: Kunde, Headhunter-Seite: Headhunter). */
   abschluss: { kunde: string; kundeKlein: string; headhunter: string; headhunterKlein: string };
   /** Rechtstexte gibt es nur auf Deutsch; in den anderen Sprachen steht dieser Satz darüber (leer = kein Hinweis). */
@@ -30,7 +30,7 @@ export type Texte = {
 const DE: Texte = {
   menue: "Sprache wählen",
   hinweisSchliessen: "Hinweis schließen",
-  kopf: { navigation: "Hauptnavigation", startseite: "Matchunt, Startseite", ablauf: "Ablauf", honorar: "Honorar", headhunter: "Für Headhunter", anmelden: "Anmelden", knopf: "Stelle kostenlos ausschreiben", verdienst: "Verdienst", unternehmen: "Für Unternehmen", alsUnternehmen: "Als Unternehmen", alsHeadhunter: "Als Headhunter", bewerben: "Als Headhunter bewerben", menueAuf: "Menü öffnen", menueZu: "Menü schließen" },
+  kopf: { navigation: "Hauptnavigation", startseite: "Matchunt, Startseite", ablauf: "Ablauf", honorar: "Honorar", headhunter: "Für Headhunter", anmelden: "Anmelden", knopf: "Stelle kostenlos ausschreiben", verdienst: "Verdienst", akademie: "Akademie", unternehmen: "Für Unternehmen", alsUnternehmen: "Als Unternehmen", alsHeadhunter: "Als Headhunter", bewerben: "Als Headhunter bewerben", menueAuf: "Menü öffnen", menueZu: "Menü schließen" },
   recht: { nurDeutsch: "" },
   abschluss: { kunde: "Ihre Stelle, unsere Headhunter.", kundeKlein: "Erfolgsbasiert · Sie zahlen erst bei Einstellung", headhunter: "Besetzen statt akquirieren.", headhunterKlein: "Die Kunden bringen wir." },
   fuss: { impressum: "Impressum", datenschutz: "Datenschutz", agb: "AGB", cookies: "Cookie-Einstellungen", sprache: "Sprache", satz: "Headhunter für Ihre Stelle.", plattform: "Plattform", firma: "Unternehmen", rechtliches: "Rechtliches", karriere: "Karriere", anmeldenUnternehmen: "Anmelden als Unternehmen", anmeldenHeadhunter: "Anmelden als Headhunter", kontakt: "Kontakt", zeile: "© {jahr} Matchunt · eine Marke der Bluewater & Bridge GmbH · München" },
@@ -60,7 +60,7 @@ const DE: Texte = {
 const EN: Texte = {
   menue: "Choose language",
   hinweisSchliessen: "Close notice",
-  kopf: { navigation: "Main navigation", startseite: "Matchunt, home", ablauf: "How it works", honorar: "Fee", headhunter: "For headhunters", anmelden: "Sign in", knopf: "Post a position for free", verdienst: "Earnings", unternehmen: "For companies", alsUnternehmen: "As a company", alsHeadhunter: "As a headhunter", bewerben: "Apply as a headhunter", menueAuf: "Open menu", menueZu: "Close menu" },
+  kopf: { navigation: "Main navigation", startseite: "Matchunt, home", ablauf: "How it works", honorar: "Fee", headhunter: "For headhunters", anmelden: "Sign in", knopf: "Post a position for free", verdienst: "Earnings", akademie: "Academy", unternehmen: "For companies", alsUnternehmen: "As a company", alsHeadhunter: "As a headhunter", bewerben: "Apply as a headhunter", menueAuf: "Open menu", menueZu: "Close menu" },
   recht: { nurDeutsch: "This page is only available in German. The German version is legally binding." },
   abschluss: { kunde: "Your position, our headhunters.", kundeKlein: "Success-based · You only pay once someone is hired", headhunter: "Fill positions instead of chasing clients.", headhunterKlein: "We bring the clients." },
   fuss: { impressum: "Legal notice", datenschutz: "Privacy", agb: "Terms", cookies: "Cookie settings", sprache: "Language", satz: "Headhunters for your position.", plattform: "Platform", firma: "Company", rechtliches: "Legal", karriere: "Careers", anmeldenUnternehmen: "Sign in as a company", anmeldenHeadhunter: "Sign in as a headhunter", kontakt: "Contact", zeile: "© {jahr} Matchunt · a brand of Bluewater & Bridge GmbH · Munich" },
@@ -90,7 +90,7 @@ const EN: Texte = {
 const SV: Texte = {
   menue: "Välj språk",
   hinweisSchliessen: "Stäng meddelandet",
-  kopf: { navigation: "Huvudmeny", startseite: "Matchunt, startsida", ablauf: "Så fungerar det", honorar: "Arvode", headhunter: "För headhunters", anmelden: "Logga in", knopf: "Publicera tjänsten gratis", verdienst: "Intjäning", unternehmen: "För företag", alsUnternehmen: "Som företag", alsHeadhunter: "Som headhunter", bewerben: "Ansök som headhunter", menueAuf: "Öppna menyn", menueZu: "Stäng menyn" },
+  kopf: { navigation: "Huvudmeny", startseite: "Matchunt, startsida", ablauf: "Så fungerar det", honorar: "Arvode", headhunter: "För headhunters", anmelden: "Logga in", knopf: "Publicera tjänsten gratis", verdienst: "Intjäning", akademie: "Akademi", unternehmen: "För företag", alsUnternehmen: "Som företag", alsHeadhunter: "Som headhunter", bewerben: "Ansök som headhunter", menueAuf: "Öppna menyn", menueZu: "Stäng menyn" },
   recht: { nurDeutsch: "Den här sidan finns bara på tyska. Den tyska versionen är juridiskt bindande." },
   abschluss: { kunde: "Din tjänst, våra headhunters.", kundeKlein: "Resultatbaserat · Du betalar först vid anställning", headhunter: "Tillsätt tjänster i stället för att jaga kunder.", headhunterKlein: "Kunderna står vi för." },
   fuss: { impressum: "Juridisk information", datenschutz: "Integritet", agb: "Villkor", cookies: "Cookie-inställningar", sprache: "Språk", satz: "Headhunters för din tjänst.", plattform: "Plattform", firma: "Företaget", rechtliches: "Juridiskt", karriere: "Karriär", anmeldenUnternehmen: "Logga in som företag", anmeldenHeadhunter: "Logga in som headhunter", kontakt: "Kontakt", zeile: "© {jahr} Matchunt · ett varumärke från Bluewater & Bridge GmbH · München" },
@@ -120,7 +120,7 @@ const SV: Texte = {
 const NB: Texte = {
   menue: "Velg språk",
   hinweisSchliessen: "Lukk meldingen",
-  kopf: { navigation: "Hovedmeny", startseite: "Matchunt, forside", ablauf: "Slik fungerer det", honorar: "Honorar", headhunter: "For headhuntere", anmelden: "Logg inn", knopf: "Lys ut stillingen gratis", verdienst: "Inntjening", unternehmen: "For bedrifter", alsUnternehmen: "Som bedrift", alsHeadhunter: "Som headhunter", bewerben: "Søk som headhunter", menueAuf: "Åpne menyen", menueZu: "Lukk menyen" },
+  kopf: { navigation: "Hovedmeny", startseite: "Matchunt, forside", ablauf: "Slik fungerer det", honorar: "Honorar", headhunter: "For headhuntere", anmelden: "Logg inn", knopf: "Lys ut stillingen gratis", verdienst: "Inntjening", akademie: "Akademi", unternehmen: "For bedrifter", alsUnternehmen: "Som bedrift", alsHeadhunter: "Som headhunter", bewerben: "Søk som headhunter", menueAuf: "Åpne menyen", menueZu: "Lukk menyen" },
   recht: { nurDeutsch: "Denne siden finnes bare på tysk. Den tyske versjonen er juridisk bindende." },
   abschluss: { kunde: "Din stilling, våre headhuntere.", kundeKlein: "Resultatbasert · Du betaler først ved ansettelse", headhunter: "Besett stillinger i stedet for å jakte kunder.", headhunterKlein: "Kundene skaffer vi." },
   fuss: { impressum: "Juridisk informasjon", datenschutz: "Personvern", agb: "Vilkår", cookies: "Cookie-innstillinger", sprache: "Språk", satz: "Headhuntere for din stilling.", plattform: "Plattform", firma: "Selskapet", rechtliches: "Juridisk", karriere: "Karriere", anmeldenUnternehmen: "Logg inn som bedrift", anmeldenHeadhunter: "Logg inn som headhunter", kontakt: "Kontakt", zeile: "© {jahr} Matchunt · et merke fra Bluewater & Bridge GmbH · München" },

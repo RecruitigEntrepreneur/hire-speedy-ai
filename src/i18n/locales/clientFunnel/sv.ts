@@ -510,6 +510,8 @@ const sv: Messages<typeof de> = {
     notYou: 'Inte du? Annan adress',
     havePassword: 'Har du redan ett lösenord?',
     withPassword: 'Logga in med lösenord',
+    recruiterHint: 'Är du headhunter?',
+    recruiterLink: 'Logga in här',
     changeAddress: 'Ändra adress',
     newCode: 'Ny kod',
     newCodeSent: 'En ny kod är på väg.',

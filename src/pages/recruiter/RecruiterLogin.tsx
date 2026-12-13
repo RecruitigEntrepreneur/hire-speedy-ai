@@ -152,6 +152,8 @@ export default function RecruiterLogin() {
               : <>
                 <p className="mh-muted mh-verify-hint">{t('login.sixDigits')}</p>
                 <button type="button" className="mh-link mh-login-later" disabled={busy} onClick={() => { setPhase('pwlogin'); setError(''); setNotice(''); setPassword(''); }}>{t('login.withPassword')}</button>
+                {/* 13.12.2026: Die Website hat nur noch ein „Anmelden“ (Headhunter-Seiten -> hier); Unternehmen finden so ihren Weg. */}
+                <p className="mh-muted mh-verify-hint">{t('login.companyHint')} <a href="/anmelden" style={{ color: 'var(--mh-text)', textDecoration: 'underline', textUnderlineOffset: 2 }}>{t('login.companyLink')}</a></p>
               </>}
           </form>}
 

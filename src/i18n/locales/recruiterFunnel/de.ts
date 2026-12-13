@@ -499,6 +499,8 @@ const de = {
     signedIn: 'Du bist angemeldet',
     loadingDashboard: 'Dein Dashboard wird geladen …',
     otherAddress: 'Nicht du? Andere Adresse',
+    companyHint: 'Du bist ein Unternehmen?',
+    companyLink: 'Hier anmelden',
     sixDigits: 'Wir schicken dir einen sechsstelligen Code.',
     newCode: 'Neuer Code',
     nothingArrived: 'Nichts angekommen? Schau auch im Spam-Ordner nach.',

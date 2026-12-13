@@ -151,7 +151,11 @@ export default function ClientLogin() {
             <button autoFocus={!!known} className="mh-button mh-primary mh-full" type="submit" disabled={busy}>{busy ? <Loader2 size={16} className="animate-spin"/> : <Mail size={16}/>}{busy ? t('login.oneMoment') : t('login.sendCode')}</button>
             {known
               ? <button type="button" className="mh-link mh-login-later" disabled={busy} onClick={forgetLink}>{t('login.notYou')}</button>
-              : <p className="mh-muted mh-verify-hint">{t('login.havePassword')} <a href="/auth" style={{ color: 'var(--mh-text)', textDecoration: 'underline', textUnderlineOffset: 2 }}>{t('login.withPassword')}</a></p>}
+              : <>
+                <p className="mh-muted mh-verify-hint">{t('login.havePassword')} <a href="/auth" style={{ color: 'var(--mh-text)', textDecoration: 'underline', textUnderlineOffset: 2 }}>{t('login.withPassword')}</a></p>
+                {/* 13.12.2026: Die Website hat nur noch ein „Anmelden“ (Kunden-Seiten -> hier); Headhunter finden so ihren Weg. */}
+                <p className="mh-muted mh-verify-hint">{t('login.recruiterHint')} <a href="/recruiter/login" style={{ color: 'var(--mh-text)', textDecoration: 'underline', textUnderlineOffset: 2 }}>{t('login.recruiterLink')}</a></p>
+              </>}
           </form>}
 
           {phase === 'code' && <>

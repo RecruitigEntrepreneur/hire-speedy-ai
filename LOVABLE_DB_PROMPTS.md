@@ -2631,6 +2631,9 @@ Aus dem Website-Labor übernommen (nur diese Sektion, nicht der ganze Labor-Stan
   an seinen Platz, dann bauen sich „Wir schon: 20 % Honorar.“ und die Säulen auf; scrollt man von oben herein, hält die
   Seite an, bis das durch ist (3,6 s, einmal je Besuch). Die blaue Säule dreht sich beim Drüberfahren/Antippen und
   zeigt ein Rechenbeispiel; Knopf „Headhunter beauftragen“. Texte auf en/sv/nb.
+- Kopfzeile der Website: „Ablauf“ und „Honorar“ raus, neu „Akademie“ (akademie.matchunt.ai); „Anmelden“ ist ein
+  einziger Link ohne Auswahl (Kunden-Seiten → /anmelden, Headhunter-Seite → /recruiter/login). Auf beiden
+  Anmeldeseiten steht unten ein Querverweis auf die jeweils andere.
 - „Sie sehen, wer für Ihre Stelle sucht“ zeigt unten den Weg bis zur Unterschrift.
 - Neue Karte „Für diese Bereiche suchen unsere Headhunter.“ mit zehn Bereichen; jede Kachel führt auf den Aufnahme-Link.
 - Neues Zeichen „Zahnrad“ (zwei Zahnräder), auch auf der Headhunter-Seite in „Deine Bereiche“.

@@ -5,6 +5,8 @@ export const SEITEN = {
   "honorar": "/#honorar",
   "headhunter": "/headhunter",
   "karriere": "/karriere",
+  // 13.12.2026: Menüpunkt „Akademie“ (Kopfzeile); bis die Akademie-Seite in der App liegt, direkt auf die Akademie
+  "akademie": "https://akademie.matchunt.ai",
   "anmelden": "/auth",
   "anmeldenUnternehmen": "/anmelden",
   "anmeldenHeadhunter": "/recruiter/login"

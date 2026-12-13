@@ -509,6 +509,8 @@ const en: Messages<typeof de> = {
     notYou: 'Not you? Use another address',
     havePassword: 'Already have a password?',
     withPassword: 'Sign in with password',
+    recruiterHint: 'Are you a headhunter?',
+    recruiterLink: 'Sign in here',
     changeAddress: 'Change address',
     newCode: 'New code',
     newCodeSent: 'A new code is on its way.',

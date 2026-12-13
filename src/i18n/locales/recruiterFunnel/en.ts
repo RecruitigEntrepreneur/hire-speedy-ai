@@ -498,6 +498,8 @@ const en: Messages<typeof de> = {
     signedIn: 'You are signed in',
     loadingDashboard: 'Loading your dashboard …',
     otherAddress: 'Not you? Use another address',
+    companyHint: 'Are you a company?',
+    companyLink: 'Sign in here',
     sixDigits: 'We will send you a six-digit code.',
     newCode: 'New code',
     nothingArrived: 'Nothing arrived? Please check your spam folder too.',

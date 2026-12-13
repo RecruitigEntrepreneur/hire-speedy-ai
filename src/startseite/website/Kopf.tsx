@@ -1,5 +1,8 @@
-// Kopfzeile der Website (Kopf A, 27.11.2026): Logo, Navigation, „Anmelden ▾“ (Unternehmen / Headhunter), Sprache,
-// Knopf. Unter 1100 px statt der Einträge ein Menü (☰), das alles enthält – auch den Knopf. Der Rahmen hält die
+// Kopfzeile der Website (Kopf A, 27.11.2026): Logo, Navigation, „Anmelden“, Sprache, Knopf.
+// 13.12.2026 (Marko, Variante A): bei den Kunden-Seiten fallen „Ablauf“ und „Honorar“ weg, dazu kommt „Akademie“.
+// „Anmelden“ ist ein einziger Link ohne Auswahl: auf Kunden-Seiten zur Anmeldung für Unternehmen, auf den
+// Headhunter-Seiten zur Anmeldung für Headhunter (die Anmeldeseiten verweisen jeweils auf die andere).
+// Unter 1100 px statt der Einträge ein Menü (☰), das alles enthält – auch den Knopf. Der Rahmen hält die
 // Leiste beim Scrollen oben fest. `art`: Kunden-Seiten oder Headhunter-Seite (andere Einträge und anderer Knopf).
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { MatchuntLogo } from "@/startseite/seite/Logo";
@@ -24,20 +27,16 @@ function useAuf<T extends HTMLElement>(): [boolean, (v: boolean) => void, RefObj
   return [auf, setAuf, ref];
 }
 
-const Pfeil = () => <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
-
-export function Kopf({ art = "kunde", aktiv }: { art?: "kunde" | "headhunter"; aktiv?: "headhunter" }) {
+export function Kopf({ art = "kunde", aktiv }: { art?: "kunde" | "headhunter"; aktiv?: "headhunter" | "akademie" }) {
   const code = useSeitenSprache() ?? "de";
   const t = texte(code).kopf;
   const hh = art === "headhunter";
   const nav: [string, string][] = hh
-    ? [[t.ablauf, "#ablauf"], [t.verdienst, "#verdienst"], [t.unternehmen, SEITEN.start]]
-    : [[t.ablauf, SEITEN.ablauf], [t.honorar, SEITEN.honorar], [t.headhunter, SEITEN.headhunter]];
-  const anmelden: [string, string][] = hh
-    ? [[t.alsHeadhunter, SEITEN.anmeldenHeadhunter], [t.alsUnternehmen, SEITEN.anmeldenUnternehmen]]
-    : [[t.alsUnternehmen, SEITEN.anmeldenUnternehmen], [t.alsHeadhunter, SEITEN.anmeldenHeadhunter]];
+    // „Akademie“ hat eine eigene Seite (09.12.2026). Dort führen „Ablauf“ und „Verdienst“ zurück auf die Headhunter-Seite.
+    ? [[t.ablauf, aktiv === "akademie" ? `${SEITEN.headhunter}#ablauf` : "#ablauf"], [t.verdienst, aktiv === "akademie" ? `${SEITEN.headhunter}#verdienst` : "#verdienst"], [t.akademie, SEITEN.akademie], [t.unternehmen, SEITEN.start]]
+    : [[t.headhunter, SEITEN.headhunter], [t.akademie, SEITEN.akademie]];
+  const anmelden = hh ? SEITEN.anmeldenHeadhunter : SEITEN.anmeldenUnternehmen;
   const knopf: [string, string] = hh ? [t.bewerben, BEWERBEN_URL] : [t.knopf, START_URL];
-  const [anmAuf, setAnmAuf, anmRef] = useAuf<HTMLDivElement>();
   const [menueAuf, setMenueAuf, menueRef] = useAuf<HTMLElement>();
 
   return (
@@ -46,16 +45,9 @@ export function Kopf({ art = "kunde", aktiv }: { art?: "kunde" | "headhunter"; a
         <a className="mw-kopf-logo" href={SEITEN.start} aria-label={t.startseite}><MatchuntLogo size={30} />Matchunt</a>
         <nav className="mw-kopf-nav" aria-label={t.navigation}>
           {nav.map(([n, h]) => (
-            <a key={h} href={h} aria-current={!hh && aktiv === "headhunter" && h === SEITEN.headhunter ? "page" : undefined}>{n}</a>
+            <a key={h} href={h} aria-current={(!hh && aktiv === "headhunter" && h === SEITEN.headhunter) || (aktiv === "akademie" && h === SEITEN.akademie) ? "page" : undefined}>{n}</a>
           ))}
-          <div className="mw-kopf-anm" ref={anmRef}>
-            <button type="button" aria-expanded={anmAuf} onClick={() => setAnmAuf(!anmAuf)}>{t.anmelden}<Pfeil /></button>
-            {anmAuf && (
-              <ul className="mw-kopf-liste">
-                {anmelden.map(([n, h]) => <li key={h}><a href={h}>{n}</a></li>)}
-              </ul>
-            )}
-          </div>
+          <a href={anmelden}>{t.anmelden}</a>
         </nav>
         <SprachMenue art="kopf" />
         <a className="mu-knopf mw-kopf-knopf" href={knopf[1]}>{knopf[0]}</a>
@@ -67,8 +59,7 @@ export function Kopf({ art = "kunde", aktiv }: { art?: "kunde" | "headhunter"; a
         <div className="mw-kopf-blatt">
           <nav className="mu-wrap" aria-label={t.navigation}>
             {nav.map(([n, h]) => <a key={h} href={h} onClick={() => setMenueAuf(false)}>{n}</a>)}
-            <p className="mw-kopf-blatt-titel">{t.anmelden}</p>
-            {anmelden.map(([n, h]) => <a key={h} className="mw-kopf-blatt-klein" href={h}>{n}</a>)}
+            <a href={anmelden} onClick={() => setMenueAuf(false)}>{t.anmelden}</a>
             <a className="mu-knopf" href={knopf[1]}>{knopf[0]}</a>
           </nav>
         </div>

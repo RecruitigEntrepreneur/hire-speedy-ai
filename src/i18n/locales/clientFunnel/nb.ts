@@ -510,6 +510,8 @@ const nb: Messages<typeof de> = {
     notYou: 'Ikke deg? Annen adresse',
     havePassword: 'Har du allerede et passord?',
     withPassword: 'Logg inn med passord',
+    recruiterHint: 'Er du headhunter?',
+    recruiterLink: 'Logg inn her',
     changeAddress: 'Endre adresse',
     newCode: 'Ny kode',
     newCodeSent: 'En ny kode er på vei.',
