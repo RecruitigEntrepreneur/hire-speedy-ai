@@ -149,7 +149,8 @@ export type EinstiegProps = { eingabe?: boolean; namen?: Record<string, string>;
 export function Einstieg({ namen, h1 = "Die beste Person für Ihre Stelle hat schon einen Job.", satz = "Geprüfte Headhunter sprechen sie an. Erfolgsbasiert.", knopf: knopfVorgabe, knopfUrl = START_URL, nav: navVorgabe, fenster, eingabe = false }: EinstiegProps = {}) {
   const kopf = texte(useSeitenSprache() ?? "de").kopf;
   const kopfImRahmen = useKopfImRahmen();
-  const nav: [string, string][] = navVorgabe ?? [[kopf.ablauf, SEITEN.ablauf], [kopf.honorar, SEITEN.honorar], [kopf.headhunter, SEITEN.headhunter], [kopf.anmelden, SEITEN.anmelden]];
+  // wie die Kopfzeile der Website (13.12.2026, Variante A): ohne Ablauf und Honorar, ein „Anmelden“ für alle (/anmelden)
+  const nav: [string, string][] = navVorgabe ?? [[kopf.headhunter, SEITEN.headhunter], [kopf.anmelden, SEITEN.anmeldenUnternehmen]];
   const knopf = knopfVorgabe ?? kopf.knopf;
   // Übersetzung (27.11.2026): tx beim Anzeigen; die Beispiele im Suchfeld übersetzt der Takt selbst (Sprache als Abhängigkeit).
   const tx = useTx();
