@@ -760,7 +760,7 @@ export function EinstiegHH() {
   };
 
   return (
-    <section ref={ref} className={`hd16${statisch ? " hd16-statisch" : ""}${kopfImRahmen ? " hd16-mit-kopf" : ""}`}>
+    <section ref={ref} className={`hd16${statisch ? " hd16-statisch" : ""}${kopfImRahmen ? " hd16-mit-kopf" : ""}`} data-kopf-durch={kopfImRahmen && !statisch ? "" : undefined}>
       <span id="hd16-ablauf" className="hd16-marke" aria-hidden="true" />
       <div className="hd16-buehne">
         <canvas ref={bild} className="hd16-bild" aria-hidden="true" />

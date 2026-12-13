@@ -158,8 +158,9 @@
 
 /* Mit dem Kopf der Website (Menü, Sprachwahl): die Bühne klebt unter dem Kopf und ist um seine Höhe niedriger,
    damit unten nichts abgeschnitten wird (03.12.2026). */
-.hd16-mit-kopf { --hd16-kopf: 65px; }
-.hd16-mit-kopf .hd16-buehne { top: var(--hd16-kopf); height: calc(100vh - var(--hd16-kopf)); }
-@supports (height: 100svh) { .hd16-mit-kopf .hd16-buehne { height: calc(100svh - var(--hd16-kopf)); } }
+/* Mit dem Kopf der Website (13.12.2026): Der Kopf liegt durchsichtig über dem Einstieg statt darüber Platz zu nehmen –
+   der Einstieg rückt um die Höhe des Kopfs nach oben, die Bühne bleibt bildschirmhoch. Ohne Bewegung (statisch) bleibt
+   der Kopf darüber stehen. */
+.hd16-mit-kopf { --hd16-kopf: 65px; margin-top: calc(-1 * var(--hd16-kopf)); }
 @media (max-width: 479px) { .hd16-mit-kopf { --hd16-kopf: 57px; } }
-.hd16-statisch.hd16-mit-kopf .hd16-buehne { top: 0; height: auto; }
+.hd16-statisch.hd16-mit-kopf { margin-top: 0; }
