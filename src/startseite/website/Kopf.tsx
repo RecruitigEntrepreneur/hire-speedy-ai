@@ -60,7 +60,8 @@ export function Kopf({ art = "kunde", aktiv }: { art?: "kunde" | "headhunter"; a
   const nav: [string, string][] = hh
     // „Ablauf“ und „Verdienst“ fallen weg (13.12.2026), „Akademie“ hat eine eigene Seite (09.12.2026).
     ? [[t.akademie, SEITEN.akademie], [t.unternehmen, SEITEN.start]]
-    : [[t.headhunter, SEITEN.headhunter], [t.akademie, SEITEN.akademie]];
+    // Kunden-Seiten: „Akademie“ wieder raus (13.12.2026, Marko: „hier raus“) – die Akademie ist für Headhunter.
+    : [[t.headhunter, SEITEN.headhunter]];
   const anmelden = SEITEN.anmeldenUnternehmen; // gemeinsame Anmeldung für alle (/anmelden)
   const knopf: [string, string] = hh ? [t.bewerben, BEWERBEN_URL] : [t.knopf, START_URL];
   const [menueAuf, setMenueAuf, menueRef] = useAuf<HTMLElement>();
