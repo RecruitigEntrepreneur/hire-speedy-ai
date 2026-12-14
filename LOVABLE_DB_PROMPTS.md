@@ -2657,6 +2657,14 @@ Commit siehe `git log` („Eine Anmeldung für Kunden und Headhunter“). Nach N
   Willkommensmails (`/recruiter/login#…`) funktionieren wie bisher.
 - Website-Kopfzeile: „Anmelden“ führt überall auf `/anmelden`.
 
+Dazu (13.–14.12.2026, nur Frontend, im selben Publish):
+- Headhunter-Seite: eine durchsichtige Kopfzeile über dem Einstieg (Grund und Linie erst danach), Menü nur noch
+  Akademie und Für Unternehmen; genau Seite F aus dem Baukasten (neun Sektionen, ohne Liga, Akademie und Abschluss),
+  „in allen zehn Bereichen“, HubSpot-Logo in den Anbindungen (`public/logos/werkzeuge/hubspot.svg`).
+- Kunden-Seiten: „Akademie“ wieder aus der Kopfzeile.
+- Fuß der Website: ohne Ablauf und Honorar, ein „Anmelden“ für alle, Satz aus der Google-Beschreibung statt
+  „Headhunter für Ihre Stelle.“, ohne E-Mail und Telefon (stehen im Impressum).
+
 > 1. Aktuellen Stand von `main` übernehmen.
 > 2. Keine Migration ausführen.
 > 3. Genau diese Edge Function deployen: `client-login`. Erst wenn der Deploy durch ist, weiter.
