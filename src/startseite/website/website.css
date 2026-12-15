@@ -191,3 +191,6 @@
 .mw .mw-fuss :is(a, button):focus-visible { outline-color: var(--mu-feld-tx); }
 .mw .mw-fuss .mw-sprache-liste a:focus-visible { outline-color: var(--mu-ak); }
 @media (max-width: 640px) { .mw-fuss { width: calc(100% - 16px); margin-bottom: 8px; border-radius: 32px; } }
+
+/* Akademie-Seite: „Akademie“ neben dem Logo (aus dem Labor, 15.12.2026) */
+.mw-kopf-zusatz { margin-left: -4px; font-weight: 500; color: var(--mu-ls); }

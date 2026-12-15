@@ -1,0 +1,37 @@
+/* Neue Sektion AK23 „Nach der Prüfung bist du nicht allein.“: links Text und Knopf, rechts eine Zeitleiste in vier
+   Halten, deren Linie sich beim Scrollen füllt. Farben, Schriften und Radien nur aus stil.css. */
+.ak23 { padding: clamp(72px, 9vw, 144px) 0; background: var(--mu-bg); color: var(--mu-tx); }
+/* Überschrift: zweiter Teil grau in eigener Zeile (wie hd4) */
+.ak23 .mu-h2 .mu-leise { display: block; }
+.ak23-raster { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(40px, 7vw, 112px); align-items: start; }
+.ak23-links { position: sticky; top: 96px; }
+.ak23 .ak23-text { margin-top: clamp(18px, 2vw, 24px); max-width: 24em; }
+.ak23 .ak23-knopf { margin-top: 32px; }
+
+/* Zeitleiste: je Halt ein Punkt und eine Strecke bis zum nächsten Punkt. --punkt ist die Mitte des Punkts. */
+.ak23-zeit { margin: 0; padding: 0; list-style: none; }
+.ak23-halt { --punkt: 14px; position: relative; padding: 0 0 clamp(36px, 4vw, 52px) 56px; }
+.ak23-halt[data-letzter="true"] { padding-bottom: 0; }
+.ak23-strecke { position: absolute; left: 13px; top: var(--punkt); width: 2px; height: 100%; border-radius: 1px; background: var(--mu-ln); overflow: hidden; }
+.ak23-strecke i { display: block; height: 100%; background: var(--mu-ak); transform-origin: 50% 0; transform: scaleY(var(--fuell, 1)); }
+.ak23-halt[data-letzter="true"] .ak23-strecke { display: none; }
+.ak23-punkt { position: absolute; left: 0; top: calc(var(--punkt) - 14px); width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--mu-ln); background: var(--mu-bg); }
+.ak23-punkt i { position: absolute; inset: -2px; border-radius: 50%; background: var(--mu-ak); transition: opacity 0.3s var(--mu-leicht), transform 0.4s var(--mu-leicht); }
+.ak23-punkt i::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: var(--mu-akt); }
+.ak23-zeit[data-linie="an"] .ak23-halt:not([data-an="true"]) .ak23-punkt i { opacity: 0; transform: scale(0.4); }
+
+.ak23-wann { margin: 0; font-size: 15px; font-weight: 600; line-height: 28px; color: var(--mu-ak); font-variant-numeric: tabular-nums; }
+.ak23-was { margin: 6px 0 0; max-width: 30em; font-size: clamp(18px, 1.5vw, 22px); line-height: 1.4; color: var(--mu-ls); text-wrap: pretty; }
+.ak23-was b { font-weight: 600; color: var(--mu-tx); }
+
+.ak23-ruecklage { display: flex; align-items: flex-start; gap: 12px; margin: clamp(36px, 4vw, 52px) 0 0; padding: 18px 20px; border-radius: var(--mu-r); background: var(--mu-fl); font-size: 16px; line-height: 1.5; }
+.ak23-ruecklage svg { flex: none; width: 22px; height: 22px; margin-top: 1px; fill: none; stroke: var(--mu-ls); stroke-width: 1.8; stroke-linecap: round; }
+
+@media (max-width: 899px) {
+  .ak23-raster { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+  .ak23-links { position: static; }
+  .ak23-halt { padding-left: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ak23-punkt i { transition: none; }
+}

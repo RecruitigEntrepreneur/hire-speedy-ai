@@ -6,6 +6,8 @@
 // Headhunter-Seiten zeigen nur noch Akademie und Für Unternehmen. Beginnt die Seite mit einem Einstieg, der das kann
 // (data-kopf-durch, z. B. HD16), liegt die Leiste durchsichtig darüber und bekommt ihren Grund erst, wenn darunter
 // etwas anderes als der Einstieg liegt. Der Einstieg lässt dann seine eigene Leiste weg (KopfImRahmen).
+// 15.12.2026 (Marko: „bei Deutsch auf Deutsch und der Rest auch angepasst“): auf den Akademie-Seiten steht neben dem Logo
+// „Akademie“ in der Sprache der Seite (Akademie, Academy, Akademi) – dasselbe Wort wie der Menüpunkt.
 // Unter 1100 px statt der Einträge ein Menü (☰), das alles enthält – auch den Knopf. Der Rahmen hält die
 // Leiste beim Scrollen oben fest. `art`: Kunden-Seiten oder Headhunter-Seite (andere Einträge und anderer Knopf).
 import { useEffect, useRef, useState, type RefObject } from "react";
@@ -14,7 +16,7 @@ import { BEWERBEN_URL, START_URL } from "@/startseite/nachbau/basis";
 import { texte } from "./texte";
 import { useSeitenSprache } from "./kontext";
 import { SprachMenue } from "./SprachMenue";
-import { SEITEN } from "./adressen";
+import { AKADEMIE_ANMELDEN, SEITEN } from "./adressen";
 
 /** Schließt bei Klick daneben und bei Escape. */
 function useAuf<T extends HTMLElement>(): [boolean, (v: boolean) => void, RefObject<T | null>] {
@@ -62,7 +64,8 @@ export function Kopf({ art = "kunde", aktiv }: { art?: "kunde" | "headhunter"; a
     ? [[t.akademie, SEITEN.akademie], [t.unternehmen, SEITEN.start]]
     // Kunden-Seiten: „Akademie“ wieder raus (13.12.2026, Marko: „hier raus“) – die Akademie ist für Headhunter.
     : [[t.headhunter, SEITEN.headhunter]];
-  const anmelden = SEITEN.anmeldenUnternehmen; // gemeinsame Anmeldung für alle (/anmelden)
+  // Gemeinsame Anmeldung für alle (/anmelden); auf den Akademie-Seiten die Anmeldung der Akademie (13.12.2026).
+  const anmelden = aktiv === "akademie" ? AKADEMIE_ANMELDEN : SEITEN.anmeldenUnternehmen;
   const knopf: [string, string] = hh ? [t.bewerben, BEWERBEN_URL] : [t.knopf, START_URL];
   const [menueAuf, setMenueAuf, menueRef] = useAuf<HTMLElement>();
   const durch = useDurchsichtig(menueRef) && !menueAuf;
@@ -70,7 +73,7 @@ export function Kopf({ art = "kunde", aktiv }: { art?: "kunde" | "headhunter"; a
   return (
     <header className={`mw-kopf${durch ? " mw-kopf-durch" : ""}`} ref={menueRef}>
       <div className="mu-wrap mw-kopf-innen">
-        <a className="mw-kopf-logo" href={SEITEN.start} aria-label={t.startseite}><MatchuntLogo size={30} />Matchunt</a>
+        <a className="mw-kopf-logo" href={SEITEN.start} aria-label={t.startseite}><MatchuntLogo size={30} />Matchunt{aktiv === "akademie" && <span className="mw-kopf-zusatz">{t.akademie}</span>}</a>
         <nav className="mw-kopf-nav" aria-label={t.navigation}>
           {nav.map(([n, h]) => (
             <a key={h} href={h} aria-current={(!hh && aktiv === "headhunter" && h === SEITEN.headhunter) || (aktiv === "akademie" && h === SEITEN.akademie) ? "page" : undefined}>{n}</a>

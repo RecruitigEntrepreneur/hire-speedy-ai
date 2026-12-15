@@ -9,7 +9,7 @@
 // Namen in den Fenstern sind Platzhalter (Kandidatin 1, Leitung Konstruktion), keine Dauer- oder Teilnehmerzahlen.
 // Offene Prüfpunkte:
 // - Ist die Akademie auch für Einsteiger ohne Erfahrung offen? Sonst „Headhunter werden“ in der Überschrift anpassen.
-// - Zählt die Prüfung wirklich für die Stufe (P4, Regelwerk Plätze und Stufen)? Karte 6 sagt das so.
+// - 13.12.2026: Karte 6 sagt nicht mehr „zählt für deine Stufe“ (die Liga hat keine Stufen) und „Abschluss“ statt „Zertifikat“.
 // - Bleibt die Testfrage in Karte 2 (Gleichbehandlung) so stehen? Vor dem Livegang fachlich prüfen lassen.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useTx } from "@/startseite/website/uebersetzen";
@@ -162,14 +162,14 @@ function BildAnsprache() {
 }
 
 // 6 Prüfung und Zertifikat: die Leiste füllt sich, das Zertifikat wird unterschrieben (wie Karte 4 in Sektion 44).
-const WEG = ["Module", "Tests", "Prüfung", "Zertifikat"];
+const WEG = ["Module", "Tests", "Prüfung", "Abschluss"];
 function BildZertifikat() {
   const tx = useTx();
   return (
     <div className="hd12-s6">
       <div className="hd12-wer">
         <div className="hd12-k1"><Siegel /></div>
-        <div className="hd12-name"><b>{tx("Zertifikat")}</b><span>{tx("Matchunt-Akademie")}</span></div>
+        <div className="hd12-name"><b>{tx("Abschluss")}</b><span>{tx("Matchunt-Akademie")}</span></div>
         <span className="hd12-stand">
           <span className="hd12-alt" style={d(3.9)}>{tx("Prüfung offen")}</span>
           <span className="hd12-a" style={d(4.1)}>{tx("Bestanden")}</span>
@@ -195,8 +195,11 @@ const KARTEN: { wort: string; satz: string; Bild: () => ReactNode }[] = [
   { wort: "Briefing und Anforderungsprofil", satz: "Das erste Gespräch mit der Firma und was davon ins Profil gehört. Mit Test am Ende.", Bild: BildProfil },
   { wort: "Passive Kandidaten finden", satz: "Wo Menschen sind, die gerade nicht suchen, und wie du sie findest. Mit Test am Ende.", Bild: BildSuche },
   { wort: "Die erste Ansprache", satz: "Die Nachricht, die beantwortet wird, und wie du Kandidaten gut begleitest. Mit Test am Ende.", Bild: BildAnsprache },
-  { wort: "Prüfung und Zertifikat", satz: "Eine Abschlussprüfung über alle Module. Das Zertifikat zählt für deine Stufe.", Bild: BildZertifikat },
+  { wort: "Prüfung und Abschluss", satz: "Arbeitsprobe in 72 Stunden und Live-Prüfung mit zwei Headhuntern. Den Abschluss kann man nicht kaufen, nur bestehen.", Bild: BildZertifikat },
 ];
+
+/** Für Akademie C („Was du lernst“ mit Bild): die sechs gebauten Bilder, ohne den Kartenstapel. */
+export const BILDER = { BildLektion, BildTest, BildProfil, BildSuche, BildAnsprache, BildZertifikat };
 
 function Karte({ k, i }: { k: (typeof KARTEN)[number]; i: number }) {
   const tx = useTx();

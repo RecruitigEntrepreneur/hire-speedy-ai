@@ -127,6 +127,7 @@ const GuestIntake = lazy(() => import("./pages/intake/GuestIntake"));
 const Startseite = lazy(() => import("./pages/Startseite"));
 // „Für Headhunter“ der Website (Seite H aus dem Labor, 27.11.2026).
 const HeadhunterSeite = lazy(() => import("./pages/Headhunter"));
+const AkademieSeite = lazy(() => import("./pages/Akademie"));
 // Karriere der Website (Labor: neu/kr-karriere, 27.11.2026); /careers führt hierher.
 const KarriereSeite = lazy(() => import("./pages/Karriere"));
 const ClarifyAnswer = lazy(() => import("./pages/intake/ClarifyAnswer"));
@@ -210,6 +211,7 @@ function AppRoutes() {
       <Route path="/" element={<Suspense fallback={<RouteFallback />}><Startseite /></Suspense>} />
       <Route path="/w/:sprache" element={<Suspense fallback={<RouteFallback />}><Startseite /></Suspense>} />
       <Route path="/headhunter" element={<Suspense fallback={<RouteFallback />}><HeadhunterSeite /></Suspense>} />
+      <Route path="/akademie" element={<Suspense fallback={<RouteFallback />}><AkademieSeite /></Suspense>} />
       <Route path="/karriere" element={<Suspense fallback={<RouteFallback />}><KarriereSeite /></Suspense>} />
       <Route path="/auth" element={<Auth />} />
       

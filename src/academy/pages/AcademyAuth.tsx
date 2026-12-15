@@ -23,7 +23,8 @@ export default function AcademyAuth() {
   const { user } = useAuth();
 
   const [mode, setMode] = useState<'signin' | 'signup'>(
-    searchParams.get('mode') === 'signup' ? 'signup' : 'signin',
+    // Wer über ein Paket der Akademie-Seite kommt (?paket=…), ist neu: gleich „Konto erstellen“ (15.12.2026).
+    searchParams.get('mode') === 'signup' || searchParams.has('paket') ? 'signup' : 'signin',
   );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

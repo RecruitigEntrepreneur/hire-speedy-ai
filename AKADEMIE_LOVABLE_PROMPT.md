@@ -1,60 +1,41 @@
-# Lovable-Prompt: Matchunt Akademie (Zweig `akademie-umbau`)
+# Lovable-Auftrag Nr. 110: Matchunt Akademie live (Pull Request #3)
 
-Stand 13.12.2026. Diesen Text in Lovable einfügen, **nachdem** der Zweig `akademie-umbau` auf GitHub liegt und in
-`main` zusammengeführt ist (oder als Pull Request offen ist). Vorher sieht Lovable die Änderungen nicht.
+Stand 15.12.2026. In Lovable einfügen, **nachdem** Pull Request #3 (`akademie-umbau`) in `main` zusammengeführt ist.
+Lovable hat am 15.12. gemeldet: In der Produktion gibt es noch keine einzige Akademie-Tabelle, keine der Akademie-
+Migrationen ist gelaufen. Deshalb laufen alle in der Reihenfolge der Dateinamen.
 
----
-
-**Prompt:**
-
-Im Repository liegt der Umbau der Matchunt Akademie (Commit „Akademie: 21 Funktionen aus den Wireframes, Lernweg als
-Bento, neue Optik“). Bitte übernimm ihn so, wie er ist, und schreibe den Code der Akademie NICHT um. Deine Aufgabe ist
-nur: Datenbank nachziehen, prüfen, Fehler melden.
-
-1. **Code nicht verändern.** Alles unter `src/academy/` (besonders `features/`, `components/Bento.tsx`,
-   `pages/AusbildungPage.tsx`, `academy.css`) bleibt unverändert. Keine Umbenennungen, keine „Aufräumarbeiten“, keine
-   anderen Farben oder Komponenten. Wenn der Build fehlschlägt, nenne mir die Fehlermeldung, statt Code zu ändern.
-
-2. **Migrationen einspielen**, in dieser Reihenfolge und jede genau einmal:
-   `20261210120000_academy_lernweg.sql`, `20261210130000_academy_gruppen.sql`,
-   `20261210140100_academy_selbsttest.sql`, `20261210140200_academy_eignung.sql`, `20261210140300_academy_platz.sql`,
-   `20261210150100_academy_start.sql`, `20261210150200_academy_video.sql`, `20261210150300_academy_fragen.sql`,
-   `20261210150400_academy_suche.sql`, `20261210150500_academy_erinnerungen.sql`,
-   `20261210160100_academy_uebungsmandat.sql`, `20261210160200_academy_training.sql`,
-   `20261210160300_academy_beispiele.sql`, `20261210170100_academy_gruppe_raum.sql`,
-   `20261210170200_academy_gruppenfrage.sql`, `20261210170300_academy_lernpartner.sql`,
-   `20261210180100_academy_faehigkeiten.sql`, `20261210180200_academy_zulassung.sql`,
-   `20261210180300_academy_nachweis.sql`, `20261210180400_academy_abschluss.sql`,
-   `20261210190100_academy_trainerin.sql`.
-   Jede Datei setzt ihre Rechte selbst (REVOKE/GRANT). Bitte keine zusätzlichen Rechte vergeben und RLS nicht abschalten.
-
-3. **Achtung bei zwei älteren Migrationen.** Im Commit sind `20260616130000_academy_foundation.sql` und
-   `20261022120000_academy_ausbildung.sql` geändert (Fremdschlüssel auf `auth.users` entfernt, ausdrückliche GRANTs
-   ergänzt) und die Inhalts-Migrationen `20260616140000_academy_seed_content.sql` und
-   `20261022120100_academy_ausbildung_inhalte.sql` gelöscht (Inhalte kommen über „Inhalte importieren“ im Admin).
-   Prüfe zuerst, ob diese vier in der Produktion schon gelaufen sind:
-   - Wenn **ja**: die geänderten Dateien NICHT erneut ausführen. Lege stattdessen eine neue Migration an, die nur die
-     Unterschiede nachzieht (die GRANTs aus beiden Dateien; die Fremdschlüssel nur entfernen, wenn ich es bestätige).
-     Die gelöschten Inhalts-Migrationen nicht wiederherstellen und die Inhalte in der Datenbank nicht löschen.
-   - Wenn **nein**: in der Reihenfolge der Dateinamen ausführen.
-   Sag mir vorher, was du gefunden hast.
-
-4. **Einstellungen.** Setze `VITE_WEBSITE_AKADEMIE` auf die öffentliche Akademie-Seite der Website (Adresse bestätige
-   ich dir). Die Akademie läuft auf dem Host `akademie.matchunt.*` (siehe `src/main.tsx`). Es wird keine E-Mail
-   verschickt; die Stellen dafür sind im Code markiert und bleiben so.
-
-5. **Prüfen und berichten.** Nach dem Einspielen bitte prüfen und mir das Ergebnis nennen:
-   - Build ohne Fehler, keine Fehler in der Browser-Konsole auf `/dashboard`, `/thema/:id`, `/training`,
-     `/uebungsmandat`, `/gruppe`, `/zulassung`, `/selbsttest` (ohne Konto).
-   - Alle neuen Tabellen haben RLS aktiv.
-   - Eine angemeldete Person ohne Rolle sieht nur ihre eigenen Daten.
-   Keine Testdaten anlegen, keine Konten anlegen, nichts an bestehenden Nutzerdaten ändern.
-
-Was ausdrücklich NICHT Teil dieser Aufgabe ist: Texte ändern, Preise eintragen, Inhalte (Module, Themen, Fragen)
-importieren, Kunden- oder Headhunter-Bereiche der Plattform anfassen.
+Vorher (nicht in Lovable, sondern von Marko): die Domain `akademie.matchunt.ai` in Lovable unter Domains als eigene
+Domain anlegen und beim Domain-Anbieter eintragen. Ohne sie ist die Akademie-App nicht erreichbar; alle Knöpfe der
+Akademie-Seite führen dorthin.
 
 ---
 
-**Vor dem Livegang offen (nicht Teil des Prompts):** echte Fotos statt KI-Beispielgesichtern, größeres Gründerfoto,
-Preis ab Gruppe 2 und Frist der Rückzahlung, Termine, rechtliche Prüfung (Gewerbe, Gründungszuschuss,
-Kleinunternehmerregelung, Rückzahlung/ZFU, Widerruf), Produktions-Adressen von Website und Akademie.
+> 1. Aktuellen Stand von `main` übernehmen. Am Code nichts ändern: nichts umbenennen, nichts aufräumen, keine Farben
+>    oder Komponenten ändern. Wenn der Build fehlschlägt, nenne mir die Fehlermeldung, statt Code zu ändern.
+> 2. Diese Migrationen auf Supabase ausführen, genau in dieser Reihenfolge und jede genau einmal:
+>    `20260616130000_academy_foundation`, `20261022120000_academy_ausbildung`,
+>    `20261210120000_academy_lernweg`, `20261210130000_academy_gruppen`, `20261210140100_academy_selbsttest`,
+>    `20261210140200_academy_eignung`, `20261210140300_academy_platz`, `20261210150100_academy_start`,
+>    `20261210150200_academy_video`, `20261210150300_academy_fragen`, `20261210150400_academy_suche`,
+>    `20261210150500_academy_erinnerungen`, `20261210160100_academy_uebungsmandat`, `20261210160200_academy_training`,
+>    `20261210160300_academy_beispiele`, `20261210170100_academy_gruppe_raum`, `20261210170200_academy_gruppenfrage`,
+>    `20261210170300_academy_lernpartner`, `20261210180100_academy_faehigkeiten`, `20261210180200_academy_zulassung`,
+>    `20261210180300_academy_nachweis`, `20261210180400_academy_abschluss`, `20261210190100_academy_trainerin`.
+>    Jede Datei setzt ihre Rechte selbst (REVOKE/GRANT). Keine zusätzlichen Rechte vergeben, RLS nicht abschalten,
+>    keine Testdaten und keine Konten anlegen. Wenn eine Migration fehlschlägt: anhalten und mir die Fehlermeldung nennen.
+> 3. Keine Edge Function deployen, keine Secrets anlegen oder ändern.
+> 4. Publish.
+> 5. Prüfen und melden:
+>    - Build ohne Fehler.
+>    - `matchunt.ai/akademie` zeigt die Akademie-Seite (11 Abschnitte, oben „Headhunting ist ein Handwerk.“).
+>    - Auf `matchunt.ai/headhunter` führt der Menüpunkt „Akademie“ auf `/akademie`.
+>    - Alle neuen Tabellen haben RLS aktiv.
+>    Am Ende melden: Migrationen durch, Publish durch, Ergebnis der Prüfung.
+
+---
+
+**Danach von Marko:** im Admin unter Akademie „Inhalte importieren“ mit `scripts/akademie/ausbildung-import.json`,
+sonst ist die Akademie leer.
+
+**Bewusst noch nicht drin (kommt mit dem Funnel):** Paket am Konto, Bezahlung, Freischaltung je Paket. Bis dahin kann
+jede Person ein Akademie-Konto anlegen und mit Modul 1 beginnen; die Preise stehen nur auf der Seite.

@@ -1,0 +1,32 @@
+/* Neue Sektion AK22 „Neben dem Job anfangen. Oder ganz.“: blaue Fläche (ak-blau.css), zwei weiße Karten mit je vier
+   Zeilen, darunter der Satz zum Bildungsgutschein und der weiße Knopf. Farben, Schriften und Radien nur aus stil.css. */
+.ak22 { padding: clamp(72px, 9vw, 144px) 0; }
+/* Überschrift: zweiter Teil grau in eigener Zeile (wie hd4) */
+.ak22 .mu-h2 .mu-leise { display: block; }
+.ak22-h2 { max-width: 24ch; }
+.ak22-karten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: clamp(36px, 4.5vw, 64px); }
+.ak22-karte { display: flex; flex-direction: column; min-width: 0; padding: clamp(24px, 3vw, 40px); border-radius: calc(var(--mu-r) + 6px); background: var(--mu-bg); box-shadow: 0 30px 60px -32px rgba(0, 0, 0, 0.35); }
+.ak22-kopf { display: grid; justify-items: start; }
+.ak22-zeichen { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: color-mix(in srgb, var(--mu-ak) 12%, var(--mu-bg)); color: var(--mu-ak); }
+.ak22-zeichen svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ak22-titel { margin: 22px 0 0; font-family: var(--mu-fh), sans-serif; font-size: clamp(26px, 2.4vw, 34px); font-weight: var(--mu-hw); line-height: 1.1; letter-spacing: var(--mu-hs); }
+.ak22-unter { margin: 8px 0 0; font-size: 17px; line-height: 1.45; color: var(--mu-ls); text-wrap: pretty; }
+.ak22-zeilen { margin: 28px 0 0; }
+.ak22-zeilen > div { display: grid; grid-template-columns: minmax(110px, 2fr) minmax(0, 5fr); gap: 16px; padding: 15px 0; border-top: 1px solid var(--mu-ln); }
+.ak22-zeilen dt { font-size: 15px; line-height: 1.45; color: var(--mu-ls); }
+.ak22-zeilen dd { margin: 0; font-size: 16.5px; font-weight: 500; line-height: 1.4; text-wrap: pretty; }
+.ak22-fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 32px; margin-top: 32px; }
+.ak22-klein { margin: 0; max-width: 44em; font-size: 14px; line-height: 1.45; color: var(--mu-ls); }
+
+/* die eine Bewegung: die Karten heben sich nacheinander an */
+.ak22-karten[data-zug="warten"] .ak22-karte { opacity: 0; transform: translateY(28px); }
+.ak22-karten[data-zug="los"] .ak22-karte { transition: opacity 0.6s var(--mu-leicht), transform 0.7s var(--mu-leicht); transition-delay: calc(var(--i) * 140ms); }
+
+@media (max-width: 899px) {
+  .ak22-karten { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .ak22-zeilen > div { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 13px 0; }
+  .ak22-fuss { align-items: flex-start; flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ak22-karten .ak22-karte { opacity: 1; transform: none; transition: none; }
+}
