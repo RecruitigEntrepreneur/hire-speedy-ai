@@ -1,0 +1,36 @@
+/* Neue Sektion AK15 „Fragen vor der Zusage“: sechs Fragen mit details/summary, darunter der Knopf.
+   Zeilen und Linien wie HD13. Farben, Schriften und Radien nur aus stil.css. */
+.ak15 { padding: clamp(72px, 9vw, 144px) 0; }
+.ak15-innen { display: grid; justify-items: center; }
+.ak15-innen .mu-h2 { text-align: center; }
+
+.ak15-liste { width: 100%; max-width: 880px; margin: clamp(32px, 4vw, 56px) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--mu-ln); }
+.ak15-liste li { border-bottom: 1px solid var(--mu-ln); }
+.ak15-liste details[open] { background: var(--mu-fl); }
+.ak15-liste summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 72px; padding: 20px clamp(16px, 2vw, 28px); list-style: none; cursor: pointer; }
+.ak15-liste summary::-webkit-details-marker { display: none; }
+.ak15-liste summary:focus-visible { outline: 2px solid var(--mu-tx); outline-offset: -2px; }
+.ak15-liste h3 { margin: 0; font-family: var(--mu-fh), sans-serif; font-size: clamp(19px, 1.6vw, 23px); font-weight: var(--mu-hw); letter-spacing: var(--mu-hs); line-height: 1.25; text-wrap: balance; }
+.ak15-liste svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--mu-ls); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ak15-liste summary:hover svg, .ak15-liste details[open] svg { stroke: var(--mu-ak); }
+.ak15-liste details[open] svg { transform: rotate(180deg); }
+.ak15-antwort p { margin: 0; max-width: 36em; padding: 0 clamp(16px, 2vw, 28px) 26px; font-size: clamp(17px, 1.3vw, 19px); line-height: 1.5; color: var(--mu-ls); }
+
+/* die eine Bewegung: die Antwort schiebt sich beim Aufklappen herein */
+.ak15-liste details[data-rein][open] .ak15-antwort { animation: ak15-rein 0.35s var(--mu-leicht) both; }
+@keyframes ak15-rein { from { opacity: 0; transform: translateY(-6px); } }
+
+.ak15-weiter { display: grid; justify-items: center; gap: 6px; margin-top: clamp(40px, 5vw, 64px); text-align: center; }
+.ak15-weiter .mu-klein { margin: 0; }
+.ak15-neben { display: inline-flex; align-items: center; min-height: 44px; color: var(--mu-ak); text-decoration: none; }
+.ak15-neben:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ak15-neben:focus-visible { outline: 2px solid var(--mu-tx); outline-offset: 2px; border-radius: 4px; }
+
+@media (max-width: 899px) {
+  .ak15-liste { width: auto; margin-left: calc(-1 * var(--mu-rand)); margin-right: calc(-1 * var(--mu-rand)); align-self: stretch; justify-self: stretch; }
+  .ak15-liste summary { min-height: 64px; padding: 18px var(--mu-rand); }
+  .ak15-antwort p { padding: 0 var(--mu-rand) 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ak15-liste details[data-rein][open] .ak15-antwort { animation: none; }
+}

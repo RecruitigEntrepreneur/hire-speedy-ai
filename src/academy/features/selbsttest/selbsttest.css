@@ -1,0 +1,24 @@
+/* W11 Selbsttest: nur Ergänzungen zu academy.css, nur var(--ak-…). */
+
+.st-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+
+/* Neue Frage: kurz einblenden, nur transform und opacity */
+.st-frage { animation: st-rein 0.22s var(--ak-leicht) both; }
+@keyframes st-rein { from { opacity: 0; transform: translateY(8px); } }
+
+.st-szene { font-size: clamp(21px, 2.1vw, 26px); line-height: 1.3; font-weight: 600; letter-spacing: -0.02em; text-wrap: pretty; }
+.st-szene:focus { outline: none; }
+
+/* Auswahl: der Haken springt kurz an (120 ms) */
+.st-wahl .ak-haken[data-an="true"] { animation: st-tipp 0.12s var(--ak-leicht) both; }
+@keyframes st-tipp { from { transform: scale(0.8); } }
+
+.st-satz { padding: 18px 0; border-bottom: 1px solid var(--ak-ln); }
+.st-satz:last-child { border-bottom: 0; }
+.st-satz-text { font-size: clamp(19px, 1.6vw, 22px); line-height: 1.4; font-weight: 500; letter-spacing: -0.015em; }
+
+.st-leer { min-height: 44px; border: 0; background: none; padding: 0; font-family: inherit; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  .st-frage, .st-wahl .ak-haken[data-an="true"] { animation: none; }
+}

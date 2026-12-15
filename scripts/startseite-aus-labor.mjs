@@ -11,6 +11,11 @@
  *   node scripts/startseite-aus-labor.mjs            (Labor unter ~/Projekte/matchunt-website-labor)
  *   LABOR=/pfad/zum/labor node scripts/startseite-aus-labor.mjs
  *
+ * Nur die Akademie-Seite (15.12.2026):  NUR=akademie node scripts/startseite-aus-labor.mjs
+ *   Übernimmt nur, was die Akademie-Seite braucht. Neue Dateien werden angelegt; Dateien, die es schon gibt, bleiben
+ *   wie sie sind und werden nur gemeldet, wenn das Labor eine andere Fassung hat. So kommt kein unveröffentlichter
+ *   Stand von Startseite oder Headhunter-Seite mit. Schriften bleiben unverändert; website/adressen.ts wird neu geschrieben.
+ *
  * Bewusst NICHT übernommen: die Einwilligung der Website (die App hat ihren Cookie-Hinweis,
  * „Cookie-Einstellungen“ im Fuß öffnet ihn) und alles, was nur das Labor braucht.
  */
@@ -59,15 +64,34 @@ const RAHMEN = ['website/Rahmen.tsx', 'website/Fuss.tsx', 'website/SprachHinweis
   'website/Kopf.tsx', 'website/adressen.ts', 'website/Abschluss.tsx', 'matchunt/stil.css', 'seiten/seiten.css'];
 /** Karriere-Seite (Labor: neu/kr-karriere), 27.11.2026. */
 export const KARRIERE = [['kr', 'neu/kr-karriere']];
+/** Akademie-Seite (Labor: Seite HZC „Akademie C“), 15.12.2026 (Marko: „C soll so live gehen“). Liegt unter /akademie;
+ *  ihre Knöpfe führen in die Akademie-App auf akademie.<domain> (AKADEMIE_APP unten). */
+export const AKADEMIE = [
+  ['neu:ab1', 'neu/ab1-einstieg'],
+  ['neu:ac2', 'neu/ac2-fuer-wen'],
+  ['neu:ac3', 'neu/ac3-lernen'],
+  ['neu:ab6', 'neu/ab6-geld'],
+  ['neu:ac5', 'neu/ac5-mitbringen'],
+  ['neu:ac6', 'neu/ac6-danach'],
+  ['neu:ac7', 'neu/ac7-pakete'],
+  ['neu:ad3', 'neu/ad3-nachweis-profil'],
+  ['neu:ac8', 'neu/ac8-rein'],
+  ['neu:hd14', 'neu/hd14-gruender'],
+  ['neu:ab5', 'neu/ab5-fragen'],
+];
 /** Adressen der Website-Seiten in der App (ersetzt website/adressen.ts des Labors). */
 const APP_SEITEN = {
   start: '/', ablauf: '/#ablauf', honorar: '/#honorar', headhunter: '/headhunter', karriere: '/karriere',
-  // 13.12.2026: Menüpunkt „Akademie“ – bis die Akademie-Seite in der App liegt, direkt auf die Akademie
-  akademie: 'https://akademie.matchunt.ai',
+  // 15.12.2026: Menüpunkt „Akademie“ auf die Akademie-Seite der Website (vorher direkt auf akademie.matchunt.ai)
+  akademie: '/akademie',
   anmelden: '/auth', anmeldenUnternehmen: '/anmelden', anmeldenHeadhunter: '/recruiter/login',
 };
 const WEGLASSEN = new Set(['website/einwilligung.ts', 'website/EinwilligungsDialoge.tsx', 'website/NachEinwilligung.tsx', 'website/demoApi.ts']);
 
+const NUR_AKADEMIE = process.env.NUR === 'akademie';
+/** Im Nur-Akademie-Lauf werden diese vorhandenen Dateien doch ersetzt: Sie ändern sich nur für die Akademie
+ *  (Kopf: „Anmelden“ zur Akademie und „Akademie“ neben dem Logo; hd12 liefert die Bilder für ac3, steht auf keiner Live-Seite). */
+const AKADEMIE_AUCH = new Set(['website/Kopf.tsx', 'neu/hd12-akademie/Akademie.tsx']);
 if (!fs.existsSync(QUELLE)) { console.error(`Labor nicht gefunden: ${LABOR}`); process.exit(1); }
 
 // ---- 1. Welche Dateien gebraucht werden (Importe verfolgen) -------------------------------
@@ -91,12 +115,16 @@ const folge = (datei) => {
     if (spec && (spec.startsWith('.') || spec.startsWith('@/'))) folge(aufloesen(datei, spec));
   }
 };
-for (const [, ordner] of [...SEKTIONEN, ...HEADHUNTER, ...KARRIERE]) folge(aufloesen(path.join(QUELLE, 'x'), `@/${ordner}`));
+for (const [, ordner] of (NUR_AKADEMIE ? AKADEMIE : [...SEKTIONEN, ...HEADHUNTER, ...KARRIERE, ...AKADEMIE])) folge(aufloesen(path.join(QUELLE, 'x'), `@/${ordner}`));
 if (gesehen.has('neu/register.tsx')) throw new Error('neu/register.tsx (Baukasten des Labors) würde mitkopiert – Import in einer Sektion prüfen.');
-for (const r of RAHMEN) folge(path.join(QUELLE, r));
+if (!NUR_AKADEMIE) for (const r of RAHMEN) folge(path.join(QUELLE, r));
+else for (const r of AKADEMIE_AUCH) folge(path.join(QUELLE, r));
 
 // ---- 2. Kopieren und anpassen -----------------------------------------------------------
-fs.rmSync(ZIEL, { recursive: true, force: true });
+if (!NUR_AKADEMIE) fs.rmSync(ZIEL, { recursive: true, force: true });
+/** Nur-Akademie-Lauf: Dateien, die es schon gibt und die im Labor anders aussehen (werden nicht überschrieben). */
+const abweichend = [];
+let neu = 0;
 const anpassen = (rel, text) => {
   let t = text
     .replace(/^"use client";\s*\n/m, '')
@@ -129,19 +157,25 @@ const anpassen = (rel, text) => {
 };
 for (const rel of gesehen) {
   const ziel = path.join(ZIEL, rel);
+  const inhalt = anpassen(rel, fs.readFileSync(path.join(QUELLE, rel), 'utf8'));
+  if (NUR_AKADEMIE && fs.existsSync(ziel) && !AKADEMIE_AUCH.has(rel)) {
+    if (fs.readFileSync(ziel, 'utf8') !== inhalt && rel !== 'website/adressen.ts') abweichend.push(rel);
+    continue;
+  }
   fs.mkdirSync(path.dirname(ziel), { recursive: true });
-  fs.writeFileSync(ziel, anpassen(rel, fs.readFileSync(path.join(QUELLE, rel), 'utf8')));
+  fs.writeFileSync(ziel, inhalt);
+  neu++;
 }
 
 // ---- 3. Ersatz für Next-Teile -----------------------------------------------------------
 const schreibe = (rel, text) => { const z = path.join(ZIEL, rel); fs.mkdirSync(path.dirname(z), { recursive: true }); fs.writeFileSync(z, text); };
-schreibe('shims/link.tsx', `// Ersatz für next/link: ein gewöhnlicher Link (die Seite verlässt beim Klick ohnehin die Website).
+if (!NUR_AKADEMIE) schreibe('shims/link.tsx', `// Ersatz für next/link: ein gewöhnlicher Link (die Seite verlässt beim Klick ohnehin die Website).
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 export default function Link({ href, children, prefetch: _p, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; children?: ReactNode; prefetch?: boolean }) {
   return <a href={href} {...rest}>{children}</a>;
 }
 `);
-schreibe('shims/schriften.ts', `// Ersatz für next/font/google: die Schriften liegen als Dateien unter public/fonts/startseite
+if (!NUR_AKADEMIE) schreibe('shims/schriften.ts', `// Ersatz für next/font/google: die Schriften liegen als Dateien unter public/fonts/startseite
 // (aus dem Labor übernommen, kein Abruf bei Google). Jede „Schrift“ liefert dieselbe Klasse, die die
 // Variablen setzt (startseite/schriften.css).
 type Schrift = { variable: string; className: string; style: { fontFamily: string } };
@@ -152,19 +186,29 @@ export const Poppins = (_o?: unknown) => s();
 export const Source_Serif_4 = (_o?: unknown) => s();
 `);
 // Kontakt bleibt wie im Labor (dieselben Angaben wie im Impressum); nur die Adressen der Seiten wechseln.
-const kontakt = fs.readFileSync(path.join(QUELLE, 'website/adressen.ts'), 'utf8').match(/export const KONTAKT = [^\n]+\n/)?.[0];
+// Im Nur-Akademie-Lauf bleibt der Kontakt, wie er in der App steht.
+const kontakt = fs.readFileSync(NUR_AKADEMIE ? path.join(ZIEL, 'website/adressen.ts') : path.join(QUELLE, 'website/adressen.ts'), 'utf8').match(/export const KONTAKT = [^\n]+\n/)?.[0];
 if (!kontakt) throw new Error('website/adressen.ts: KONTAKT nicht gefunden – Skript anpassen.');
 schreibe('website/adressen.ts', `// Adressen der Website-Seiten in der App (vom Übernahme-Skript geschrieben, im Labor zeigen sie auf /w und /seiten/h).
 export const SEITEN = ${JSON.stringify(APP_SEITEN, null, 2)};
 
+/** Akademie-App (15.12.2026): läuft auf akademie.<domain> derselben App (src/main.tsx). Aus dem Host abgeleitet,
+ *  damit die Knöpfe live, in der Vorschau und lokal (akademie.localhost) stimmen. */
+const ORT = typeof window !== 'undefined' ? window.location : null;
+export const AKADEMIE_APP = ORT
+  ? \`\${ORT.protocol}//akademie.\${ORT.hostname.replace(/^www\\./, '')}\${ORT.port ? \`:\${ORT.port}\` : ''}\`
+  : 'https://akademie.matchunt.ai';
+/** Anmeldung der Akademie: nach dem Anmelden direkt auf den Lernweg. */
+export const AKADEMIE_ANMELDEN = \`\${AKADEMIE_APP}/auth?next=%2Fdashboard\`;
+
 /** Kontakt im Fuß – dieselben Angaben wie im Impressum. */
 ${kontakt}`);
-schreibe('website/einwilligung.ts', `// „Cookie-Einstellungen“ im Fuß öffnet die Einstellungen der Einwilligung (src/lib/einwilligung.ts, seit 01.12.2026).
+if (!NUR_AKADEMIE) schreibe('website/einwilligung.ts', `// „Cookie-Einstellungen“ im Fuß öffnet die Einstellungen der Einwilligung (src/lib/einwilligung.ts, seit 01.12.2026).
 export { zentraleOeffnen } from '@/lib/einwilligung';
 `);
 
 // Demo buchen (30.11.2026): Im Labor Beispielzeiten, in der App die Function demo-termin.
-schreibe('website/demoApi.ts', `// Demo buchen (Sektion DT4) – Fassung der App (vom Übernahme-Skript geschrieben, im Labor: Beispielzeiten).
+if (!NUR_AKADEMIE) schreibe('website/demoApi.ts', `// Demo buchen (Sektion DT4) – Fassung der App (vom Übernahme-Skript geschrieben, im Labor: Beispielzeiten).
 // Fragt die Function demo-termin: freie Zeiten aus dem Kalender des Gastgebers (Admin › Demo-Termine), Buchen legt den
 // Termin mit Teams-Link in seinem Kalender an, die Firma bekommt die Einladung.
 import { supabase } from '@/integrations/supabase/client';
@@ -212,13 +256,15 @@ export async function demoBuchen(b: DemoBuchung): Promise<DemoErgebnis> {
 `);
 
 // ---- 4. Schriften: Dateien aus dem Labor-Build, nur Latein + Latein erweitert -------------
+const faces = new Map();
+// Im Nur-Akademie-Lauf bleiben Schriften und schriften.css, wie sie sind.
+if (!NUR_AKADEMIE) {
 const VARIABLEN = { Figtree: '--mu-figtree', 'Inter Tight': '--mu-intertight', Poppins: '--font-poppins', 'Source Serif 4': '--font-serif' };
 const RUECKFALL = { Figtree: 'system-ui, sans-serif', 'Inter Tight': 'system-ui, sans-serif', Poppins: 'system-ui, sans-serif', 'Source Serif 4': 'Georgia, serif' };
 const NEXT = path.join(LABOR, '.next');
 const cssDateien = [];
 const sammle = (d) => { if (!fs.existsSync(d)) return; for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) sammle(p); else if (f.endsWith('.css')) cssDateien.push(p); } };
 sammle(NEXT);
-const faces = new Map();
 for (const f of cssDateien) {
   for (const m of fs.readFileSync(f, 'utf8').matchAll(/@font-face\s*\{([^}]*)\}/g)) {
     const block = m[1];
@@ -246,12 +292,13 @@ for (const { fam, url, range, gewicht, stil } of faces.values()) {
 }
 css += `.mu-schriften{${Object.entries(VARIABLEN).map(([fam, v]) => `${v}:'MU ${fam}',${RUECKFALL[fam]};`).join('')}}\n`;
 schreibe('schriften.css', css);
+}
 
 // ---- 5. Bilder: was die Sektionen aus public/ zeigen --------------------------------------
 const bilder = new Set();
 for (const rel of gesehen) {
   const text = fs.readFileSync(path.join(QUELLE, rel), 'utf8');
-  for (const m of text.matchAll(/["'`](\/(?:headhunter|logos|app|bilder|fotos|gruender)\/[^"'`$]*)/g)) bilder.add(m[1]);
+  for (const m of text.matchAll(/["'`](\/(?:headhunter|logos|app|bilder|fotos|gruender|akademie)\/[^"'`$]*)/g)) bilder.add(m[1]);
 }
 const PUBLIC_L = path.join(LABOR, 'public'), PUBLIC_A = path.join(APP, 'public');
 let kopiert = 0;
@@ -264,4 +311,9 @@ for (const b of bilder) {
   kopiert++;
 }
 
-console.log(`Startseite übernommen: ${gesehen.size} Dateien nach src/startseite, ${faces.size} Schrift-Schnitte, ${kopiert} Bilder/Ordner.`);
+if (NUR_AKADEMIE) {
+  console.log(`Akademie-Seite übernommen: ${neu} neue Dateien, ${kopiert} Bilder/Ordner, website/adressen.ts neu.`);
+  if (abweichend.length) console.log(`Nicht überschrieben, im Labor anders (prüfen, ob die Akademie die neue Fassung braucht):\n  ${abweichend.join('\n  ')}`);
+} else {
+  console.log(`Startseite übernommen: ${gesehen.size} Dateien nach src/startseite, ${faces.size} Schrift-Schnitte, ${kopiert} Bilder/Ordner.`);
+}

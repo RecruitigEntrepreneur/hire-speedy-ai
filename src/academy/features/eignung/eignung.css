@@ -1,0 +1,67 @@
+/* W12 Eignungscheck: nur Ergänzungen zu academy.css, nur var(--ak-…). */
+
+.eg-raster { display: grid; gap: 32px; }
+@media (min-width: 900px) {
+  .eg-raster { grid-template-columns: minmax(0, 1fr) 280px; gap: 48px; align-items: start; }
+  .eg-seite { position: sticky; top: 88px; }
+}
+
+/* Schrittleiste */
+.eg-schritte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--ak-ln); }
+.eg-schritt {
+  position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 0 12px;
+  border: 0; background: none; font-family: inherit; font-size: 16px; color: var(--ak-ls); text-align: left; cursor: pointer;
+}
+.eg-schritt:hover { color: var(--ak-tx); }
+.eg-schritt[aria-current="step"] { color: var(--ak-tx); font-weight: 600; }
+.eg-schritt[aria-current="step"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ak-tx); }
+@media (max-width: 560px) {
+  .eg-schritt { flex-direction: column; align-items: flex-start; gap: 6px; font-size: 14px; line-height: 1.25; }
+}
+
+/* Auswahl als Knöpfe (Fachbereich, Stunden) */
+.eg-wahl { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 560px) { .eg-wahl { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.eg-wahl-eins { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 560px) { .eg-wahl-eins { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.eg-wahl .ak-option { min-height: 48px; padding: 10px 14px; gap: 10px; }
+
+.eg-feldname { display: block; font-weight: 600; letter-spacing: -0.01em; }
+.eg-hilfe { display: block; margin-top: 2px; font-size: 14px; line-height: 1.45; color: var(--ak-ls); }
+
+/* Beispielstelle */
+.eg-stelle ul { margin: 10px 0 0; padding-left: 1.15em; list-style: disc; }
+.eg-stelle li { margin-top: 4px; }
+.eg-stelle li::marker { color: var(--ak-ls); }
+
+/* Recherche: fünf Zeilen Firma + Grund */
+.eg-firma { display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(0, 2fr); gap: 8px; align-items: start; }
+.eg-firma-nr { font-size: 14px; line-height: 44px; color: var(--ak-ls); text-align: right; }
+/* Grund: bricht um und wächst mit (wo field-sizing fehlt, bleibt eine Zeile mit Umbruch) */
+.eg-grund { resize: none; field-sizing: content; min-height: 44px; max-height: 160px; }
+@media (max-width: 560px) {
+  .eg-firma { grid-template-columns: 20px minmax(0, 1fr); row-gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--ak-ln); }
+  .eg-firma:last-child { border-bottom: 0; padding-bottom: 0; }
+  .eg-firma > :nth-child(3) { grid-column: 2; }
+  .eg-firma-kopf { display: none !important; }
+}
+
+/* Häkchen „erledigt“ */
+.eg-haken { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 0; cursor: pointer; }
+.eg-haken input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--ak-ak); }
+
+/* Termine */
+.eg-tag + .eg-tag { margin-top: 18px; }
+.eg-zeiten { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.eg-zeit {
+  min-width: 96px; min-height: 44px; padding: 0 16px; border: 1px solid var(--ak-ln); border-radius: var(--ak-r-klein);
+  background: var(--ak-bg); color: var(--ak-tx); font-family: inherit; font-size: 16px; font-variant-numeric: tabular-nums; cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.eg-zeit:hover:not([disabled]) { border-color: var(--ak-ls); }
+.eg-zeit[aria-pressed="true"] { border-color: var(--ak-ak); background: color-mix(in srgb, var(--ak-ak) 6%, var(--ak-bg)); font-weight: 600; }
+.eg-zeit[disabled] { opacity: 0.45; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  .eg-zeit { transition: none; }
+}

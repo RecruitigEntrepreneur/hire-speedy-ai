@@ -1,0 +1,167 @@
+/* W5 · Übungsmandat (Präfix uebungsmandat-, nur Werte aus academy.css) */
+.uebungsmandat-h1 { font-size: clamp(28px, 3.4vw, 44px); }
+
+.uebungsmandat-raster { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) {
+  .uebungsmandat-raster { grid-template-columns: 220px minmax(0, 1fr); gap: 36px; align-items: start; }
+  .uebungsmandat-raster > nav { position: sticky; top: 88px; }
+}
+.uebungsmandat-nur-schmal { display: none; }
+@media (max-width: 899px) {
+  .uebungsmandat-nur-breit { display: none; }
+  .uebungsmandat-nur-schmal { display: flex; }
+}
+
+/* Liste der sieben Stücke */
+.uebungsmandat-stuecke { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.uebungsmandat-stueck-link {
+  display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 56px;
+  padding: 8px 10px; border-radius: var(--ak-r-klein); color: var(--ak-tx); text-decoration: none; transition: background 0.15s;
+}
+.uebungsmandat-stueck-link:hover { background: var(--ak-fl2); }
+.uebungsmandat-stueck-link[aria-current="page"] { background: var(--ak-fl2); }
+.uebungsmandat-stueck-link > span:last-child { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.uebungsmandat-stueck-titel { font-weight: 600; letter-spacing: -0.01em; }
+.uebungsmandat-stueck-chip { height: 24px; font-size: 12px; }
+
+.uebungsmandat-mobilnav { align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+.uebungsmandat-blaettern {
+  display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--ak-ln); border-radius: 50%;
+  color: var(--ak-tx); background: var(--ak-bg);
+}
+
+.uebungsmandat-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
+.uebungsmandat-links .ak-link { min-height: 36px; }
+.uebungsmandat-briefing-auf { flex-basis: 100%; }
+.uebungsmandat-briefing-auf > summary { list-style: none; display: inline-flex; min-height: 36px; align-items: center; }
+.uebungsmandat-briefing-auf > summary::-webkit-details-marker { display: none; }
+.uebungsmandat-briefing-auf > summary::after { content: " anzeigen"; }
+.uebungsmandat-briefing-auf[open] > summary::after { content: " ausblenden"; }
+@media (min-width: 640px) { .uebungsmandat-briefing-auf { flex-basis: auto; } .uebungsmandat-briefing-auf[open] { flex-basis: 100%; } }
+
+/* Briefing */
+.uebungsmandat-briefing { border-radius: var(--ak-r); background: var(--ak-karte); box-shadow: inset 0 0 0 1px var(--ak-kante); padding: clamp(18px, 3vw, 28px); }
+.uebungsmandat-dl { display: grid; gap: 6px 24px; margin: 0; grid-template-columns: minmax(0, 1fr); font-size: 16px; line-height: 1.55; }
+.uebungsmandat-dl dt { font-weight: 600; margin-top: 10px; }
+.uebungsmandat-dl dt:first-child { margin-top: 0; }
+.uebungsmandat-dl dd { margin: 0; }
+@media (min-width: 720px) {
+  .uebungsmandat-dl { grid-template-columns: 170px minmax(0, 1fr); row-gap: 14px; }
+  .uebungsmandat-dl dt { margin-top: 0; }
+}
+.uebungsmandat-punkte { padding-left: 1.2em; list-style: disc; }
+.uebungsmandat-punkte li + li { margin-top: 2px; }
+.uebungsmandat-punkte li::marker { color: var(--ak-ls); }
+
+/* Leiste Entwurf → eingereicht → Rückmeldung */
+.uebungsmandat-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--ak-ls); }
+.uebungsmandat-leiste li { display: inline-flex; align-items: center; gap: 8px; }
+.uebungsmandat-leiste-pfeil { color: var(--ak-ls); }
+.uebungsmandat-leiste-schritt { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: var(--ak-rk); border: 1px solid transparent; }
+.uebungsmandat-leiste li[data-art="ok"] .uebungsmandat-leiste-schritt { color: var(--ak-tx); }
+.uebungsmandat-leiste li[data-art="jetzt"] .uebungsmandat-leiste-schritt { color: var(--ak-tx); font-weight: 500; background: color-mix(in srgb, var(--ak-ak) 10%, var(--ak-bg)); }
+.uebungsmandat-leiste li:not([data-art]) .uebungsmandat-leiste-schritt { border-color: var(--ak-ln); }
+
+/* Felder */
+.uebungsmandat-feld { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.uebungsmandat-label { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; width: 100%; padding: 0; font-weight: 600; }
+.uebungsmandat-hilfe { margin: -2px 0 2px; }
+.uebungsmandat-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; }
+.uebungsmandat-liste { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.uebungsmandat-listenzeile { display: grid; grid-template-columns: 18px minmax(0, 1fr) 44px; gap: 8px; align-items: center; }
+.uebungsmandat-weg {
+  display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none;
+  color: var(--ak-ls); cursor: pointer;
+}
+.uebungsmandat-weg:hover { background: var(--ak-fl2); color: var(--ak-tx); }
+.uebungsmandat-neu { min-height: 44px; justify-self: start; }
+.uebungsmandat-gehalt { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.uebungsmandat-quelle { grid-column: 1 / -1; }
+@media (min-width: 720px) { .uebungsmandat-gehalt { grid-template-columns: 140px 140px minmax(0, 1fr); } .uebungsmandat-quelle { grid-column: auto; } }
+
+.uebungsmandat-kontakt { margin: 0; padding: 18px; border: 1px solid var(--ak-ln); border-radius: var(--ak-r-klein); min-width: 0; }
+.uebungsmandat-kontakt > legend { float: left; margin-bottom: 10px; }
+.uebungsmandat-kontakt-kopf { clear: both; display: grid; gap: 10px; grid-template-columns: 90px minmax(0, 1fr); }
+.uebungsmandat-zuviel { color: var(--ak-fehler); font-weight: 600; }
+.uebungsmandat-haken { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
+.uebungsmandat-haken input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--ak-ak); }
+
+/* Marktkarte als Tabelle; am Handy als Karten */
+.uebungsmandat-sperre { padding: 14px 16px; border-radius: var(--ak-r-klein); border-left: 3px solid var(--ak-fehler); background: var(--ak-karte); box-shadow: inset 0 0 0 1px var(--ak-kante); }
+.uebungsmandat-sperre-liste { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0 0; padding: 0; list-style: none; font-weight: 500; }
+.uebungsmandat-tabelle { display: grid; gap: 8px; }
+.uebungsmandat-tzeile { display: grid; gap: 8px; align-items: start; grid-template-columns: 30px minmax(0, 1.1fr) minmax(0, 1.6fr) minmax(0, 0.8fr) 44px; }
+.uebungsmandat-tkopf { font-size: 13px; font-weight: 600; color: var(--ak-ls); }
+.uebungsmandat-tnr { display: grid; place-items: center; min-height: 44px; }
+.uebungsmandat-tzeile[data-gesperrt] .uebungsmandat-tfirma .ak-feld { border-color: var(--ak-fehler); }
+.uebungsmandat-tsperre { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; color: var(--ak-fehler); }
+@media (max-width: 719px) {
+  .uebungsmandat-tkopf { display: none; }
+  .uebungsmandat-tzeile {
+    grid-template-columns: 26px minmax(0, 1fr) 44px; grid-template-areas: "nr firma weg" ". grund grund" ". region region";
+    padding-bottom: 12px; border-bottom: 1px solid var(--ak-ln);
+  }
+  .uebungsmandat-tnr { grid-area: nr; }
+  .uebungsmandat-tfirma { grid-area: firma; }
+  .uebungsmandat-tgrund { grid-area: grund; }
+  .uebungsmandat-tregion { grid-area: region; }
+  .uebungsmandat-tweg { grid-area: weg; }
+}
+
+/* Übergabeplan */
+.uebungsmandat-plan { display: grid; gap: 8px; align-items: center; grid-template-columns: 26px minmax(0, 0.8fr) minmax(0, 1.6fr) 44px; }
+@media (max-width: 719px) {
+  .uebungsmandat-plan { grid-template-columns: 26px minmax(0, 1fr) 44px; grid-template-areas: "nr wann weg" ". was was"; }
+  .uebungsmandat-plan > :nth-child(1) { grid-area: nr; }
+  .uebungsmandat-plan > :nth-child(2) { grid-area: wann; }
+  .uebungsmandat-plan > :nth-child(3) { grid-area: was; }
+  .uebungsmandat-plan > :nth-child(4) { grid-area: weg; }
+}
+
+/* Hinweise (W20) neben dem Text */
+.uebungsmandat-mit-hinweisen { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1120px) {
+  .uebungsmandat-mit-hinweisen { grid-template-columns: minmax(0, 1fr) 240px; gap: 24px; align-items: start; }
+  .uebungsmandat-hinweise-platz { position: sticky; top: 88px; }
+}
+
+/* Aktionen unter dem Stück */
+.uebungsmandat-aktionen { display: grid; gap: 18px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--ak-ln); }
+.uebungsmandat-befund { padding: 16px 18px; border-radius: var(--ak-r-klein); background: var(--ak-karte); box-shadow: inset 0 0 0 1px var(--ak-kante); }
+.uebungsmandat-befund ul { padding: 0; list-style: none; }
+.uebungsmandat-befund-zeile { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; }
+.uebungsmandat-befund-zeile > span:first-child { display: grid; place-items: center; height: 24px; color: var(--ak-ls); }
+.uebungsmandat-befund-zeile[data-offen="true"] > span:first-child { color: var(--ak-ak); }
+.uebungsmandat-befund-zeile[data-offen="false"] { color: var(--ak-ls); }
+.uebungsmandat-sicht { margin: 0; padding: 0; border: 0; }
+.uebungsmandat-wahl {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border: 1px solid var(--ak-ln);
+  border-radius: var(--ak-rk); cursor: pointer; background: var(--ak-bg);
+}
+.uebungsmandat-wahl[data-an="true"] { border-color: var(--ak-ak); background: color-mix(in srgb, var(--ak-ak) 6%, var(--ak-bg)); }
+.uebungsmandat-wahl input { width: 18px; height: 18px; accent-color: var(--ak-ak); }
+
+/* Beispiel daneben */
+.uebungsmandat-beispiel { padding: 18px 20px; border-radius: var(--ak-r); border: 1px solid var(--ak-ln); background: var(--ak-bg); }
+.uebungsmandat-beispiel > summary { display: flex; gap: 12px; cursor: pointer; list-style: none; }
+.uebungsmandat-beispiel > summary::-webkit-details-marker { display: none; }
+
+/* Ansicht zum Lesen (auch für Beispiele) */
+.uebungsmandat-ansicht { display: grid; gap: 18px; font-size: 16px; line-height: 1.55; }
+.uebungsmandat-abschnitt { display: grid; gap: 6px; }
+.uebungsmandat-abschnitt-titel { margin: 0; font-size: 15px; font-weight: 600; color: var(--ak-tx); }
+.uebungsmandat-lesliste { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
+.uebungsmandat-lesliste li::marker { color: var(--ak-ls); }
+.uebungsmandat-code { margin: 0; padding: 10px 12px; border-radius: var(--ak-r-klein); background: var(--ak-karte); box-shadow: inset 0 0 0 1px var(--ak-kante); white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
+.uebungsmandat-lestabelle { display: grid; }
+.uebungsmandat-leszeile { display: grid; gap: 4px 14px; padding: 9px 0; border-bottom: 1px solid var(--ak-ln); grid-template-columns: 28px minmax(0, 1.1fr) minmax(0, 1.6fr) minmax(0, 0.8fr); }
+.uebungsmandat-leszeile:last-child { border-bottom: 0; }
+@media (max-width: 719px) {
+  .uebungsmandat-leszeile { grid-template-columns: 26px minmax(0, 1fr); }
+  .uebungsmandat-leszeile > :nth-child(n + 3) { grid-column: 2; }
+  .uebungsmandat-lestabelle .uebungsmandat-tkopf { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uebungsmandat-stueck-link { transition: none; }
+}

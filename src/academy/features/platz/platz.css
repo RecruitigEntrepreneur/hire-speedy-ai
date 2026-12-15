@@ -1,0 +1,18 @@
+/* W13 Zusage und Platz: nur Ergänzungen zu academy.css, nur var(--ak-…). */
+
+/* Begründung: ruhig abgesetzt, ohne Farbe als Wertung */
+.pl-zitat { padding: 4px 0 4px 16px; border-left: 3px solid var(--ak-ln); font-size: 17px; line-height: 1.55; max-width: 38em; white-space: pre-line; }
+
+/* Preis und Pflichtangaben als Zeilen */
+.pl-zeilen { margin: 0; border-top: 1px solid var(--ak-ln); }
+.pl-zeile { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 8px 24px; padding: 16px 0; border-bottom: 1px solid var(--ak-ln); }
+.pl-zeile dt { font-weight: 600; }
+.pl-zeile dd { margin: 0; }
+@media (max-width: 560px) { .pl-zeile { grid-template-columns: minmax(0, 1fr); } }
+.pl-punkte { margin: 0; padding-left: 1.1em; list-style: disc; }
+.pl-punkte li + li { margin-top: 4px; }
+.pl-punkte li::marker { color: var(--ak-ls); }
+
+.pl-angenommen { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+.pl-rueckgabe { padding-top: 18px; border-top: 1px solid var(--ak-ln); }
+.pl-gefahr { color: var(--ak-fehler); border-color: color-mix(in srgb, var(--ak-fehler) 45%, var(--ak-ln)); }

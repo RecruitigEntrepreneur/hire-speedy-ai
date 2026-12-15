@@ -16,9 +16,10 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import {
-  GraduationCap, BookOpen, Users, Layers, Loader2, Plus, Pencil, Trash2, Lock,
+  GraduationCap, BookOpen, Users, Layers, Loader2, Plus, Pencil, Trash2, Lock, FileUp,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { ContentImportDialog } from '@/components/admin/academy/ContentImportDialog';
 
 const db = supabase as any;
 
@@ -41,6 +42,7 @@ export default function AdminAcademy() {
   const [members, setMembers] = useState<Member[]>([]);
   const [enrollCount, setEnrollCount] = useState(0);
   const [createOpen, setCreateOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ title: '', slug: '', description: '', level: 'beginner', is_premium: false });
 
@@ -121,7 +123,10 @@ export default function AdminAcademy() {
             </h1>
             <p className="text-sm text-muted-foreground">Kurse, Inhalte und Mitglieder der Matchunt Akademie verwalten.</p>
           </div>
-          <Button onClick={() => setCreateOpen(true)}><Plus className="mr-1 h-4 w-4" /> Neuer Kurs</Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setImportOpen(true)}><FileUp className="mr-1 h-4 w-4" /> Inhalte importieren</Button>
+            <Button onClick={() => setCreateOpen(true)}><Plus className="mr-1 h-4 w-4" /> Neuer Kurs</Button>
+          </div>
         </div>
 
         {/* Stats */}
@@ -213,6 +218,8 @@ export default function AdminAcademy() {
           </Tabs>
         )}
       </div>
+
+      <ContentImportDialog open={importOpen} onClose={() => setImportOpen(false)} onDone={fetchAll} />
 
       {/* Neuer Kurs Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

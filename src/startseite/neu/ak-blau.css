@@ -1,0 +1,14 @@
+/* Blaue Fläche für Akademie-Sektionen (13.12.2026, Marko: „mehr Sektionen mit blauem Hintergrund“).
+   Vorbild: „Dein Büro ist eingerichtet.“ (hd9). Die Werte werden innerhalb der Sektion umgestellt, damit Text, Linien
+   und Flächen von selbst passen. Weiße Karten darin (.ak-weiss) behalten die normalen Werte der Seite. */
+.mu { --ak-grund-tx: var(--mu-tx); --ak-grund-ls: var(--mu-ls); --ak-grund-ln: var(--mu-ln); --ak-grund-fl: var(--mu-fl); --ak-grund-fl2: var(--mu-fl2); }
+.mu .ak-blau {
+  background: var(--mu-feld); color: var(--mu-feld-tx);
+  --mu-tx: var(--mu-feld-tx);
+  --mu-ls: color-mix(in srgb, var(--mu-feld-tx) 78%, transparent);
+  --mu-ln: color-mix(in srgb, var(--mu-feld-tx) 26%, transparent);
+  --mu-fl: color-mix(in srgb, var(--mu-feld-tx) 12%, transparent);
+  --mu-fl2: color-mix(in srgb, var(--mu-feld-tx) 20%, transparent);
+}
+.mu .ak-blau .mu-knopf { background: var(--mu-feld-tx); color: var(--mu-feld); }
+.mu .ak-blau .ak-weiss { --mu-tx: var(--ak-grund-tx); --mu-ls: var(--ak-grund-ls); --mu-ln: var(--ak-grund-ln); --mu-fl: var(--ak-grund-fl); --mu-fl2: var(--ak-grund-fl2); color: var(--mu-tx); }

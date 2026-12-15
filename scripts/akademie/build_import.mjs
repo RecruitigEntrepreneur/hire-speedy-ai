@@ -1,20 +1,19 @@
-// Prüft die Inhalts-JSONs (modul-1..8.json) und erzeugt die Seed-Migration der Ausbildung.
-// Aufruf: node scripts/akademie/build_seed.mjs scripts/akademie/inhalte supabase/migrations/<neuer-zeitstempel>_academy_ausbildung_inhalte.sql
-// Feste IDs + ON CONFLICT DO NOTHING: Eine neue Migration fügt nur Neues hinzu. Geänderte Texte bereits
-// eingespielter Fragen brauchen ein eigenes UPDATE (oder den Fragenpool im Admin).
+// Prüft die Inhalts-JSONs (modul-1..8.json) und erzeugt die Importdatei der Ausbildung.
+// Aufruf: node scripts/akademie/build_import.mjs [inhalte-ordner] [ziel.json]
+//   Standard: scripts/akademie/inhalte → scripts/akademie/ausbildung-import.json
+// Die Datei wird im Admin unter Akademie › „Inhalte importieren“ eingespielt (nicht per Migration,
+// Lovable lässt keine Daten in Migrationen zu). Feste IDs: erneutes Einspielen aktualisiert Texte,
+// statt Doppelte anzulegen. Die Datei enthält die Lösungen – nie in den App-Code übernehmen.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
-const [dir, out] = process.argv.slice(2);
-if (!dir || !out) { console.error('Aufruf: node build_seed.mjs <ordner> <ziel.sql>'); process.exit(1); }
+const [dir = 'scripts/akademie/inhalte', out = 'scripts/akademie/ausbildung-import.json'] = process.argv.slice(2);
 
 const uuid = (key) => {
   const h = createHash('md5').update('matchunt-akademie/' + key).digest('hex');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
 };
-const q = (s) => (s === null || s === undefined ? 'NULL' : `'${String(s).replace(/'/g, "''")}'`);
-const j = (v) => `${q(JSON.stringify(v))}::jsonb`;
 
 const errors = [];
 const warn = [];
@@ -58,33 +57,30 @@ for (let n = 1; n <= 8; n++) {
 
 if (errors.length) { console.error('FEHLER:\n' + errors.join('\n')); process.exit(2); }
 
-const course = uuid('course/ausbildung');
-const sql = [];
-sql.push(`-- ============================================================================
--- Matchunt Akademie — Inhalte der Ausbildung (8 Module, 24 Themen, Fragenpool)
--- Erzeugt aus den Inhalts-Dateien; feste IDs, erneutes Ausführen ändert nichts.
--- Setzt 20261022120000_academy_ausbildung.sql voraus.
--- ============================================================================
-`);
-sql.push(`INSERT INTO public.academy_courses (id, slug, title, description, level, is_premium, published, sort_order) VALUES
-  (${q(course)}, 'ausbildung', 'Ausbildung zum Headhunter',
-   ${q('Acht Module vom Spielfeld bis zur Selbstständigkeit: lernen, abfragen, testen. Wer am Ende die Zulassung besteht, arbeitet an echten Stellen auf Matchunt.')},
-   'beginner', false, true, 0)
-ON CONFLICT (id) DO NOTHING;
-`);
+const course = {
+  id: uuid('course/ausbildung'),
+  slug: 'ausbildung',
+  title: 'Ausbildung zum Headhunter',
+  description: 'Acht Module vom Spielfeld bis zur Selbstständigkeit: lernen, abfragen, testen. Wer am Ende die Zulassung besteht, arbeitet an echten Stellen auf Matchunt.',
+  level: 'beginner',
+  is_premium: false,
+  sort_order: 0,
+};
+const data = { format: 'matchunt-akademie-import', version: 1, erzeugt: new Date().toISOString(), course, modules: [], lessons: [], questions: [], keys: [] };
 
-let questionCount = 0;
 for (const m of modules) {
   const mid = uuid(`module/${m.sort}`);
-  sql.push(`\n-- Modul ${m.sort}: ${m.title}`);
-  sql.push(`INSERT INTO public.academy_modules (id, course_id, title, sort_order, description, test_question_count, test_pass_pct, test_retry_minutes) VALUES
-  (${q(mid)}, ${q(course)}, ${q(m.title)}, ${m.sort}, ${q(m.description)}, ${m.test_question_count ?? 15}, ${m.test_pass_pct ?? 80}, 120)
-ON CONFLICT (id) DO NOTHING;`);
+  data.modules.push({
+    id: mid, course_id: course.id, title: m.title, sort_order: m.sort, description: m.description,
+    test_question_count: m.test_question_count ?? 15, test_pass_pct: m.test_pass_pct ?? 80, test_retry_minutes: 120,
+  });
   m.lessons.forEach((l, li) => {
     const lid = uuid(`lesson/${m.sort}/${li + 1}`);
-    sql.push(`INSERT INTO public.academy_lessons (id, module_id, title, content_type, body, duration_min, is_premium, sort_order, learning_goal, vorlage_title, vorlage_body, quiz_question_count) VALUES
-  (${q(lid)}, ${q(mid)}, ${q(l.title)}, 'text', ${q(l.body)}, ${Number(l.duration_min) || 8}, false, ${li + 1}, ${q(l.learning_goal)}, ${q(l.vorlage_title ?? null)}, ${q(l.vorlage_body ?? null)}, 5)
-ON CONFLICT (id) DO NOTHING;`);
+    data.lessons.push({
+      id: lid, module_id: mid, title: l.title, content_type: 'text', body: l.body, duration_min: Number(l.duration_min) || 8,
+      is_premium: false, sort_order: li + 1, learning_goal: l.learning_goal, vorlage_title: l.vorlage_title ?? null,
+      vorlage_body: l.vorlage_body ?? null, quiz_question_count: 5,
+    });
     l.questions.forEach((x, qi) => {
       const qid = uuid(`question/${m.sort}/${li + 1}/${qi + 1}`);
       // Reihenfolge/Zuordnen: Kennungen ohne Muster, sonst verrät die Kennung die Lösung.
@@ -98,14 +94,14 @@ ON CONFLICT (id) DO NOTHING;`);
         const left = x.pairs.map((p, i) => ({ id: oid(`l${i}`), text: p.left }));
         const right = x.pairs.map((p, i) => ({ id: oid(`r${i}`), text: p.right }));
         options = { left, right };
-        correct = Object.fromEntries(left.map((l, i) => [l.id, right[i].id]));
+        correct = Object.fromEntries(left.map((lf, i) => [lf.id, right[i].id]));
       }
-      sql.push(`INSERT INTO public.academy_questions (id, lesson_id, type, case_text, prompt, options, sort_order) VALUES (${q(qid)}, ${q(lid)}, ${q(x.type)}, ${q(x.case || null)}, ${q(x.prompt)}, ${j(options)}, ${qi + 1}) ON CONFLICT (id) DO NOTHING;`);
-      sql.push(`INSERT INTO public.academy_question_keys (question_id, correct, explanation) VALUES (${q(qid)}, ${j(correct)}, ${q(x.explanation)}) ON CONFLICT (question_id) DO NOTHING;`);
-      questionCount++;
+      data.questions.push({ id: qid, lesson_id: lid, type: x.type, case_text: x.case || null, prompt: x.prompt, options, sort_order: qi + 1, active: true });
+      data.keys.push({ question_id: qid, correct, explanation: x.explanation });
     });
   });
 }
-writeFileSync(out, sql.join('\n') + '\n');
-console.log(`OK: ${modules.length} Module, ${modules.reduce((s, m) => s + m.lessons.length, 0)} Themen, ${questionCount} Fragen → ${out}`);
+
+writeFileSync(out, JSON.stringify(data, null, 1) + '\n');
+console.log(`OK: ${data.modules.length} Module, ${data.lessons.length} Themen, ${data.questions.length} Fragen → ${out}`);
 if (warn.length) console.log('Hinweise:\n' + warn.join('\n'));

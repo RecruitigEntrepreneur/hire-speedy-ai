@@ -1,0 +1,15 @@
+/* Akademie C, „Für wen“: Karten aus ak19.css, hier nur die Bereichs-Wahl und das Zeichen in der Karte. */
+.ac2 .ac2-satz { margin-top: clamp(14px, 1.6vw, 20px); color: var(--mu-ls); }
+.ac2-wahl { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 980px; margin-top: clamp(24px, 2.8vw, 36px); }
+.ac2-wahl button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 10px; border: 1px solid var(--mu-ln); border-radius: 999px; background: var(--mu-bg); color: var(--mu-ls); font: inherit; font-size: 15.5px; font-weight: 500; cursor: pointer; transition: color 0.2s, border-color 0.2s, background-color 0.2s; }
+.ac2-wahl button:hover { color: var(--mu-tx); border-color: color-mix(in srgb, var(--mu-tx) 30%, transparent); }
+.ac2-wahl button[aria-pressed="true"] { border-color: var(--mu-ak); background: color-mix(in srgb, var(--mu-ak) 8%, var(--mu-bg)); color: var(--mu-ak); }
+.ac2-wahl button:focus-visible { outline: 2px solid var(--mu-ak); outline-offset: 2px; }
+.ac2-wahl .s06-z { width: 26px; height: 26px; flex: none; color: currentColor; }
+.ac2-zeichen { display: grid; place-items: center; width: 72px; height: 72px; margin-top: 18px; border-radius: 20px; background: var(--mu-bg); color: var(--mu-ak); }
+.ac2-zeichen .s06-z { width: 52px; height: 52px; color: currentColor; }
+@media (max-width: 599px) {
+  .ac2-wahl { flex-wrap: nowrap; justify-content: flex-start; width: 100%; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+  .ac2-wahl button { flex: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ac2-wahl button { transition: none; } }
