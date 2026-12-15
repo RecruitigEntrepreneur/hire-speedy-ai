@@ -10,6 +10,7 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import './academy.css';
 
 import { WEBSITE_AKADEMIE } from './lib/adressen';
+import AcademyLanding from './pages/AcademyLanding';
 import AcademyAuth from './pages/AcademyAuth';
 import AusbildungPage from './pages/AusbildungPage';
 import ModulPage from './pages/ModulPage';
@@ -26,14 +27,16 @@ const queryClient = new QueryClient();
 // Matchunt-Leitfaden nur für die Akademie. Auf false: alles wieder neutral (nur Blau-Knopf und Grün).
 const BEREICHSFARBEN = true;
 
-/** „/“ ohne eigene Startseite: angemeldet auf den Lernweg, sonst zur Akademie-Seite der Website (WEBSITE_AKADEMIE). */
+/** „/“: angemeldet auf den Lernweg. Abgemeldet zur Akademie-Seite der Website, wenn ihre Adresse bekannt ist
+ *  (WEBSITE_AKADEMIE), sonst die eigene Startseite der App, damit nie auf eine Seite geleitet wird, die es nicht gibt. */
 function StartWeiterleitung() {
   const { user, loading } = useAuth();
   useEffect(() => {
-    if (!loading && !user) window.location.replace(WEBSITE_AKADEMIE);
+    if (!loading && !user && WEBSITE_AKADEMIE) window.location.replace(WEBSITE_AKADEMIE);
   }, [loading, user]);
-  if (loading || !user) return null;
-  return <Navigate to="/dashboard" replace />;
+  if (loading) return null;
+  if (user) return <Navigate to="/dashboard" replace />;
+  return WEBSITE_AKADEMIE ? null : <AcademyLanding />;
 }
 
 function useAkademieStil() {

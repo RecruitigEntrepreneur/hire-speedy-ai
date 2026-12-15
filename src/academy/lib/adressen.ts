@@ -1,9 +1,13 @@
-// Die Akademie hat eine einzige öffentliche Seite: die Akademie-Seite der Matchunt-Website (13.12.2026, Marko:
-// „die Akademie soll eine Seite bekommen, nicht mehrere“). Die App selbst zeigt keine eigene Startseite mehr.
-// Lokal die Seite im Website-Labor, sonst die Website. Überschreibbar mit VITE_WEBSITE_AKADEMIE.
-// ◆ Produktions-Adresse vor dem Livegang bestätigen.
-export const WEBSITE_AKADEMIE: string =
-  (import.meta.env.VITE_WEBSITE_AKADEMIE as string | undefined)
-  ?? (typeof window !== 'undefined' && window.location.hostname.endsWith('localhost')
-    ? 'http://localhost:3100/w/de?seite=hz'
-    : 'https://matchunt.ai/akademie');
+// Die Akademie hat eine einzige öffentliche Seite: die Akademie-Seite der Matchunt-Website unter /akademie
+// (13.12.2026, Marko: „die Akademie soll eine Seite bekommen, nicht mehrere“; 15.12.2026: Seite „Akademie C“ geht live).
+// Die App läuft auf akademie.<domain>, die Website auf <domain>. Die Adresse der Seite ergibt sich daraus:
+// akademie.matchunt.ai → https://matchunt.ai/akademie, lokal akademie.localhost:8131 → http://localhost:8131/akademie.
+// Überschreibbar mit VITE_WEBSITE_AKADEMIE. Ohne akademie.-Adresse (z. B. Dev-Port 8081) zeigt die App ihre eigene Startseite.
+function ausDemHost(): string | null {
+  if (typeof window === 'undefined') return null;
+  const { protocol, hostname, port } = window.location;
+  if (!hostname.startsWith('akademie.')) return null;
+  return `${protocol}//${hostname.slice('akademie.'.length)}${port ? `:${port}` : ''}/akademie`;
+}
+const ausEinstellung = (import.meta.env.VITE_WEBSITE_AKADEMIE as string | undefined)?.trim();
+export const WEBSITE_AKADEMIE: string | null = ausEinstellung || ausDemHost();

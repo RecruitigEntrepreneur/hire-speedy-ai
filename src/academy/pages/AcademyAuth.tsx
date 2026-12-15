@@ -81,8 +81,8 @@ export default function AcademyAuth() {
   return (
     <div className="flex min-h-screen items-center justify-center p-4" style={{ background: 'var(--ak-fl)' }}>
       <div className="w-full max-w-md">
-        <a href={WEBSITE_AKADEMIE} className="ak-zurueck mb-6">
-          <ArrowLeft className="h-4 w-4" /> Zurück zur Akademie-Seite
+        <a href={WEBSITE_AKADEMIE ?? '/'} className="ak-zurueck mb-6">
+          <ArrowLeft className="h-4 w-4" /> Zurück zur Startseite
         </a>
 
         <Card className="border-0 shadow-none" style={{ borderRadius: 'var(--ak-r)' }}>
