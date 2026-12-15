@@ -1,12 +1,12 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Download, FileJson, Loader2 } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Loader2 } from "lucide-react";
 
 export function DataExportRequest() {
+  const { t } = useTranslation("privacy");
   const [loading, setLoading] = useState(false);
   const [exportData, setExportData] = useState<Record<string, unknown> | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
@@ -16,7 +16,7 @@ export function DataExportRequest() {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       if (!sessionData.session) {
-        toast.error("Nicht authentifiziert");
+        toast.error(t("notAuthenticated"));
         return;
       }
 
@@ -30,10 +30,10 @@ export function DataExportRequest() {
 
       setExportData(data.data);
       setDownloadUrl(data.download_url);
-      toast.success("Datenexport erfolgreich erstellt");
+      toast.success(t("export.success"));
     } catch (error) {
       console.error("Export error:", error);
-      toast.error("Fehler beim Erstellen des Datenexports");
+      toast.error(t("export.failed"));
     } finally {
       setLoading(false);
     }
@@ -54,72 +54,35 @@ export function DataExportRequest() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FileJson className="h-5 w-5" />
-          Datenexport
-        </CardTitle>
-        <CardDescription>
-          Laden Sie eine Kopie aller Ihrer persönlichen Daten herunter (DSGVO Art. 20)
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <Alert>
-          <AlertDescription>
-            Der Export enthält alle Ihre persönlichen Daten, Aktivitäten und Einstellungen 
-            in einem maschinenlesbaren JSON-Format.
-          </AlertDescription>
-        </Alert>
+    <section className="rounded-xl border bg-card p-5">
+      <h2 className="text-[15px] font-semibold tracking-tight">{t("export.title")}</h2>
+      <p className="mt-0.5 text-sm text-muted-foreground">{t("export.description")}</p>
+      <p className="mt-2 text-sm text-muted-foreground">{t("export.info")}</p>
 
-        {!exportData ? (
-          <Button onClick={handleExport} disabled={loading}>
-            {loading ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Export wird erstellt...
-              </>
-            ) : (
-              <>
-                <Download className="h-4 w-4 mr-2" />
-                Datenexport anfordern
-              </>
+      {!exportData ? (
+        <Button className="mt-4 gap-2" onClick={handleExport} disabled={loading}>
+          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {loading ? t("export.creating") : t("export.request")}
+        </Button>
+      ) : (
+        <div className="mt-4 space-y-4">
+          <p className="rounded-lg bg-secondary/60 px-3 py-2 text-sm font-medium">{t("export.ready")}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button onClick={handleDownloadJson}>{t("export.downloadJson")}</Button>
+            {downloadUrl && (
+              <a href={downloadUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-klick hover:underline">
+                {t("export.cloud")} ›
+              </a>
             )}
-          </Button>
-        ) : (
-          <div className="space-y-4">
-            <Alert className="bg-green-50 border-green-200 dark:bg-green-950 dark:border-green-800">
-              <AlertDescription className="text-green-700 dark:text-green-300">
-                Ihr Datenexport wurde erfolgreich erstellt.
-              </AlertDescription>
-            </Alert>
-
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={handleDownloadJson}>
-                <Download className="h-4 w-4 mr-2" />
-                Als JSON herunterladen
-              </Button>
-              {downloadUrl && (
-                <Button variant="outline" asChild>
-                  <a href={downloadUrl} target="_blank" rel="noopener noreferrer">
-                    <Download className="h-4 w-4 mr-2" />
-                    Cloud-Download (7 Tage gültig)
-                  </a>
-                </Button>
-              )}
-            </div>
-
-            <div className="mt-4">
-              <h4 className="font-medium mb-2">Exportierte Daten:</h4>
-              <div className="bg-muted rounded-lg p-4 max-h-64 overflow-auto">
-                <pre className="text-xs whitespace-pre-wrap">
-                  {JSON.stringify(Object.keys(exportData), null, 2)}
-                </pre>
-              </div>
+          </div>
+          <div>
+            <h3 className="mb-2 text-sm font-medium">{t("export.exported")}</h3>
+            <div className="max-h-64 overflow-auto rounded-lg bg-muted p-4">
+              <pre className="whitespace-pre-wrap text-xs">{JSON.stringify(Object.keys(exportData), null, 2)}</pre>
             </div>
           </div>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+      )}
+    </section>
   );
 }

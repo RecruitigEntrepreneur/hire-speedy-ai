@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2, Lock } from 'lucide-react';
+import { ArrowUp, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -13,6 +13,7 @@ import { useCandidateInsights } from './useCandidateInsights';
 import { useClientQuestions } from './useClientQuestions';
 import { submitterName, type Submitter } from './useSubmitter';
 import { QuestionThreadList } from './QuestionThreadList';
+import { useTranslation } from 'react-i18next';
 
 export const initialsOf = (name: string) =>
   name.split(/\s+/).map((w) => w.charAt(0)).slice(0, 2).join('').toUpperCase() || 'HH';
@@ -38,6 +39,7 @@ interface FrageSheetProps {
  */
 export function FrageSheet({ open, onOpenChange, submitter, submissionId, jobId, candidateId, jobTitle, code, role, identityUnlocked, noticeFallback = null }: FrageSheetProps) {
   const { toast } = useToast();
+  const { t } = useTranslation('clientCandidates');
   const name = submitterName(submitter);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
@@ -68,20 +70,20 @@ export function FrageSheet({ open, onOpenChange, submitter, submissionId, jobId,
   const send = async () => {
     const q = text.trim();
     if (!q) {
-      setError('Bitte zuerst eine Frage eingeben.');
+      setError(t('frage.enterFirst'));
       return;
     }
     if (!submitter?.recruiterId) {
-      setError('Der Headhunter zu diesem Kandidaten ist nicht bekannt.');
+      setError(t('frage.unknownHh'));
       return;
     }
     setBusy(true);
     try {
       await thread.ask({ submissionId, text: q });
       setText('');
-      toast({ title: `Gesendet an ${name}`, description: 'Sie sehen die Antwort hier im Profil und in der Glocke.' });
+      toast({ title: t('frage.sentTo', { name }), description: t('frage.sentHint') });
     } catch (e) {
-      toast({ title: 'Die Frage konnte nicht gesendet werden', description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
+      toast({ title: t('frage.sendError'), description: e instanceof Error ? e.message : undefined, variant: 'destructive' });
     } finally {
       setBusy(false);
     }
@@ -100,68 +102,48 @@ export function FrageSheet({ open, onOpenChange, submitter, submissionId, jobId,
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader className="space-y-0 text-left">
-          <div className="flex items-center gap-3">
-            <Avatar className="h-9 w-9">
-              {submitter?.photo && <AvatarImage src={submitter.photo} alt="" />}
-              <AvatarFallback className="bg-primary/10 text-xs text-primary">{initialsOf(name)}</AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              <SheetTitle className="text-base">Frage an {name}</SheetTitle>
-              <SheetDescription className="text-xs">
-                Headhunter · {iv?.interview_date ? 'hat den Kandidaten interviewt' : 'hat den Kandidaten eingereicht'}
-              </SheetDescription>
+        {/* C1 (22.11.2026): wie ein Gespräch – Verlauf oben, Vorschläge und Eingabe unten */}
+        <SheetHeader className="space-y-0.5 text-left">
+          <SheetTitle className="text-base">{t('preview.askHh', { name })}</SheetTitle>
+          <SheetDescription asChild>
+            <div>
+              <p className="text-sm font-medium text-foreground">{role || code}</p>
+              <p className="text-xs">{role ? `${code} · ` : ''}{jobTitle} · {iv?.interview_date ? t('frage.interviewed') : t('frage.submitted')}</p>
             </div>
-          </div>
+          </SheetDescription>
         </SheetHeader>
 
-        <div className="mt-4 rounded-md bg-muted/50 px-3 py-2 text-xs">
-          zu <span className="font-medium">{code}</span>{role ? ` · ${role}` : ''}
-          <br />
-          <span className="text-muted-foreground">für: {jobTitle}</span>
-        </div>
-
-        {common.length > 0 && (
-          <div className="mt-4">
-            <p className="text-xs text-muted-foreground">Häufige Fragen</p>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">{common.map((q) => <Chip key={q.text} label={q.label} value={q.text} />)}</div>
-          </div>
-        )}
-        {fromAssessment.length > 0 && (
-          <div className="mt-3">
-            <p className="text-xs text-muted-foreground">Aus der Einschätzung</p>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">{fromAssessment.map((q) => <Chip key={q.text} label={q.label} value={q.text} />)}</div>
-          </div>
-        )}
-
-        <Textarea
-          value={text}
-          onChange={(e) => { setText(e.target.value); setError(''); }}
-          placeholder={`Ihre Frage an ${name} …`}
-          className="mt-4 min-h-[90px] text-sm"
-          maxLength={1000}
-        />
-        {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
-        {!identityUnlocked && (
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Lock className="h-3 w-3 shrink-0" />
-            Name und Arbeitgeber des Kandidaten bleiben bis zur Interview-Zusage geschützt.
-          </p>
-        )}
-        <Button className="mt-3 w-full" onClick={() => void send()} disabled={busy}>
-          {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Senden
-        </Button>
-        <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">
-          {name} bekommt eine Aufgabe „Kunde fragt“ und eine E-Mail. Die Antwort sehen Sie hier im Profil, unter Nachrichten und in der Glocke.
-        </p>
-
         {(thread.data?.messages.length ?? 0) > 0 && (
-          <div className="mt-4">
-            <p className="mb-1.5 text-xs text-muted-foreground">Bisherige Fragen zu diesem Kandidaten</p>
-            <QuestionThreadList messages={thread.data!.messages} name={name} />
+          <div className="mt-4 border-t pt-4">
+            <QuestionThreadList messages={thread.data!.messages} name={name} blasen />
           </div>
         )}
+
+        <div className="mt-4 border-t pt-4">
+          {(common.length > 0 || fromAssessment.length > 0) && (
+            <div className="mb-3 flex flex-wrap gap-1.5">
+              {common.map((q) => <Chip key={q.text} label={q.label} value={q.text} />)}
+              {fromAssessment.map((q) => <Chip key={q.text} label={q.label} value={q.text} />)}
+            </div>
+          )}
+          <div className="flex items-end gap-2">
+            <Textarea
+              value={text}
+              onChange={(e) => { setText(e.target.value); setError(''); }}
+              placeholder={t('frage.placeholder', { name })}
+              className="min-h-[44px] flex-1 text-sm"
+              rows={text.length > 60 ? 3 : 1}
+              maxLength={1000}
+            />
+            <Button size="icon" className="h-10 w-10 shrink-0 rounded-full" onClick={() => void send()} disabled={busy || !text.trim()} aria-label={t('frage.send')}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" />}
+            </Button>
+          </div>
+          {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
+          <p className="mt-3 text-xs text-muted-foreground">
+            {t('frage.footer', { name })}{!identityUnlocked && <> {t('frage.protected')}</>}
+          </p>
+        </div>
       </SheetContent>
     </Sheet>
   );

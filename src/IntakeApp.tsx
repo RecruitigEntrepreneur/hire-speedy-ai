@@ -6,6 +6,7 @@ import GuestIntake from './pages/intake/GuestIntake';
 import ClarifyAnswer from './pages/intake/ClarifyAnswer';
 import SignReturn from './pages/intake/SignReturn';
 import { GuestFeedback } from './components/feedback/GuestFeedback';
+import { Einwilligung } from './components/einwilligung/Einwilligung';
 
 /**
  * Eigener Einstiegspunkt für die login-freie Jobaufnahme.
@@ -42,6 +43,8 @@ export default function IntakeApp() {
           </Routes>
           {/* Feedback-Lasche für den Live-Test, nur wenn unter Admin › Feedback eingeschaltet. */}
           <GuestFeedback />
+          {/* Keine eigene Frage (Variante C, 01.12.2026): es gilt die Wahl von der Website; ändern über „Cookie-Einstellungen“ im Fuß. */}
+          <Einwilligung ort="aufnahme" />
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>

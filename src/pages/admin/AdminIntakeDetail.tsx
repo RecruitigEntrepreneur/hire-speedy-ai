@@ -26,6 +26,7 @@ import {
 import { useIntakeDetail, useIntakeAction, useContractAction, useClarifyAction, useMandateDocument } from '@/hooks/useAdminIntakes';
 import { IntakeAnswers } from '@/components/admin/IntakeAnswers';
 import { ClientAccessPanel } from '@/components/admin/ClientAccessPanel';
+import { ZurueckholenKasten } from '@/components/admin/abbrecher/ZurueckholenKasten';
 
 /**
  * Eine Aufnahme prüfen, annehmen und durch den Vertragslauf führen.
@@ -191,6 +192,9 @@ export default function AdminIntakeDetail() {
             </AlertDescription>
           </Alert>
         )}
+
+        {/* ---- Abbrecher zurückholen (01.12.2026) ------------------------ */}
+        {(d.review_state === 'not_submitted' || d.review_state === 'changes_requested') && <ZurueckholenKasten draftId={d.id} />}
 
         <Tabs defaultValue="intake">
           <TabsList>

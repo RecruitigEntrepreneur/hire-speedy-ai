@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { BewerberPreviewPanel } from './BewerberPreviewPanel';
@@ -17,7 +18,7 @@ interface BewerberInboxViewProps {
 
 function SectionHeader({ label, count }: { label: string; count: number }) {
   return (
-    <div className="px-3 py-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground bg-muted/30 border-b sticky top-0 z-10">
+    <div className="px-3 py-2 text-xs font-semibold text-foreground bg-card border-b sticky top-0 z-10">
       {label} ({count})
     </div>
   );
@@ -40,6 +41,7 @@ function CandidateCard({
   onOpen: () => void;
 }) {
   const { t } = useTranslation();
+  const { t: tc } = useTranslation('clientCandidates');
   const title =
     item.fullName || item.currentRole || item.career[0]?.jobTitle || t('bewerber.card.no_role');
   const isArchived = item.tab === 'archiv';
@@ -50,7 +52,7 @@ function CandidateCard({
       onDoubleClick={onOpen}
       className={cn(
         'w-full text-left p-3 border-b transition-colors',
-        isSelected ? 'bg-muted/60 border-l-2 border-l-primary' : 'hover:bg-muted/30 border-l-2 border-l-transparent',
+        isSelected ? 'bg-secondary' : 'hover:bg-secondary/50',
         isArchived && 'opacity-80'
       )}
     >
@@ -58,18 +60,18 @@ function CandidateCard({
         <span className="font-medium text-sm truncate">{title}</span>
       </div>
       <p className="text-xs text-muted-foreground truncate mt-0.5">
-        {item.fullName && item.currentRole ? `${item.currentRole} · ` : ''}für: {item.jobTitle}
-        {submitter ? ` · von ${submitter}` : ''}
+        {item.fullName && item.currentRole ? `${item.currentRole} · ` : ''}{tc('card.for', { job: item.jobTitle })}
+        {submitter ? tc('card.by', { name: submitter }) : ''}
       </p>
       {task && (
-        <p className={cn('mt-1 truncate text-[11px] font-medium', task.urgent ? 'text-destructive' : 'text-amber-600 dark:text-amber-400')}>
-          Ihre Aufgabe: {task.title}
+        <p className={'mt-1 truncate text-[11px] font-medium text-foreground'}>
+          {tc('card.task', { title: task.title })}
         </p>
       )}
       <div className="flex items-center justify-between gap-2 mt-1.5">
         <BewerberStatusPill item={item} />
         {title !== item.anonymizedName && (
-          <span className="text-[10px] font-mono text-muted-foreground/60 shrink-0">{item.anonymizedName}</span>
+          <span className="text-[11px] text-muted-foreground/70 shrink-0">{item.anonymizedName}</span>
         )}
       </div>
     </button>
@@ -79,6 +81,7 @@ function CandidateCard({
 export function BewerberInboxView({ items, onRefresh }: BewerberInboxViewProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
 
   // Zuständigkeits-Sektionen: was beim Kunden liegt zuerst, Rest darunter.
   const mine = items.filter((i) => i.isMyTurn);
@@ -107,17 +110,19 @@ export function BewerberInboxView({ items, onRefresh }: BewerberInboxViewProps) 
       item={item}
       submitter={submitterNames?.[item.submissionId]}
       task={taskBySub.get(item.submissionId)}
-      isSelected={selectedItem?.submissionId === item.submissionId}
-      onSelect={() => setSelectedId(item.submissionId)}
+      isSelected={!isMobile && selectedItem?.submissionId === item.submissionId}
+      onSelect={() => (isMobile ? navigate(`/dashboard/candidates/${item.submissionId}`) : setSelectedId(item.submissionId))}
       onOpen={() => navigate(`/dashboard/candidates/${item.submissionId}`)}
     />
   );
 
   return (
-    <div className="flex border rounded-lg bg-card overflow-hidden" style={{ height: 'calc(100vh - 280px)', minHeight: '500px' }}>
+    // Handy: kein Kasten mit eigener Scrollleiste, die ganze Seite scrollt; ein Tipp öffnet das Profil
+    // (die Vorschau rechts gibt es erst ab 768 px).
+    <div className="md:flex md:h-[calc(100vh-280px)] md:min-h-[500px] md:overflow-hidden md:rounded-lg md:border md:bg-card">
       {/* Left: List */}
-      <div className="w-[340px] lg:w-[380px] border-r flex flex-col shrink-0">
-        <div className="flex-1 overflow-y-auto">
+      <div className="flex w-full shrink-0 flex-col md:w-[340px] md:border-r lg:w-[380px]">
+        <div className="max-md:border-t md:flex-1 md:overflow-y-auto">
           {showSections ? (
             <>
               <SectionHeader label={t('bewerber.sections.mine')} count={mine.length} />
@@ -137,7 +142,7 @@ export function BewerberInboxView({ items, onRefresh }: BewerberInboxViewProps) 
       </div>
 
       {/* Right: Preview */}
-      <div className="flex-1 min-w-0">
+      <div className="hidden min-w-0 flex-1 md:block">
         {selectedItem ? (
           <BewerberPreviewPanel
             item={selectedItem}
@@ -159,7 +164,7 @@ export function BewerberInboxView({ items, onRefresh }: BewerberInboxViewProps) 
           rejectFor
             ? {
                 id: rejectFor.submissionId,
-                candidate: { id: rejectFor.candidateId, full_name: displayNameOf(rejectFor), email: '' },
+                candidate: { id: rejectFor.candidateId, full_name: (rejectFor.identityUnlocked && rejectFor.fullName) || rejectFor.anonymizedName, email: '' },
                 job: { id: rejectFor.jobId, title: rejectFor.jobTitle, company_name: '' },
               }
             : null

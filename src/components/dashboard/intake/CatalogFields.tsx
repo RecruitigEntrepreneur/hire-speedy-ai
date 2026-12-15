@@ -1,15 +1,21 @@
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import {
   bedingungGilt, hatWert, questionsAt, sizeBand,
-  frageKurz, slotChipWert, slotChips, slotLabel,
+  slotChipWert, slotChips,
   type BriefPlace, type BriefSlot, type Known,
 } from '@/lib/briefCatalog';
+import { chipLabelT, frageKurzT, frageTextT, slotLabelT, slotNach, slotPlaceholderT, wertAnzeigeT } from '@/lib/briefCatalogText';
 import { Check } from 'lucide-react';
+import { AnzeigeEtikett } from '@/components/intake/guest/AnzeigeEtikett';
+import { gleicherWert } from '@/lib/anzeigeZitat';
 import { AbteilungsTreppe } from './AbteilungsTreppe';
 import { EigeneEintraege } from './EigeneEintraege';
 import { teamgroesseAus, type Abteilungsaufbau } from '../../../../supabase/functions/_shared/abteilung';
+import { GeaendertMarke } from '@/components/intake/guest/mitarbeit';
+import { M3Zaehler, useIntakeM3 } from '@/components/intake/guest/m3';
 
 /** Vorschlaege fuer die Treppe "Aufbau der Abteilung" (Rollen, Schnittstellen). */
 export interface AufbauVorschlaege {
@@ -48,11 +54,33 @@ interface Props {
   /** "stimmt" an einem Wert aus der Anzeige -- bestaetigt ihn, wo er steht. */
   onConfirm?: (key: string) => void;
   aufbauVorschlaege?: AufbauVorschlaege;
+  /**
+   * Nur diese Fragen bzw. Zeilen (Schluessel einer Frage oder einer Zeile).
+   * Fuer die Etappen-Ansicht (Test), die einen Ort auf mehrere Schritte
+   * verteilt. Ohne Angabe: alles wie bisher.
+   */
+  nur?: string[];
+  /** Etappen-Ansicht: Treppe ohne eigenes "Weiter". */
+  treppeOhneWeiter?: boolean;
+  /** Etappen-Ansicht: Frage und Zeilen so gross wie die Gespraechsfragen. */
+  gross?: boolean;
+  /** Etappen-Ansicht: Wortlaut der Anzeige fuer die Zitate (13.11.2026). */
+  anzeige?: string | null;
+  /** Etappen-Ansicht: was die Anzeige je Feld sagte -- bleibt nach einer anderen Wahl stehen. */
+  anzeigeWerte?: Record<string, unknown>;
 }
 
-export function CatalogFields({ place, known, onSet, contract, mustHaves = [], onConfirm, aufbauVorschlaege }: Props) {
+export function CatalogFields({ place, known, onSet, contract, mustHaves = [], onConfirm, aufbauVorschlaege, nur, treppeOhneWeiter = false, gross = false, anzeige = null, anzeigeWerte }: Props) {
+  // Laedt die Namespaces und zeichnet beim Sprachwechsel neu; die Katalogtexte lesen beim Aufruf.
+  const { t } = useTranslation(['intake', 'intakeCatalog']);
+  const m3 = useIntakeM3();
+  /** Was die Anzeige zu einem Feld sagte (gemerkt), sonst der noch ungepruefte Wert. */
+  const adVon = (k: string): unknown =>
+    anzeigeWerte && k in anzeigeWerte ? anzeigeWerte[k] : known[k]?.from === 'ad' ? known[k]?.value : undefined;
+  const passt = (qKey: string, sKey?: string) => !nur || nur.includes(qKey) || (!!sKey && nur.includes(sKey));
   const fragen = questionsAt(place, contract).filter((q) =>
-    q.slots.some((s) => !s.only || s.only === contract),
+    q.slots.some((s) => !s.only || s.only === contract) &&
+    q.slots.some((s) => passt(q.key, s.key)),
   );
   if (fragen.length === 0) return null;
 
@@ -66,6 +94,7 @@ export function CatalogFields({ place, known, onSet, contract, mustHaves = [], o
             // Frueher eine fest verdrahtete Zweierliste -- jede weitere
             // Formularzeile im Katalog waere doppelt gerendert worden.
             !s.imFormular &&
+            passt(q.key, s.key) &&
             // Eine Stelle fuer die Bedingung, hier wie im Gespraech. Die
             // Fassung hier verglich zusaetzlich anders als die im Katalog
             // (`!== undefined` statt `hatWert`) -- zwei Wahrheiten darueber,
@@ -86,13 +115,14 @@ export function CatalogFields({ place, known, onSet, contract, mustHaves = [], o
           <div key={q.key}>
             {zeigeFrage && (
               /* Markos Wortlaut — als Beschriftung, nicht als Frage. */
-              <p className="mb-2 text-xs leading-snug text-muted-foreground">
-                {frageKurz(q, contract) ?? q.text}
+              <p className={gross ? 'mb-3 text-base font-semibold leading-snug text-foreground' : 'mb-2 text-xs leading-snug text-muted-foreground'}>
+                {gross ? frageTextT(q, contract) : frageKurzT(q, contract) ?? frageTextT(q, contract)}
               </p>
             )}
             <div className="space-y-2.5">
               {slots.map((s) => (
-                <div key={s.key} data-feld={s.key} tabIndex={-1} className="scroll-mt-24 rounded-md outline-none">
+                <div key={s.key} data-feld={s.key} tabIndex={-1} className="scroll-mt-24 rounded-md outline-none"
+                     data-aus-anzeige={gross && known[s.key]?.from === 'ad' ? 'ja' : undefined}>
                   {s.form === 'struktur' ? (
                     /* Die Treppe schreibt die Teamgroesse mit -- abgeleitet aus
                        Kolleg:innen, Fuehrungsspanne oder Zielgroesse. So gibt es
@@ -109,13 +139,38 @@ export function CatalogFields({ place, known, onSet, contract, mustHaves = [], o
                       schnittstellenVorschlaege={aufbauVorschlaege?.schnittstellen}
                       laedtVorschlaege={aufbauVorschlaege?.laedt}
                       onVorschlaegeNoetig={aufbauVorschlaege?.holen}
+                      ohneWeiter={treppeOhneWeiter}
+                      anzeige={anzeige}
+                      anzeigeWert={gross ? adVon(s.key) : undefined}
                     />
                   ) : (
                   <>
-                  <p className="mb-1 text-[11px] text-muted-foreground">
-                    {slotLabel(s, contract)}
-                    {!s.required && <span className="ml-1 text-[10px]">(optional)</span>}
+                  <p className={gross ? (zeigeFrage ? 'mb-1.5 text-sm font-medium text-foreground' : 'mb-2 text-base font-semibold text-foreground') : 'mb-1 text-[11px] text-muted-foreground'}>
+                    {slotLabelT(s, contract)}
+                    {!s.required && <span className="ml-1 text-[10px]">{t('shared.optional')}</span>}
+                    <GeaendertMarke feld={s.key} />
+                    {gross && adVon(s.key) !== undefined && (
+                      <span className="ml-1.5 inline-block align-middle">
+                        <AnzeigeEtikett anzeige={anzeige} wert={adVon(s.key)} anzeigeText={wertAnzeigeT(s.key, adVon(s.key), contract)} abweichend={!gleicherWert(known[s.key]?.value, adVon(s.key))} />
+                      </span>
+                    )}
                   </p>
+                  {m3 && s.key === 'remote_days' ? (
+                    /* Airbnb-Stil (27.11.2026): Zähler statt sieben Zahlen-Chips. */
+                    <M3Zaehler
+                      wert={typeof known[s.key]?.value === 'number' ? (known[s.key]!.value as number) : null}
+                      max={5}
+                      onWert={(n) => onSet(s.key, n)}
+                      einheit={t('fields.zaehler.tageProWoche')}
+                      minusLabel={t('fields.zaehler.weniger')}
+                      plusLabel={t('fields.zaehler.mehr')}
+                      frei={{
+                        label: chipLabelT(s, contract, 'frei wählbar'),
+                        aktiv: known[s.key]?.value === 'frei wählbar',
+                        onClick: () => onSet(s.key, 'frei wählbar'),
+                      }}
+                    />
+                  ) : (
                   <FeldEingabe
                     contract={contract}
                     slot={s}
@@ -135,7 +190,10 @@ export function CatalogFields({ place, known, onSet, contract, mustHaves = [], o
                     }
                     onSet={(v) => onSet(s.key, v)}
                     onConfirm={onConfirm ? () => onConfirm(s.key) : undefined}
+                    ruhig={gross}
+                    anzeigeWert={gross ? adVon(s.key) : undefined}
                   />
+                  )}
                   </>
                   )}
                 </div>
@@ -150,16 +208,20 @@ export function CatalogFields({ place, known, onSet, contract, mustHaves = [], o
 
 /* ------------------------------------------------------------------ */
 
-const QUELLE: Partial<Record<string, string>> = {
-  ad: 'aus der Anzeige',
-  enrich: 'aus dem Impressum',
-  inherit: 'aus Ihrem Firmenprofil',
-  derive: 'abgeleitet',
+/** Herkunft eines vorbelegten Werts; die Beschriftung steht unter intake:fields.source.<quelle>. */
+const QUELLEN = ['ad', 'enrich', 'inherit', 'derive'];
+
+/** Die Groessenklasse (Speicherwert, deutsch) in der Sprache des Lesers. */
+const groessenklasse = (contract: 'full-time' | 'freelance', band: string): string => {
+  const s = slotNach('company_size_band');
+  return s ? chipLabelT(s, contract, band) : band;
 };
 
 function FeldEingabe({
-  slot, contract, wert, quelle, optionen, onSet, onConfirm,
+  slot, contract, wert, quelle, optionen, onSet, onConfirm, ruhig = false, anzeigeWert,
 }: {
+  /** Was die Anzeige sagt -- gestrichelt markiert, wenn etwas anderes gewaehlt ist (13.11.2026). */
+  anzeigeWert?: unknown;
   slot: BriefSlot;
   contract: 'full-time' | 'freelance';
   wert: unknown;
@@ -168,8 +230,14 @@ function FeldEingabe({
   optionen?: string[];
   onSet: (v: unknown) => void;
   onConfirm?: () => void;
+  /**
+   * Etappen-Ansicht (Entscheidung Marko 13.11.2026, Variante A): nur ein
+   * ruhiges Etikett "aus der Anzeige", kein "stimmt" -- "Weiter" uebernimmt.
+   */
+  ruhig?: boolean;
 }) {
-  const hinweis = quelle && quelle !== 'answer' ? QUELLE[quelle] : null;
+  const { t } = useTranslation(['intake', 'intakeCatalog']);
+  const hinweis = quelle && QUELLEN.includes(quelle) ? t(`fields.source.${quelle}`) : null;
   const gewaehlt = Array.isArray(wert) ? (wert as string[]) : [];
   const chips = optionen ?? slotChips(slot, contract);
 
@@ -194,30 +262,36 @@ function FeldEingabe({
       {(chips ?? []).map((c) => {
         const an = multi ? gewaehlt.includes(c) : wert === slotChipWert(slot, contract, c);
         const wert_ = slotChipWert(slot, contract, c);
+        const laut = anzeigeWert !== undefined && (multi
+          ? Array.isArray(anzeigeWert) && (anzeigeWert as unknown[]).includes(c)
+          : anzeigeWert === wert_ || anzeigeWert === c);
         return (
           <button
             key={c}
             type="button"
             onClick={() =>
               multi
-                ? onSet(an ? gewaehlt.filter((x) => x !== c) : [...gewaehlt, c])
+                // Erster Klick auf einen markierten Wert bestaetigt ihn (13.11.2026).
+                ? onSet(an && nurVorschlag ? gewaehlt : an ? gewaehlt.filter((x) => x !== c) : [...gewaehlt, c])
                 : onSet(an && !nurVorschlag ? undefined : wert_)
             }
+            title={laut && !an ? t('etappen.anzeige.optionTitle') : undefined}
             className={cn(
               'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors',
               an
                 ? 'border-primary bg-primary/10 text-foreground'
+                : laut ? 'border-dashed border-foreground/50 text-foreground hover:bg-accent'
                 : 'border-input text-muted-foreground hover:bg-accent hover:text-foreground',
             )}
           >
             {an && <Check className="h-2.5 w-2.5 shrink-0" />}
-            {c}
+            {chipLabelT(slot, contract, c)}
           </button>
         );
       })}
       {chips?.length === 0 && (
         <span className="text-xs text-muted-foreground">
-          Tragen Sie zuerst Muss-Kriterien ein — daraus wählen Sie hier aus.
+          {t('fields.needMustHaves')}
         </span>
       )}
     </div>
@@ -227,12 +301,12 @@ function FeldEingabe({
     <div>
       {(slot.form === 'chips' || slot.form === 'multi') && chipReihe(slot.form === 'multi')}
       {slot.form === 'multi' && slot.eigene && (
-        <EigeneEintraege alle={gewaehlt} chips={chips ?? []} placeholder={slot.placeholder} onChange={(v) => onSet(v)} />
+        <EigeneEintraege alle={gewaehlt} chips={chips ?? []} placeholder={slotPlaceholderT(slot)} onChange={(v) => onSet(v)} />
       )}
 
       {slot.form === 'short' && (
         <Input value={String(wert ?? '')} className="h-8 text-xs"
-               placeholder={slot.placeholder}
+               placeholder={slotPlaceholderT(slot)}
                /* Nicht bei jedem Anschlag trimmen: sonst frisst das Feld das
                   Leerzeichen, das gerade getippt wird. Das Trimmen passiert
                   beim Schreiben in die Spalte. */
@@ -241,16 +315,21 @@ function FeldEingabe({
 
       {slot.form === 'number' && (
         <Input type="number" value={String(wert ?? '')} className="h-8 text-xs"
-               placeholder={slot.placeholder}
+               placeholder={slotPlaceholderT(slot)}
                onChange={(e) => onSet(e.target.value === '' ? undefined : Number(e.target.value))} />
       )}
 
       {(slot.form === 'text' || slot.form === 'ai') && (
-        <Textarea value={String(wert ?? '')} rows={2} placeholder="In Ihren Worten …"
+        <Textarea value={String(wert ?? '')} rows={2} placeholder={t('fields.ownWords')}
                   className="text-xs" onChange={(e) => onSet(e.target.value || undefined)} />
       )}
 
-      {hinweis && hatWert({ [slot.key]: { value: wert, from: 'ad' } }, slot.key) && (
+      {/* Etappen: das Etikett steht an der Beschriftung (CatalogFields), hier nur
+          die anderen Quellen ruhig. */}
+      {ruhig && hinweis && quelle !== 'ad' && hatWert({ [slot.key]: { value: wert, from: 'ad' } }, slot.key) && (
+        <p className="mt-1"><span className="rounded-full border border-input px-1.5 py-px text-[10px] font-normal text-muted-foreground">{hinweis}</span></p>
+      )}
+      {!ruhig && hinweis && hatWert({ [slot.key]: { value: wert, from: 'ad' } }, slot.key) && (
         <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[10px] text-amber-600">
           {hinweis}
           {onConfirm && quelle === 'ad' ? (
@@ -259,12 +338,12 @@ function FeldEingabe({
               onClick={onConfirm}
               className="rounded border border-amber-500/40 px-1.5 py-px font-medium hover:bg-amber-500/10"
             >
-              ✓ stimmt
+              {t('fields.confirm')}
             </button>
           ) : (
-            <span className="text-muted-foreground">— bitte prüfen</span>
+            <span className="text-muted-foreground">{t('fields.pleaseCheck')}</span>
           )}
-          <span className="text-muted-foreground">sonst einfach ändern</span>
+          <span className="text-muted-foreground">{t('fields.orChange')}</span>
         </p>
       )}
 
@@ -274,8 +353,7 @@ function FeldEingabe({
           eine Groessenklasse nach draussen geht. */}
       {slot.key === 'company_headcount' && sizeBand(wert as number) && (
         <p className="mt-1 text-[10px] text-muted-foreground">
-          Größenklasse {sizeBand(wert as number)} — mehr sieht der Recruiter
-          vor der Freigabe nicht.
+          {t('fields.sizeBandNote', { band: groessenklasse(contract, sizeBand(wert as number)!) })}
         </p>
       )}
     </div>

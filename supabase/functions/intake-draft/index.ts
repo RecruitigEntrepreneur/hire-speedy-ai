@@ -7,6 +7,9 @@ import {
   serviceClient, resolveDraft, touchDraft, logEvent, publicDraft, contractState, publicLink,
   publicPackages, inDays, DRAFT_DAYS, TOKEN_DAYS,
 } from '../_shared/intake-core.ts';
+import { callLanguage, rememberDraftLanguage, rowLanguage, withIntakeLang } from '../_shared/intake-language.ts';
+import { applyOps, OPS_FELDER, type Op } from '../_shared/aufnahme-ops.ts';
+import { ichVon, mitarbeitInfo, opsAusBody, rolleVon, werEintragen } from '../_shared/aufnahme-mitarbeit.ts';
 
 /**
  * intake-draft — Laden und Autosave der Aufnahme. Ohne Login, per Entwurfs-Token.
@@ -35,11 +38,20 @@ const TEXT_FIELDS = [
   'billing_email',
 ] as const;
 
+/** Herkunft der Anfrage (24.11.2026): Antwort auf „Wie sind Sie auf uns gekommen?“. */
+const HERKUNFT = ['linkedin', 'google', 'empfehlung', 'nachricht', 'veranstaltung', 'ki', 'sonstiges'] as const;
+
+/** Kampagnen-Quelle aus dem Website-Link: nur Kennungs-Zeichen, kurz. */
+const quelleSauber = (raw: unknown) =>
+  typeof raw === 'string' ? raw.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 80) || null : null;
+
 /** Grobe Obergrenze gegen aufgeblaehte Payloads. 512 KB reichen fuer jedes
  *  reale Briefing um ein Vielfaches. */
 const MAX_PAYLOAD_BYTES = 512 * 1024;
 
-serve(async (req) => {
+type DraftRowLike = Record<string, any>;
+
+serve(withIntakeLang(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
 
@@ -47,6 +59,8 @@ serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const action = body?.action === 'patch' ? 'patch'
       : body?.action === 'recheck_company' ? 'recheck_company'
+      : body?.action === 'grund' ? 'grund'
+      : body?.action === 'kennung' ? 'kennung'
       : 'get';
 
     const supabase = serviceClient();
@@ -61,12 +75,40 @@ serve(async (req) => {
     // Ein abgeschlossener Vorgang wird nicht mehr bearbeitet.
     const locked = ['pending_admin', 'accepted', 'rejected'].includes(draft.review_state);
 
+    // ---- Faden (01.12.2026) --------------------------------------------------
+    // PostHog-Kennung der Website am Entwurf, nur wenn der Schalter „Faden“ an ist (Einwilligung prüft der Browser).
+    if (action === 'kennung') {
+      const kennung = String(body?.kennung ?? '');
+      if (/^[A-Za-z0-9_-]{8,100}$/.test(kennung) && !draft.ph_kennung) {
+        const { data: an } = await supabase.rpc('nutzung_faden_an');
+        if (an === true) await supabase.from('intake_drafts').update({ ph_kennung: kennung }).eq('id', draft.id);
+      }
+      return json({ ok: true });
+    }
+
+    // ---- „Was hat gefehlt?“ (01.12.2026) -----------------------------------
+    // Freiwillige Antwort beim Verlassen; erscheint im Admin beim Abbrecher. Zählt nicht als Aktivität.
+    if (action === 'grund') {
+      const GRUENDE = ['intern_klaeren', 'kosten_unklar', 'zu_viele_fragen', 'spaeter', 'anderes'];
+      const grund = String(body?.grund ?? '');
+      const text = String(body?.text ?? '').trim().slice(0, 300);
+      if (!locked && GRUENDE.includes(grund)) {
+        await supabase.from('intake_drafts')
+          .update({ abbruch_grund: text ? `${grund}: ${text}` : grund, abbruch_grund_at: new Date().toISOString() })
+          .eq('id', draft.id);
+      }
+      return json({ ok: true });
+    }
+
     // ---- Begleitdaten (Link + Konditionen) --------------------------------
     let link: Record<string, any> | null = null;
     if (draft.link_id) {
       const { data } = await supabase.from('intake_links').select('*').eq('id', draft.link_id).maybeSingle();
       link = data ?? null;
     }
+    // Sprache am Entwurf: was der Kunde im Menü gewählt hat (jeder Aufruf trägt
+    // sie mit), sonst einmalig die des Links. Schreibt nur bei einer Änderung.
+    await rememberDraftLanguage(supabase, draft, callLanguage(body) ?? (rowLanguage(draft) ? null : rowLanguage(link)));
     let ownerName: string | null = null;
     if (link?.owner_user_id) {
       const { data } = await supabase.from('profiles').select('full_name').eq('user_id', link.owner_user_id).maybeSingle();
@@ -83,6 +125,7 @@ serve(async (req) => {
         link: link ? publicLink(link, ownerName) : null,
         packages,
         locked,
+        mitarbeit: await mitarbeitInfo(supabase, draft, found.token),
       });
     }
 
@@ -139,10 +182,22 @@ serve(async (req) => {
       return fail('rate_limited', 'Zu viele Speichervorgänge. Bitte kurz warten.');
     }
 
-    const patchIn = (body?.patch ?? {}) as Record<string, unknown>;
-    if (JSON.stringify(patchIn).length > MAX_PAYLOAD_BYTES) {
+    const patchIn = { ...((body?.patch ?? {}) as Record<string, unknown>) };
+    const ops: Op[] | null = opsAusBody(body?.ops);
+    if (JSON.stringify(patchIn).length + JSON.stringify(ops ?? []).length > MAX_PAYLOAD_BYTES) {
       return fail('invalid_request', 'Die Aufnahme ist zu groß. Bitte kürzen Sie die Freitexte.');
     }
+
+    // Eingeladene Kollegin (Rolle „beschreiben“): erst nach ihrer Bestätigung, und nur die Stelle.
+    const ich = ichVon(draft, found.token);
+    if (rolleVon(found.token) === 'beschreiben') {
+      if (!ich.bestaetigt) return fail('not_allowed', 'Bitte bestätigen Sie zuerst Ihre E-Mail-Adresse.');
+      for (const k of Object.keys(patchIn)) {
+        if (!(CONTENT_FIELDS as readonly string[]).includes(k) && k !== 'title' && k !== 'completeness') delete patchIn[k];
+      }
+    }
+    // Mit Änderungen je Antwort kommen die großen Felder nicht mehr als Block.
+    if (ops) for (const f of OPS_FELDER) delete patchIn[f];
 
     const update: Record<string, unknown> = {};
 
@@ -157,6 +212,21 @@ serve(async (req) => {
     }
     if ('contract_type' in patchIn) {
       update.contract_type = patchIn.contract_type === 'freelance' ? 'freelance' : 'full-time';
+    }
+    // Herkunft: nur bekannte Antworten; „Von wem?“ nur bei Empfehlung. Die Quelle aus dem
+    // Website-Link zählt nur beim ersten Mal (erste Quelle gewinnt), damit ein späterer Link sie nicht überschreibt.
+    if ('herkunft' in patchIn) {
+      const h = patchIn.herkunft;
+      update.herkunft = typeof h === 'string' && (HERKUNFT as readonly string[]).includes(h) ? h : null;
+      if (update.herkunft !== 'empfehlung') update.herkunft_von = null;
+    }
+    if ('herkunft_von' in patchIn && (update.herkunft ?? draft.herkunft) === 'empfehlung') {
+      const v = patchIn.herkunft_von;
+      update.herkunft_von = typeof v === 'string' ? v.trim().slice(0, 120) || null : null;
+    }
+    if ('quelle' in patchIn && !draft.quelle) {
+      const q = quelleSauber(patchIn.quelle);
+      if (q) update.quelle = q;
     }
     if ('completeness' in patchIn) {
       const value = Number(patchIn.completeness);
@@ -202,21 +272,50 @@ serve(async (req) => {
     );
     if (hasTitle && draft.capture_state === 'started') update.capture_state = 'in_progress';
 
-    if (Object.keys(update).length === 0) {
+    if (Object.keys(update).length === 0 && !(ops && ops.length)) {
       await touchDraft(supabase, draft.id, {}, tokenId);
-      return json({ draft: publicDraft(draft, await contractState(supabase, draft.id)), link: link ? publicLink(link, ownerName) : null, packages, locked: false });
+      return json({
+        draft: publicDraft(draft, await contractState(supabase, draft.id)), link: link ? publicLink(link, ownerName) : null, packages, locked: false,
+        mitarbeit: await mitarbeitInfo(supabase, draft, found.token),
+      });
     }
 
-    const { data: saved, error } = await supabase
-      .from('intake_drafts')
-      .update({
-        ...update,
-        last_activity_at: new Date().toISOString(),
-        purge_after: inDays(DRAFT_DAYS),
-      })
-      .eq('id', draft.id)
-      .select('*')
-      .single();
+    // ---- Schreiben --------------------------------------------------------
+    // Ohne Änderungen je Antwort wie bisher. Mit ihnen: in den AKTUELLEN Stand einsetzen
+    // und nur schreiben, wenn niemand dazwischen gespeichert hat (sonst neu lesen, bis zu 5x).
+    let saved: DraftRowLike | null = null;
+    let error: { message: string } | null = null;
+    let aktuell: DraftRowLike = draft;
+    for (let versuch = 0; versuch < 5; versuch++) {
+      if (versuch > 0) {
+        const { data } = await supabase.from('intake_drafts').select('*').eq('id', draft.id).single();
+        if (!data) break;
+        aktuell = data;
+      }
+      const schreiben: Record<string, unknown> = { ...update };
+      if (ops && ops.length) {
+        const felder = [...new Set(ops.map((o) => o.feld))];
+        const stand = applyOps(Object.fromEntries(OPS_FELDER.map((f) => [f, aktuell[f] ?? null])), ops);
+        for (const f of felder) schreiben[f] = stand[f];
+        schreiben.dyn = werEintragen(schreiben.dyn ?? aktuell.dyn, ops, ich);
+        const titel = (stand.built as Record<string, unknown> | null)?.title;
+        if (typeof titel === 'string' && !('title' in schreiben)) schreiben.title = titel.trim().slice(0, 300) || null;
+        if ((titel || aktuell.title) && aktuell.capture_state === 'started') schreiben.capture_state = 'in_progress';
+      }
+      let q = supabase
+        .from('intake_drafts')
+        .update({
+          ...schreiben,
+          last_activity_at: new Date().toISOString(),
+          purge_after: inDays(DRAFT_DAYS),
+        })
+        .eq('id', draft.id);
+      if (ops && ops.length) q = q.eq('updated_at', aktuell.updated_at);
+      const res = await q.select('*').maybeSingle();
+      error = res.error;
+      saved = res.data;
+      if (saved || error || !(ops && ops.length)) break;
+    }
 
     if (!error && tokenId) {
       await supabase
@@ -253,9 +352,10 @@ serve(async (req) => {
       link: link ? publicLink(link, ownerName) : null,
       packages,
       locked: false,
+      mitarbeit: await mitarbeitInfo(supabase, saved, found.token),
     });
   } catch (e) {
     console.error('[intake-draft]', e);
     return fail('internal_error', 'Unerwarteter Fehler.');
   }
-});
+}));

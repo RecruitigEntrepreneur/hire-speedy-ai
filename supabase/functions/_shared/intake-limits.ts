@@ -113,6 +113,14 @@ export const LIMITS = {
   terminEinladen: (recruiterId: string): LimitRule[] => [
     { zweck: 'termin-einladen', scope: 'mail', key: recruiterId, limit: 30, windowSeconds: 86400 },
   ],
+  /** Demo-Termine der Website (30.11.2026): ansehen großzügig, Buchen höchstens 3 je E-Mail und Tag. */
+  demoSeite: (ip: string | null): LimitRule[] => [
+    { zweck: 'demo-seite', scope: 'ip', key: ip, limit: 120 },
+  ],
+  demoBuchen: (ip: string | null, email: string): LimitRule[] => [
+    { zweck: 'demo-buchen', scope: 'ip', key: ip, limit: 10 },
+    { zweck: 'demo-buchen', scope: 'email', key: email.toLowerCase(), limit: 3, windowSeconds: 86400 },
+  ],
   terminVerwalten: (ip: string | null): LimitRule[] => [
     { zweck: 'termin-verwalten', scope: 'ip', key: ip, limit: 60 },
   ],
@@ -215,6 +223,14 @@ export const LIMITS = {
   clientVerify: (email: string, ip: string | null): LimitRule[] => [
     { zweck: 'kunde-code-eingabe', scope: 'email', key: email, limit: 30  },
     { zweck: 'kunde-code-eingabe', scope: 'ip',    key: ip,    limit: 100 },
+  ],
+  /**
+   * Öffentlicher Headhunter-Link (/…?via=kennung): Öffnen zählt einen Aufruf.
+   * Großzügig wie beim Öffnen eines Aufnahme-Links; die Grenze schützt nur den Zähler.
+   */
+  recruiterLink: (ip: string | null, key: string): LimitRule[] => [
+    { zweck: 'hh-link', scope: 'ip',   key: ip,  limit: 30  },
+    { zweck: 'hh-link', scope: 'link', key: key, limit: 600 },
   ],
   /** Impressum lesen: Firecrawl und KI kosten Geld; ein Vorgang braucht das ein-, zweimal. */
   recruiterEnrich: (caseId: string, ip: string | null): LimitRule[] => [

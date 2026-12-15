@@ -33,13 +33,16 @@ import {
   Lock,
   Unlock,
 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useRecruiterPending } from '@/components/verification/RecruiterAccessGate';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
+import i18n from '@/i18n';
+import { useRecruiterPipeline, PIPELINE_LABELS, type PipelineStageKey } from '@/hooks/useRecruiterPipeline';
+import { intlLocale } from '@/i18n/languages';
 import { JobActionCard } from '@/components/recruiter/JobActionCard';
 import { JobPreviewPanel } from '@/components/recruiter/JobPreviewPanel';
 import { ActivationConfirmDialog, SlotLimitDialog, type ConfirmResult } from '@/components/recruiter/ActivationConfirmDialog';
-import { CandidateSubmitForm } from '@/components/recruiter/CandidateSubmitForm';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { VorstellenFenster } from '@/components/recruiter/vorstellen/VorstellenFenster';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { useJobSubmissionStats } from '@/hooks/useJobSubmissionStats';
 import { MySearchesList } from '@/components/recruiter/search/MySearchesList';
@@ -47,7 +50,8 @@ import { useJobActivation } from '@/hooks/useJobActivation';
 import { formatAnonymousCompany } from '@/lib/anonymousCompanyFormat';
 import { verdienstJeTag } from '@/lib/recruiterContracting';
 import { formatDistanceToNow } from 'date-fns';
-import { de } from 'date-fns/locale';
+import { useTranslation, Trans } from 'react-i18next';
+import { dateFnsLocale } from '@/components/recruiter/search/dateLocale';
 import { Honorar } from '@/components/recruiter/Honorar';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -87,9 +91,9 @@ type SortKey = 'newest' | 'fee';
 const TOP_TAB_LIMIT = 10;
 
 /** Filter als ruhige Textknöpfe; gesetzte Filter heben sich ab. */
-const FILTER_TRIGGER = 'h-8 w-auto gap-1 border-0 bg-transparent px-2 text-sm text-muted-foreground shadow-none hover:text-foreground focus:ring-0 focus:ring-offset-0 [&>span]:truncate';
+const FILTER_TRIGGER = 'h-9 w-auto gap-1 rounded-full border bg-card px-3.5 text-sm text-muted-foreground shadow-none hover:text-foreground focus:ring-0 focus:ring-offset-0 [&>span]:truncate';
 const FILTER_ACTIVE = 'font-medium text-foreground';
-const REMOTE_FILTER_LABELS: Record<string, string> = { remote: 'Remote', hybrid: 'Hybrid', onsite: 'Vor Ort' };
+
 const LEVEL_FILTER_LABELS: Record<string, string> = { junior: 'Junior', mid: 'Mid', senior: 'Senior', lead: 'Lead', 'c-level': 'C-Level' };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -107,71 +111,21 @@ const calculateEarning = (
   return Math.round(avg * (feePercentage / 100));
 };
 
-const formatEuroShort = (n: number) => {
-  if (n >= 1000) return `€${Math.round(n / 1000)}k`;
-  return `€${n}`;
-};
+// Ausgeschrieben statt „€61k“ (24.11.2026)
+const formatEuroShort = (n: number) => `${Math.round(n).toLocaleString(intlLocale(i18n.language))} €`;
 
-// ─── Stage Pipeline (like CandidateActiveProcesses) ─────────────────────────
+// ─── Stufen der Leiste „Daran arbeitest du“ ─────────────────────────────────
+// Dieselben sechs Stufen wie Pipeline und Termin-Fenster (24.11.2026). Vorher kannte die Leiste
+// Stufen wie „Interview geführt“ nicht und zeigte dann „Neu“ mit nur einem Strich.
+const PIPE_ORDER: PipelineStageKey[] = ['submitted', 'in_review', 'interview_1', 'interview_2', 'offer', 'placed'];
 
-const STAGE_ORDER = ['submitted', 'screening', 'interview', 'offer', 'hired'] as const;
-
-const STAGE_CONFIG: Record<string, { label: string; shortLabel: string; dotColor: string; className: string }> = {
-  new:                  { label: 'Neu',                shortLabel: 'Neu',       dotColor: 'bg-muted-foreground',   className: 'bg-muted text-muted-foreground' },
-  submitted:            { label: 'Eingereicht',        shortLabel: 'Einger.',   dotColor: 'bg-blue-500',           className: 'bg-blue-500/10 text-blue-600 border-blue-500/20' },
-  screening:            { label: 'Screening',          shortLabel: 'Screen.',   dotColor: 'bg-violet-500',         className: 'bg-violet-500/10 text-violet-600 border-violet-500/20' },
-  shortlisted:          { label: 'Shortlisted',        shortLabel: 'Short.',    dotColor: 'bg-indigo-500',         className: 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20' },
-  interview_requested:  { label: 'Interview angefragt', shortLabel: 'Angefr.',  dotColor: 'bg-amber-500',          className: 'bg-amber-500/10 text-amber-600 border-amber-500/20' },
-  candidate_opted_in:   { label: 'Opt-In erteilt',     shortLabel: 'Opt-In',    dotColor: 'bg-cyan-500',           className: 'bg-cyan-500/10 text-cyan-600 border-cyan-500/20' },
-  interview:            { label: 'Interview',          shortLabel: 'Interv.',   dotColor: 'bg-amber-500',          className: 'bg-amber-500/10 text-amber-600 border-amber-500/20' },
-  interview_scheduled:  { label: 'Interview geplant',  shortLabel: 'Geplant',   dotColor: 'bg-green-500',          className: 'bg-green-500/10 text-green-600 border-green-500/20' },
-  offer:                { label: 'Angebot',            shortLabel: 'Angebot',   dotColor: 'bg-emerald-500',        className: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' },
-  hired:                { label: 'Eingestellt',        shortLabel: 'Eingest.',  dotColor: 'bg-green-600',          className: 'bg-green-500/10 text-green-700 border-green-500/30' },
-};
-
-function getStageInfo(stage: string | null) {
-  return STAGE_CONFIG[stage || 'new'] || STAGE_CONFIG.new;
-}
-
-function getStageIndex(stage: string | null): number {
-  const idx = STAGE_ORDER.indexOf((stage || 'submitted') as any);
-  return idx >= 0 ? idx : 0;
-}
-
-function MiniStagePipeline({ currentStage }: { currentStage: string | null }) {
-  const currentIndex = getStageIndex(currentStage);
-
+function MiniStagePipeline({ currentStage }: { currentStage: PipelineStageKey | null }) {
+  const idx = currentStage ? PIPE_ORDER.indexOf(currentStage) : -1;
   return (
-    <div className="flex items-center gap-0.5">
-      {STAGE_ORDER.map((stage) => {
-        const config = getStageInfo(stage);
-        const stageIdx = getStageIndex(stage);
-        const isActive = stage === currentStage || (
-          (currentStage?.startsWith('interview') || currentStage === 'candidate_opted_in') && stage === 'interview'
-        );
-        const isPassed = stageIdx < currentIndex;
-
-        return (
-          <Tooltip key={stage}>
-            <TooltipTrigger asChild>
-              <div
-                className={cn(
-                  'h-1.5 rounded-full transition-all',
-                  isActive ? 'w-5' : 'w-2.5',
-                  isActive ? config.dotColor :
-                  isPassed ? 'bg-green-400' :
-                  'bg-muted-foreground/20'
-                )}
-              />
-            </TooltipTrigger>
-            <TooltipContent side="bottom" className="text-xs">
-              {config.label}
-              {isActive && ' (aktuell)'}
-              {isPassed && ' ✓'}
-            </TooltipContent>
-          </Tooltip>
-        );
-      })}
+    <div className="flex items-center gap-0.5" aria-hidden="true">
+      {PIPE_ORDER.map((k, i) => (
+        <span key={k} className={cn('h-1.5 w-4 rounded-full', i <= idx ? 'bg-klick' : 'bg-muted-foreground/20')} />
+      ))}
     </div>
   );
 }
@@ -188,8 +142,10 @@ interface ActiveJobSubmission {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function RecruiterJobs() {
+  const pending = useRecruiterPending();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation('recruiterJobs');
 
   // Data
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -204,6 +160,7 @@ export default function RecruiterJobs() {
   const [sortBy, setSortBy] = useState<SortKey>('newest');
   const [activeTab, setActiveTab] = useState<TabKey>('all');
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const pipeline = useRecruiterPipeline();
   const [activeJobSubmissions, setActiveJobSubmissions] = useState<ActiveJobSubmission[]>([]);
 
   // Activation dialogs
@@ -335,6 +292,7 @@ export default function RecruiterJobs() {
   // ─── Actions ────────────────────────────────────────────────────────────
 
   const handleActivateClick = useCallback((jobId: string) => {
+    if (pending) return; // Vertrag noch nicht gegengezeichnet: nur Ansehen
     if (isSearching(jobId)) return; // Sucht schon (beenden geht in „Meine Suchen“)
     const job = jobs.find(j => j.id === jobId);
     if (job?.paused_at) return; // Pausierte Stelle: kein „Ich suche“
@@ -343,17 +301,28 @@ export default function RecruiterJobs() {
       return;
     }
     setActivationDialogJobId(jobId);
-  }, [isSearching, effectiveCanActivate, jobs]);
+  }, [pending, isSearching, effectiveCanActivate, jobs]);
+
+  // Rundgang (lib/recruiterTour.ts): Die Bühne öffnet „Aktiv suchen“ für die Beispielstelle selbst,
+  // auch nach Neuladen oder Zurück. Einmal je Adresse, sobald die Stelle in der Liste steht.
+  const tourState = useLocation().state as { tour?: string; jobId?: string } | null;
+  const tourOpened = useRef<string | null>(null);
+  useEffect(() => {
+    const id = tourState?.tour === 'activate' ? tourState.jobId : undefined;
+    if (!id || tourOpened.current === id || !jobs.some(j => j.id === id)) return;
+    tourOpened.current = id;
+    setActivationDialogJobId(id);
+  }, [tourState, jobs]);
 
   const handleConfirmActivation = useCallback(async (): Promise<ConfirmResult> => {
-    if (!activationDialogJobId) return { ok: false, error: 'Keine Stelle gewählt.' };
+    if (!activationDialogJobId) return { ok: false, error: t('list.noJobChosen') };
     const res = await activateJob(activationDialogJobId);
     if (res.success && res.result) {
       fetchJobs(); // Firmenname kommt ab „Ich suche“ aus der View
       return { ok: true, result: res.result };
     }
-    return { ok: false, error: res.error || 'Das hat nicht geklappt.' };
-  }, [activationDialogJobId, activateJob]);
+    return { ok: false, error: res.error || t('list.failed') };
+  }, [activationDialogJobId, activateJob, t]);
 
   // Firmenname ab „Ich suche“ (View: company_revealed) oder wie früher nach Opt-in.
   const isJobRevealed = useCallback((jobId: string): boolean => {
@@ -420,10 +389,10 @@ export default function RecruiterJobs() {
       .map(j => {
         const stats = submissionStats[j.id];
         const mySubs = activeJobSubmissions.filter(s => s.job_id === j.id);
-        // Pick the submission that's furthest in the pipeline
-        const bestSub = mySubs.length > 0
-          ? mySubs.reduce((best, s) => getStageIndex(s.stage) > getStageIndex(best.stage) ? s : best, mySubs[0])
-          : null;
+        // Die Vorstellung, die am weitesten ist; beendete (abgesagt, zurückgezogen) zählen nicht
+        const rang = (id: string) => (pipeline?.stageOf[id] ? PIPE_ORDER.indexOf(pipeline.stageOf[id]) : -1);
+        const laufend = mySubs.filter(x => rang(x.id) >= 0);
+        const bestSub = laufend.length > 0 ? laufend.reduce((best, x) => (rang(x.id) > rang(best.id) ? x : best), laufend[0]) : null;
         return {
           id: j.id,
           title: j.title,
@@ -436,14 +405,15 @@ export default function RecruiterJobs() {
           hiringUrgency: j.hiring_urgency,
           earning: calculateEarning(j.salary_min, j.salary_max, j.recruiter_fee_percentage),
           submittedCount: stats?.submissionCount || 0,
-          stage: bestSub?.stage || null,
+          stage: bestSub ? pipeline!.stageOf[bestSub.id] : null,
+          hatVorstellung: mySubs.length > 0,
           submittedAt: bestSub?.submitted_at || null,
           companyRevealed: bestSub?.company_revealed || revealedJobIds.has(j.id) || !!j.company_revealed,
           // Kommt aus recruiter_jobs_view und ist ohne Reveal bereits null.
           companyName: j.company_name,
         };
       });
-  }, [jobs, activeJobIds, submissionStats, activeJobSubmissions, revealedJobIds]);
+  }, [jobs, activeJobIds, submissionStats, activeJobSubmissions, revealedJobIds, pipeline]);
 
   const selectedJob = useMemo(() => jobs.find(j => j.id === selectedJobId), [jobs, selectedJobId]);
   const isPanelOpen = !!selectedJob;
@@ -458,18 +428,6 @@ export default function RecruiterJobs() {
 
   const urgentCount = tabCounts.urgent;
 
-  // Smart greeting: extract first name from full_name or email
-  const rawName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || '';
-  const firstName = rawName.split(/[\s.]+/)[0]; // "Marko Benko" → "Marko", "marko.benko" → "marko"
-  const capitalizedName = firstName ? firstName.charAt(0).toUpperCase() + firstName.slice(1) : '';
-
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Guten Morgen';
-    if (hour < 17) return 'Hallo';
-    return 'Guten Abend';
-  };
-
   // ─── Render ─────────────────────────────────────────────────────────────
 
   if (loading) {
@@ -483,40 +441,39 @@ export default function RecruiterJobs() {
   }
 
   const tabs: { key: TabKey; label: string; count: number }[] = [
-    { key: 'all', label: 'Alle', count: tabCounts.all },
-    { key: 'urgent', label: 'Dringend', count: tabCounts.urgent },
-    { key: 'new', label: 'Neu', count: tabCounts.new },
-    { key: 'top', label: 'Top', count: tabCounts.top },
-    { key: 'mine', label: 'Meine Suchen', count: tabCounts.mine },
+    { key: 'all', label: t('list.tabs.all'), count: tabCounts.all },
+    { key: 'urgent', label: t('list.tabs.urgent'), count: tabCounts.urgent },
+    { key: 'new', label: t('list.tabs.new'), count: tabCounts.new },
+    { key: 'top', label: t('list.tabs.top'), count: tabCounts.top },
+    { key: 'mine', label: t('list.tabs.mine'), count: tabCounts.mine },
   ];
 
   return (
     <DashboardLayout>
-      <div className="flex flex-col h-[calc(100vh-4rem)] max-w-7xl">
+      {/* Am Handy scrollt die ganze Seite (keine Liste im Kasten), ab md feste Höhe mit eigenem Scrollen */}
+      <div className="flex flex-col max-w-7xl md:h-[calc(100vh-4rem)]">
         {/* ── Hero: Compact KPI Strip + Process Cards ── */}
         <div className="shrink-0 py-3 space-y-3">
-          {/* Kopf: Begrüßung und eine ruhige Zeile statt drei bunter Pillen (19.10.2026).
+          {/* Kopf: Titel und eine ruhige Zeile statt drei bunter Pillen (19.10.2026).
               Farbe nur mit Bedeutung: Rot dringend, Grün Geld. */}
           <div>
-            <h1 className="truncate text-xl font-semibold tracking-tight">
-              {getGreeting()}{capitalizedName ? `, ${capitalizedName}` : ''}
+            <h1 className="truncate text-2xl font-semibold tracking-tight">
+              {/* Seitentitel wie im Menü statt einer zweiten Begrüßung neben der Übersicht (17.11.2026) */}
+              {t('list.pageTitle')}
             </h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {jobs.length} offene {jobs.length === 1 ? 'Stelle' : 'Stellen'}
-              {urgentCount > 0 && <> · <span className="text-destructive">{urgentCount} dringend</span></>}
-              {kpis.totalPotential > 0 && <> · <span className="font-medium text-emerald-500"><Honorar>{formatEuroShort(kpis.totalPotential)}</Honorar></span> mögliches Honorar</>}
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t('list.openJobs', { count: jobs.length })}
+              {urgentCount > 0 && <> · <span className="text-destructive">{t('list.urgentCount', { count: urgentCount })}</span></>}
+              {kpis.totalPotential > 0 && <> · <Trans t={t} i18nKey="list.potentialFee" components={{ fee: <span><Honorar>{formatEuroShort(kpis.totalPotential)}</Honorar></span> }} /></>}
             </p>
           </div>
 
           {/* Active Jobs — Horizontal Process Cards */}
           {myActiveJobsData.length > 0 && (
             <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <Briefcase className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Meine aktiven Jobs ({myActiveJobsData.length})
-                </span>
-              </div>
+              <h2 className="text-[15px] font-semibold tracking-tight">
+                {t('list.myActiveJobs')} <span className="font-normal text-muted-foreground">{myActiveJobsData.length}</span>
+              </h2>
 
               <div className="relative">
                 {canScrollLeft && (
@@ -532,9 +489,8 @@ export default function RecruiterJobs() {
                   style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
                 >
                   {myActiveJobsData.map((job) => {
-                    const stageInfo = getStageInfo(job.stage);
                     const timeSince = job.submittedAt
-                      ? formatDistanceToNow(new Date(job.submittedAt), { locale: de, addSuffix: true })
+                      ? formatDistanceToNow(new Date(job.submittedAt), { locale: dateFnsLocale(i18n.language), addSuffix: true })
                       : null;
 
                     const anonLabel = job.companyRevealed
@@ -552,55 +508,21 @@ export default function RecruiterJobs() {
                     return (
                       <div
                         key={job.id}
+                        role="button"
+                        tabIndex={0}
                         onClick={() => setSelectedJobId(job.id)}
-                        className={cn(
-                          'shrink-0 w-56 rounded-lg border p-2.5 transition-all hover:shadow-sm group cursor-pointer',
-                          'hover:border-muted-foreground/30'
-                        )}
+                        onKeyDown={(e) => { if (e.key === 'Enter') setSelectedJobId(job.id); }}
+                        className="w-56 shrink-0 cursor-pointer rounded-xl border bg-card p-3 transition-colors hover:bg-accent/30"
                       >
-                        {/* Row 1: Company + link */}
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          {job.companyRevealed
-                            ? <Unlock className="h-3 w-3 text-green-500 shrink-0" />
-                            : <Lock className="h-3 w-3 text-muted-foreground shrink-0" />
-                          }
-                          <span className="text-xs font-medium truncate flex-1">{anonLabel}</span>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-5 w-5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                            onClick={(e) => { e.stopPropagation(); navigate(`/recruiter/jobs/${job.id}`); }}
-                          >
-                            <ExternalLink className="h-3 w-3" />
-                          </Button>
-                        </div>
-
-                        {/* Row 2: Job title */}
-                        <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                          {job.title}
+                        {/* Stelle zuerst, darunter die Firma (ohne Schloss; verdeckt steht nur die Umschreibung) */}
+                        <p className="truncate text-sm font-medium">{job.title}</p>
+                        <p className="truncate text-xs text-muted-foreground">{anonLabel}</p>
+                        <div className="mt-2.5"><MiniStagePipeline currentStage={job.stage} /></div>
+                        <p className="mt-1.5 truncate text-xs text-muted-foreground">
+                          {job.stage && timeSince
+                            ? `${PIPELINE_LABELS[job.stage]} · ${t('list.submittedAgo', { when: timeSince })}`
+                            : job.hatVorstellung ? t('list.noneRunning') : t('list.notSubmittedYet')}
                         </p>
-
-                        {/* Row 3: Stage pipeline + badge */}
-                        <div className="flex items-center justify-between gap-2 mt-2">
-                          <MiniStagePipeline currentStage={job.stage} />
-                          <Badge
-                            variant="outline"
-                            className={cn('shrink-0 text-[9px] px-1.5 py-0 leading-4', stageInfo.className)}
-                          >
-                            {stageInfo.shortLabel}
-                          </Badge>
-                        </div>
-
-                        {/* Row 4: Context info */}
-                        <div className="flex items-center justify-between mt-1.5">
-                          <span className="text-[10px] text-muted-foreground inline-flex items-center gap-1 truncate">
-                            <Clock className="h-2.5 w-2.5 shrink-0" />
-                            {timeSince || 'Noch nicht eingereicht'}
-                          </span>
-                          <span className="text-[10px] font-semibold text-emerald-500 tabular-nums shrink-0">
-                            {job.earning ? <Honorar>{formatEuroShort(job.earning)}</Honorar> : ''}
-                          </span>
-                        </div>
                       </div>
                     );
                   })}
@@ -613,33 +535,33 @@ export default function RecruiterJobs() {
         {/* ── Filter + Reiter ── (19.10.2026: Filter ohne Rahmen, Reiter unterstrichen statt
             schwarzer Knopf mit Symbolen — gleiche Reihenfolge wie vorher) */}
         <div className="shrink-0 space-y-3 pb-0" data-tour="jobs.filters">
-          <div className="flex flex-wrap items-center gap-1">
-            <div className="relative mr-2 min-w-[180px] max-w-xs flex-1">
-              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[180px] max-w-xs flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Titel oder Skill"
+                placeholder={t('list.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-8 pl-8 text-sm"
+                className="h-9 rounded-full pl-9 text-sm"
               />
             </div>
             <Select value={remoteFilter} onValueChange={setRemoteFilter}>
               <SelectTrigger className={cn(FILTER_TRIGGER, remoteFilter !== 'all' && FILTER_ACTIVE)}>
-                <SelectValue>{remoteFilter === 'all' ? 'Remote' : REMOTE_FILTER_LABELS[remoteFilter]}</SelectValue>
+                <SelectValue>{remoteFilter === 'all' ? t('list.filter.remote') : t(`list.remote.${remoteFilter}`, { defaultValue: remoteFilter })}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Remote: alle</SelectItem>
-                <SelectItem value="remote">Remote</SelectItem>
-                <SelectItem value="hybrid">Hybrid</SelectItem>
-                <SelectItem value="onsite">Vor Ort</SelectItem>
+                <SelectItem value="all">{t('list.filter.remoteAll')}</SelectItem>
+                <SelectItem value="remote">{t('list.remote.remote')}</SelectItem>
+                <SelectItem value="hybrid">{t('list.remote.hybrid')}</SelectItem>
+                <SelectItem value="onsite">{t('list.remote.onsite')}</SelectItem>
               </SelectContent>
             </Select>
             <Select value={levelFilter} onValueChange={setLevelFilter}>
               <SelectTrigger className={cn(FILTER_TRIGGER, levelFilter !== 'all' && FILTER_ACTIVE)}>
-                <SelectValue>{levelFilter === 'all' ? 'Level' : LEVEL_FILTER_LABELS[levelFilter]}</SelectValue>
+                <SelectValue>{levelFilter === 'all' ? t('list.filter.level') : LEVEL_FILTER_LABELS[levelFilter]}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Level: alle</SelectItem>
+                <SelectItem value="all">{t('list.filter.levelAll')}</SelectItem>
                 <SelectItem value="junior">Junior</SelectItem>
                 <SelectItem value="mid">Mid</SelectItem>
                 <SelectItem value="senior">Senior</SelectItem>
@@ -650,10 +572,10 @@ export default function RecruiterJobs() {
             {industries.length > 0 && (
               <Select value={industryFilter} onValueChange={setIndustryFilter}>
                 <SelectTrigger className={cn(FILTER_TRIGGER, 'max-w-[220px]', industryFilter !== 'all' && FILTER_ACTIVE)}>
-                  <SelectValue>{industryFilter === 'all' ? 'Branche' : industryFilter}</SelectValue>
+                  <SelectValue>{industryFilter === 'all' ? t('list.filter.industry') : industryFilter}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Branche: alle</SelectItem>
+                  <SelectItem value="all">{t('list.filter.industryAll')}</SelectItem>
                   {industries.map(ind => (
                     <SelectItem key={ind} value={ind}>{ind}</SelectItem>
                   ))}
@@ -661,33 +583,31 @@ export default function RecruiterJobs() {
               </Select>
             )}
             <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortKey)}>
-              <SelectTrigger className={cn(FILTER_TRIGGER, 'ml-auto')}>
-                <SelectValue placeholder="Sortierung" />
+              <SelectTrigger className={cn(FILTER_TRIGGER, 'ml-auto border-0 bg-transparent px-2')}>
+                <SelectValue placeholder={t('list.sort.placeholder')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="newest">Neueste zuerst</SelectItem>
-                <SelectItem value="fee">Höchste Fee</SelectItem>
+                <SelectItem value="newest">{t('list.sort.newest')}</SelectItem>
+                <SelectItem value="fee">{t('list.sort.fee')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
-          <div className="flex flex-wrap gap-x-5 border-b border-border" role="tablist" aria-label="Jobs filtern">
-            {tabs.map(tab => (
+          {/* Reiter als Pillen wie beim Kunden (24.11.2026); leere Reiter erscheinen nicht */}
+          <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label={t('list.tabsAria')}>
+            {tabs.filter(tab => tab.key === 'all' || tab.count > 0 || activeTab === tab.key).map(tab => (
               <button
                 key={tab.key}
                 type="button"
                 role="tab"
                 aria-selected={activeTab === tab.key}
                 className={cn(
-                  '-mb-px inline-flex items-center gap-1.5 border-b-2 pb-2 pt-1 text-sm transition-colors',
-                  activeTab === tab.key
-                    ? 'border-foreground font-medium text-foreground'
-                    : 'border-transparent text-muted-foreground hover:text-foreground',
+                  'h-8 shrink-0 whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors',
+                  activeTab === tab.key ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
                 )}
                 onClick={() => setActiveTab(tab.key)}
               >
-                {tab.label}
-                <span className="text-xs tabular-nums text-muted-foreground">{tab.count}</span>
+                {tab.label} <span className="font-normal tabular-nums">{tab.count}</span>
               </button>
             ))}
           </div>
@@ -698,21 +618,21 @@ export default function RecruiterJobs() {
           {/* Feed — scrolls independently */}
           <div
             className={cn(
-              'overflow-y-auto space-y-2 pr-1 transition-all duration-300',
-              isPanelOpen ? 'w-1/2' : 'w-full',
+              'space-y-2 transition-all duration-300 md:overflow-y-auto md:pr-1',
+              isPanelOpen ? 'w-full lg:w-1/2' : 'w-full',
             )}
           >
             {activeTab === 'mine' ? (
               <MySearchesList onSubmit={(jobId, title) => setSubmitDialogJob({ jobId, title })} />
             ) : filteredJobs.length === 0 ? (
-              <Card className="border-border/30 bg-card">
+              <Card>
                 <CardContent className="py-12 text-center">
                   <Briefcase className="mx-auto h-10 w-10 text-muted-foreground/30" />
-                  <h3 className="mt-3 font-semibold">Keine Jobs gefunden</h3>
+                  <h3 className="mt-3 text-[15px] font-semibold tracking-tight">{t('list.empty.title')}</h3>
                   <p className="text-sm text-muted-foreground">
                     {searchQuery || remoteFilter !== 'all'
-                      ? 'Passe deine Filter an'
-                      : 'Bald verfügbar'}
+                      ? t('list.empty.adjust')
+                      : t('list.empty.soon')}
                   </p>
                 </CardContent>
               </Card>
@@ -747,7 +667,7 @@ export default function RecruiterJobs() {
           {/* Panel — scrolls independently, 50% width */}
           {isPanelOpen && selectedJob && (
             <div className="hidden lg:block w-1/2 overflow-hidden" data-tour="jobs.preview">
-              <Card className="h-full border-border shadow-none">
+              <Card className="h-full">
                 <CardContent className="p-0 h-full">
                   <JobPreviewPanel
                     job={selectedJob}
@@ -832,26 +752,14 @@ export default function RecruiterJobs() {
         </SheetContent>
       </Sheet>
 
-      {/* Quick-Submit Dialog (from activation success step) */}
-      <Dialog open={!!submitDialogJob} onOpenChange={(o) => { if (!o) setSubmitDialogJob(null); }}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Kandidat einreichen</DialogTitle>
-          </DialogHeader>
-          {submitDialogJob && (
-            <CandidateSubmitForm
-              jobId={submitDialogJob.jobId}
-              jobTitle={submitDialogJob.title}
-              initialCandidateId={submitDialogJob.candidateId}
-              onSuccess={() => {
-                setSubmitDialogJob(null);
-                fetchRevealedJobs();
-                refetchActivations();
-              }}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* Schnell-Vorstellen (aus dem Erfolgsschritt der Aktivierung): neuer Einreichungsweg */}
+      <VorstellenFenster
+        open={!!submitDialogJob}
+        onOpenChange={(o) => { if (!o) setSubmitDialogJob(null); }}
+        jobId={submitDialogJob?.jobId ?? null}
+        candidate={submitDialogJob?.candidateId ? { id: submitDialogJob.candidateId, name: '' } : null}
+        onSubmitted={() => { fetchRevealedJobs(); refetchActivations(); }}
+      />
     </DashboardLayout>
   );
 }

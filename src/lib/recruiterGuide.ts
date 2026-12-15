@@ -1,14 +1,8 @@
 /**
- * Begleiteter Rundgang für Headhunter (Entscheidung 21.09.2026): sechs Kapitel,
- * seitenübergreifend. Der Headhunter klickt Menüpunkte und die erste Position
- * selbst; alles andere geht mit „Weiter“. Unumkehrbares („Ich suche“, Einreichen)
- * wird nur gezeigt. Wo ein neuer Headhunter noch nichts sieht, erklärt ein
- * Beispiel im Rundgang. Ziele sind CSS-Selektoren, meist [data-tour="…"].
+ * Technik der begleiteten Rundgänge (Headhunter und Kunde): Schritt-Typ, Seitenabgleich,
+ * Platz der Karte, Merker. Die Schritte selbst stehen in lib/recruiterTour.ts (Headhunter)
+ * und lib/clientGuide.ts (Kunde). Ziele sind CSS-Selektoren, meist [data-tour="…"].
  */
-
-export type GuideExample = 'job' | 'submit' | 'candidate' | 'pipeline' | 'optin' | 'task' | 'interview'
-  // Kunden-Rundgang (lib/clientGuide.ts)
-  | 'clientSubmit' | 'clientStatus' | 'clientCandidate';
 
 export interface GuideStep {
   id: string;
@@ -16,21 +10,64 @@ export interface GuideStep {
   chapter: number;
   /** Pfad, auf dem der Schritt spielt; `:id` steht für einen beliebigen Abschnitt. */
   route: string;
+  /**
+   * Adresse zum Hinnavigieren, wenn sie mehr als `route` braucht, etwa einen Reiter
+   * (`/dashboard/jobs?tab=review`). Ohne Angabe gilt `route`.
+   */
+  path?: string;
+  /** Bild auf der Beispiel-Bühne des Kunden-Rundgangs (`/dashboard/rundgang`). */
+  scene?: string;
   /** Hervorgehobenes Element; ohne Ziel steht die Karte in der Mitte. */
   target?: string;
   title: string;
   body: string;
   /** Text, wenn der Headhunter das Ziel nicht selbst anklicken kann (Handy, schmales Fenster). */
   narrowBody?: string;
-  example?: GuideExample;
-  /** Beispiel nur zeigen, wenn das Ziel fehlt, etwa ohne offene Positionen. */
-  exampleWhenMissing?: boolean;
   /**
    * Der Headhunter klickt das Ziel selbst. Mit `to` geht es weiter, sobald diese
    * Seite offen ist, sonst direkt nach dem Klick. Unter `minWidth` bleibt das Ziel
    * gesperrt, und der Knopf mit `label` führt weiter.
    */
-  click?: { label: string; to?: string; minWidth?: number };
+  click?: {
+    label: string; to?: string; minWidth?: number;
+    /** So lange bleibt das Ergebnis des Klicks stehen, bevor es weitergeht (Bestätigung nach „Senden“). */
+    delay?: number;
+  };
+  /** Mitmach-Schritt: Ein Zeiger macht den Klick einmal vor, dann klickt der Nutzer (guideDemo.ts). */
+  show?: boolean;
+  /** Wohin der Zeiger tippt, wenn das markierte Ziel größer ist (ganze Zeile, Knopf darin). */
+  pointAt?: string;
+  /**
+   * Der Zeiger fährt nacheinander Stellen an und zeigt dort ein kurzes Schild (Marko 16.11.:
+   * „gefällt uns, wenn sich die Dinge selbst bewegen und es dadurch erklärt wird“).
+   */
+  points?: { at: string; label: string }[];
+  /**
+   * Bereich, der leuchtet, während der Zeiger die `points` anfährt (Stellenseite: Kopf mit Reitern
+   * und Honorar); danach zieht sich das Licht auf `target` zusammen, das der Nutzer anklickt.
+   */
+  pointArea?: string;
+  /**
+   * Nichts abdunkeln, nichts einrahmen: Die Seite bleibt, wie sie ist, die Karte steht oben rechts
+   * (Übersicht, Marko 18.11.: „jeden Bereich kurz erklären, nicht alle leuchten“).
+   */
+  bare?: boolean;
+  /** Beschriftung des Hauptknopfs statt „Weiter“ bzw. „Los geht's“ (etwa „Stelle besetzen“). */
+  nextLabel?: string;
+  /** Bevorzugte Seite der Karte. Bei Menüs „left“: Die Karte steht neben dem offenen Menü. */
+  side?: 'right' | 'bottom' | 'left' | 'top';
+  /**
+   * Die Vorführung öffnet erst ein Menü (Neue Stelle, Glocke, Kandidat anlegen): Die Karte ist schon
+   * am Knopf schmal und lässt dem Menü Platz, beim Aufgehen bleibt sie stehen. Vorher stand sie breit
+   * am Knopf und sprang danach schmal ans Menü (Marko 17.11.: „erscheint zuerst in einer anderen Form
+   * ganz kurz“; „leichter Slide, aber nicht die Form ändern“).
+   */
+  cardAtTarget?: boolean;
+  /**
+   * Bereich, der beim Vorführen leuchtet, während die Bühne das Fenster sichtbar ausfüllt;
+   * danach zieht sich das Licht auf `target` zusammen.
+   */
+  fillArea?: string;
   /** Ziel nur zeigen, nicht anklicken lassen. */
   lockTarget?: boolean;
   /** Schritt nur ab dieser Fensterbreite. */
@@ -53,82 +90,6 @@ export interface GuideStep {
   holdWhile?: string;
 }
 
-export const GUIDE_CHAPTERS = ['Übersicht', 'Offene Jobs', 'Briefing', 'Meine Kandidaten', 'Pipeline', 'Aufgaben & Interviews'] as const;
-
-/** Ab dieser Breite gibt es das Seitenmenü (md). */
-const MENU = 768;
-/** Ab dieser Breite öffnet die Jobvorschau neben der Liste statt als eigenes Fenster (lg). */
-const PANEL = 1024;
-const nav = (href: string) => `[data-tour="nav:${href}"]`;
-const at = (id: string) => `[data-tour="${id}"]`;
-const menuStep = (id: string, chapter: number, route: string, href: string, label: string, title: string): GuideStep => ({
-  id, chapter, route, target: nav(href), title,
-  body: `Klick links im Menü auf „${label}“.`,
-  narrowBody: `Tipp auf „${label} öffnen“.`,
-  click: { label: `${label} öffnen`, to: href, minWidth: MENU },
-});
-
-export const GUIDE_STEPS: GuideStep[] = [
-  // 1 · Übersicht
-  { id: 'welcome', chapter: 1, route: '/recruiter', title: 'Willkommen bei Matchunt',
-    body: 'Wir gehen einmal gemeinsam durch die Plattform. Das dauert etwa drei Minuten. Du klickst selbst, und wir zeigen dir, wie du hier zu deiner ersten Besetzung kommst.' },
-  { id: 'cockpit', chapter: 1, route: '/recruiter', target: at('dashboard.header'), title: 'Dein Cockpit',
-    body: 'Hier startest du jeden Tag. Oben siehst du, was gerade ansteht. Mit „Kandidaten anlegen“ nimmst du jederzeit neue Kandidaten auf.' },
-  { id: 'topJobs', chapter: 1, route: '/recruiter', target: at('dashboard.topJobs'), title: 'Top Jobs',
-    body: 'Eine Auswahl offener Positionen. Alle Positionen, mit Filtern und Sortierung, findest du unter „Offene Jobs“.' },
-  menuStep('navJobs', 1, '/recruiter', '/recruiter/jobs', 'Offene Jobs', 'Auf zu den Positionen'),
-
-  // 2 · Offene Jobs
-  { id: 'filters', chapter: 2, route: '/recruiter/jobs', target: at('jobs.filters'), title: 'Finden, was zu dir passt',
-    body: 'Such nach Stichworten und filtere nach Remote, Level oder Branche. Sortier nach „Höchste Fee“ oder „Wenig Konkurrenz“, um die besten Chancen zuerst zu sehen. Die Reiter „Dringend“, „Neu“ und „Top“ bringen dich schnell zu den heißesten Positionen.' },
-  { id: 'card', chapter: 2, route: '/recruiter/jobs', target: at('jobs.firstCard'), title: 'So liest du eine Position',
-    body: 'Oben stehen die Rolle und deine Fee in Euro. Darunter die Firma, anonym als Branche, Größe und Region, dazu Ort, Gehaltsband und die wichtigsten Skills. Unten siehst du, wie viele Headhunter schon suchen und einreichen.',
-    example: 'job', exampleWhenMissing: true, skipWhenMissing: 'candidatesAdd' },
-  { id: 'activate', chapter: 2, route: '/recruiter/jobs', target: at('jobs.firstCard.activate'), lockTarget: true, title: '„Ich suche“ heißt: Ich bin dabei',
-    body: 'Damit übernimmst du eine Position verbindlich. Das belegt einen deiner Slots und lässt sich derzeit nicht zurücknehmen. Ziel ist die erste Einreichung innerhalb von 14 Tagen. Sag deshalb nur zu, wenn du passende Kandidaten im Kopf hast.' },
-  { id: 'openPreview', chapter: 2, route: '/recruiter/jobs', target: at('jobs.firstCard'), minWidth: PANEL, title: 'Schau genauer hin',
-    body: 'Klick auf die Position. Rechts öffnet sich eine Vorschau.', click: { label: 'Vorschau öffnen' } },
-  { id: 'preview', chapter: 2, route: '/recruiter/jobs', target: at('jobs.preview'), minWidth: PANEL, title: 'Die Vorschau',
-    body: 'Hier stehen die wichtigsten Anforderungen und Eckdaten. Einen Kandidaten vorschlagen kannst du von hier aus, sobald du „Ich suche“ gewählt hast.' },
-  { id: 'openBriefing', chapter: 2, route: '/recruiter/jobs', target: at('jobs.firstCard'), title: 'Zum ganzen Briefing',
-    body: 'Klick noch einmal auf die Position. Dann öffnet sich das vollständige Briefing.',
-    narrowBody: 'Tipp auf „Briefing öffnen“. Dann siehst du das vollständige Briefing zu dieser Position.',
-    click: { label: 'Briefing öffnen', to: '/recruiter/jobs/:id', minWidth: PANEL } },
-
-  // 3 · Briefing
-  { id: 'jobHeader', chapter: 3, route: '/recruiter/jobs/:id', target: '[data-tour-scope="job"] header', title: 'Dein Mandatsbriefing',
-    body: 'Alles, was der Kunde in der Aufnahme gesagt hat, an einem Ort. Damit sprichst du Kandidaten gezielt an, ohne die Firma zu nennen.' },
-  { id: 'jobTabs', chapter: 3, route: '/recruiter/jobs/:id', target: '[data-tour-scope="job"] [role="tablist"]', title: 'Drei Blickwinkel',
-    body: '„Briefing“ für die Details, „Meine Kandidaten“ für deine Vorstellungen zu dieser Position und „Aus der Anzeige“ für den Originaltext.' },
-  { id: 'jobSubmit', chapter: 3, route: '/recruiter/jobs/:id', target: '[data-tour-scope="job"] aside', lockTarget: true, example: 'submit', title: 'So stellst du jemanden vor',
-    body: 'Mit „Vorstellung vorbereiten“ wählst du einen Kandidaten, schreibst deine Einschätzung und bestätigst seine Einwilligung. Nach einer Prüfansicht geht die Vorstellung an den Kunden, zunächst anonym.' },
-  menuStep('navCandidates', 3, '/recruiter/jobs/:id', '/recruiter/candidates', 'Meine Kandidaten', 'Deine Kandidaten'),
-
-  // 4 · Meine Kandidaten
-  { id: 'candidatesAdd', chapter: 4, route: '/recruiter/candidates', target: at('candidates.add'), lockTarget: true, example: 'candidate', title: 'Kandidaten aufnehmen',
-    body: 'Über „Kandidaten anlegen“ lädst du einen Lebenslauf hoch, fügst Text oder ein LinkedIn-Profil ein oder legst Kandidaten nur mit Name und E-Mail an. Danach stehen sie in deiner Liste, etwa so:' },
-  menuStep('navPipeline', 4, '/recruiter/candidates', '/recruiter/submissions', 'Pipeline', 'Deine Pipeline'),
-
-  // 5 · Pipeline
-  { id: 'pipeline', chapter: 5, route: '/recruiter/submissions', target: at('pipeline.overview'), example: 'pipeline', title: 'Jede Vorstellung auf einen Blick',
-    body: 'Hier verfolgst du jede Vorstellung durch die Phasen bis zur Vermittlung. „Offenes Honorar“ zeigt dir, was in deiner Pipeline steckt.' },
-  { id: 'optin', chapter: 5, route: '/recruiter/submissions', target: at('pipeline.overview'), example: 'optin', title: 'Der wichtigste Moment: das Opt-In',
-    body: 'Will der Kunde deinen Kandidaten kennenlernen, steht die Vorstellung auf „Interview angefragt“. Dann holst du die Zustimmung deines Kandidaten ein. Erst danach siehst du, um welche Firma es geht.' },
-  menuStep('navTasks', 5, '/recruiter/submissions', '/recruiter/influence', 'Aufgaben', 'Deine Aufgaben'),
-
-  // 6 · Aufgaben & Interviews
-  { id: 'tasks', chapter: 6, route: '/recruiter/influence', target: at('tasks.list'), example: 'task', title: 'Was jetzt dran ist',
-    body: 'Hier sammelt Matchunt deine nächsten Schritte, sortiert nach Wirkung: Opt-In einholen, nachfassen, Interviews vorbereiten. Am besten startest du jeden Tag hier.' },
-  menuStep('navInterviews', 6, '/recruiter/influence', '/recruiter/interviews', 'Interviews', 'Deine Termine'),
-  { id: 'interviews', chapter: 6, route: '/recruiter/interviews', target: at('interviews.stats'), example: 'interview', title: 'Interviews im Griff',
-    body: 'Alle Termine deiner Kandidaten: heute, diese Woche und noch ohne Termin. Nach jedem Interview hältst du kurz fest, wie es gelaufen ist (Debrief).' },
-  { id: 'done', chapter: 6, route: '/recruiter/interviews', title: 'Bereit für deine erste Vorstellung?',
-    body: 'Such dir eine Position, zu der dir ein Kandidat einfällt. Den Rundgang kannst du jederzeit im Dashboard über „Rundgang“ neu starten.' },
-];
-
-/** Schritte, die bei dieser Fensterbreite vorkommen. */
-export const visibleSteps = (width: number) => GUIDE_STEPS.filter(step => !step.minWidth || width >= step.minWidth);
-
 export function matchRoute(pattern: string, pathname: string): boolean {
   // "/dashboard/aufnahme*": der Pfad selbst und alles darunter.
   if (pattern.endsWith('*')) {
@@ -138,6 +99,28 @@ export function matchRoute(pattern: string, pathname: string): boolean {
   }
   const source = pattern.split('/').map(part => (part.startsWith(':') ? '[^/]+' : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('/');
   return new RegExp(`^${source}/?$`).test(pathname);
+}
+
+/**
+ * Steht der Nutzer auf der Seite dieses Schritts? Hat der Schritt eine eigene Adresse mit
+ * Suchteil (`path`, etwa Reiter oder Bühnenbild), muss auch der stimmen.
+ */
+export function atStep(step: Pick<GuideStep, 'route' | 'path'>, pathname: string, search: string): boolean {
+  if (!matchRoute(step.route, pathname)) return false;
+  const query = step.path?.split('?')[1];
+  if (!query) return true;
+  const here = new URLSearchParams(search);
+  return [...new URLSearchParams(query)].every(([key, value]) => here.get(key) === value);
+}
+
+/**
+ * Nach Browser-Zurück oder -Vor: der Schritt, zu dem die Adresse gehört, vom aktuellen aus
+ * zuerst rückwärts gesucht (zwei Schritte können dieselbe Seite haben). -1, wenn keiner passt.
+ */
+export function nearestStepAt(steps: Pick<GuideStep, 'route' | 'path'>[], from: number, pathname: string, search: string): number {
+  for (let j = from - 1; j >= 0; j -= 1) if (atStep(steps[j], pathname, search)) return j;
+  for (let j = from + 1; j < steps.length; j += 1) if (atStep(steps[j], pathname, search)) return j;
+  return -1;
 }
 
 export interface TourRect { top: number; left: number; width: number; height: number }
@@ -162,45 +145,78 @@ const clamp = (value: number, min: number, max: number) => Math.min(Math.max(val
 /**
  * Karte neben das Ziel: rechts, darunter, links, darüber. Passt nichts, etwa bei
  * einem großen Ziel, kommt sie in die freiere Bildschirmhälfte. Immer im Bild.
+ *
+ * `prefer`: die Seite, auf der die Karte in diesem Schritt schon steht. Solange sie dort
+ * noch passt, bleibt sie dort; sonst spränge sie bei jeder kleinen Verschiebung des
+ * Ziels (Laden, Scrollen) auf eine andere Seite.
  */
-export function placeCard(target: TourRect | null, card: TourSize, viewport: TourSize): CardPlacement {
+export function placeCard(target: TourRect | null, card: TourSize, viewport: TourSize, prefer?: CardPlacement['side']): CardPlacement {
   const centerLeft = Math.max(MARGIN, (viewport.width - card.width) / 2);
   if (!target) return { side: 'center', top: Math.max(MARGIN, (viewport.height - card.height) / 2), left: centerLeft };
   const maxTop = viewport.height - card.height - MARGIN;
   const maxLeft = viewport.width - card.width - MARGIN;
   const midTop = clamp(target.top + target.height / 2 - card.height / 2, MARGIN, maxTop);
   const alignedLeft = clamp(target.left, MARGIN, maxLeft);
-  const right = target.left + target.width + GAP;
-  if (right <= maxLeft) return { side: 'right', left: right, top: midTop };
-  const below = target.top + target.height + GAP;
-  if (below <= maxTop) return { side: 'bottom', top: below, left: alignedLeft };
-  const left = target.left - GAP - card.width;
-  if (left >= MARGIN) return { side: 'left', left, top: midTop };
-  const above = target.top - GAP - card.height;
-  if (above >= MARGIN) return { side: 'top', top: above, left: alignedLeft };
+  const sides: Record<Exclude<CardPlacement['side'], 'center'>, () => CardPlacement | null> = {
+    right: () => { const left = target.left + target.width + GAP; return left <= maxLeft ? { side: 'right', left, top: midTop } : null; },
+    bottom: () => { const top = target.top + target.height + GAP; return top <= maxTop ? { side: 'bottom', top, left: alignedLeft } : null; },
+    left: () => { const left = target.left - GAP - card.width; return left >= MARGIN ? { side: 'left', left, top: midTop } : null; },
+    top: () => { const top = target.top - GAP - card.height; return top >= MARGIN ? { side: 'top', top, left: alignedLeft } : null; },
+  };
+  if (prefer && prefer !== 'center') {
+    const kept = sides[prefer]();
+    if (kept) return kept;
+  }
+  // Breite Ziele (Kopf eines Profils, eine Karte über die ganze Seite): lieber darüber als
+  // links in die Seitenleiste gequetscht.
+  const order = target.width > viewport.width * 0.5 ? (['right', 'bottom', 'top', 'left'] as const) : (['right', 'bottom', 'left', 'top'] as const);
+  for (const side of order) {
+    const placed = sides[side]();
+    if (placed) return placed;
+  }
   const upperHalfFree = target.top + target.height / 2 > viewport.height / 2;
   return { side: 'center', top: upperHalfFree ? MARGIN : Math.max(MARGIN, maxTop), left: centerLeft };
 }
 
-/** Merker im Konto (user_metadata), damit der Rundgang auf keinem Gerät zweimal von selbst startet. */
-export const TOUR_SEEN_KEY = 'recruiter_tour_seen_at';
+/**
+ * Merker im Konto (user_metadata), damit der Rundgang auf keinem Gerät zweimal von selbst startet.
+ * Neue Schlüssel für den Rundgang an echten Seiten (17.11.2026): Wer den alten gesehen hat,
+ * bekommt den neuen einmal von selbst, wie beim Kunden.
+ */
+export const TOUR_SEEN_KEY = 'recruiter_app_tour_seen_at';
+/** „Später“ im ersten Schritt: startet nicht mehr von selbst, bleibt aber im Start-Kasten offen. */
+export const TOUR_POSTPONED_KEY = 'recruiter_app_tour_postponed_at';
 /** Rückfallebene, falls das Speichern im Konto scheitert. */
-export const tourStorageKey = (userId: string) => `matchunt.recruiterTour.${userId}`;
+export const tourStorageKey = (userId: string) => `matchunt.recruiterAppTour.${userId}`;
+export const tourPostponedStorageKey = (userId: string) => `matchunt.recruiterAppTourPostponed.${userId}`;
 
-export function tourSeen(user: { id: string; user_metadata?: Record<string, unknown> } | null, storage: Pick<Storage, 'getItem'> | null): boolean {
+type TourUser = { id: string; user_metadata?: Record<string, unknown> } | null;
+const marked = (user: NonNullable<TourUser>, storage: Pick<Storage, 'getItem'> | null, metaKey: string, key: string) => {
+  if (user.user_metadata?.[metaKey]) return true;
+  try { return Boolean(storage?.getItem(key)); } catch { return false; }
+};
+
+/** Ganz gesehen oder beendet: Im Start-Kasten ist der Rundgang erledigt. */
+export function tourSeen(user: TourUser, storage: Pick<Storage, 'getItem'> | null): boolean {
   if (!user) return true;
-  if (user.user_metadata?.[TOUR_SEEN_KEY]) return true;
-  try { return Boolean(storage?.getItem(tourStorageKey(user.id))); } catch { return false; }
+  return marked(user, storage, TOUR_SEEN_KEY, tourStorageKey(user.id));
+}
+
+/** Startet nicht mehr von selbst: gesehen oder auf „Später“ verschoben. */
+export function tourSettled(user: TourUser, storage: Pick<Storage, 'getItem'> | null): boolean {
+  if (!user) return true;
+  return tourSeen(user, storage) || marked(user, storage, TOUR_POSTPONED_KEY, tourPostponedStorageKey(user.id));
 }
 
 /** Laufender Rundgang je Browser-Tab, damit Neuladen an derselben Stelle weitermacht. */
 export interface GuideState { userId: string; stepId: string; paused: boolean; jobPath?: string }
-export const GUIDE_STATE_KEY = 'matchunt.recruiterGuide';
+/** Eigener Schlüssel ab dem Rundgang an echten Seiten (17.11.2026): Die alten Schritte gibt es nicht mehr. */
+export const GUIDE_STATE_KEY = 'matchunt.recruiterGuide2';
 
 export function readGuideState(
   storage: Pick<Storage, 'getItem'> | null,
   userId: string,
-  steps: GuideStep[] = GUIDE_STEPS,
+  steps: GuideStep[],
   key: string = GUIDE_STATE_KEY,
   dynamicRoute: string = '/recruiter/jobs/:id',
 ): GuideState | null {

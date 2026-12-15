@@ -28,7 +28,8 @@ serve(async (req) => {
   try {
     const raw = await req.text();
 
-    const ok = await verifyWebhook(raw, req.headers.get('x-docusign-signature-1'));
+    const signatures = [...req.headers].filter(([name]) => /^x-docusign-signature-\d+$/.test(name));
+    const ok = (await Promise.all(signatures.map(([, value]) => verifyWebhook(raw, value)))).some(Boolean);
     if (!ok) {
       console.warn('[docusign-webhook] Signatur ungültig oder DOCUSIGN_HMAC_KEY fehlt.');
       return fail('not_allowed', 'Signatur ungültig.');

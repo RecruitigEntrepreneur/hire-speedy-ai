@@ -1,0 +1,55 @@
+/* Fassung 63.3: alles aus s63.css und s631.css; hier die Bilderreihe unter dem Text und kleinere Knoten außen. */
+.s63 .kb3-klein { --kn: 34px; }
+/* die äußere Bahn läuft auch hinter dem Text vorbei: dort leiser, damit sie nicht stört */
+.s63 .kb3-klein .s63-knoten:not([data-an="true"]) { opacity: .6; }
+.s63 .s63-knoten[data-foto="false"] svg { width: 50%; height: 50%; }
+
+.s63 .kb3-reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 28px; }
+.s63 .kb3-gesichter { display: flex; padding-left: 10px; }
+.s63 .kb3-gesichter i { display: grid; place-items: center; width: 42px; height: 42px; margin-left: -10px; overflow: hidden; border-radius: 50%; background: var(--kn-bg); color: var(--kn-tx); box-shadow: 0 0 0 2.5px var(--mu-bg); font-style: normal; transform: scale(0); transition: transform .5s var(--mu-leicht); transition-delay: calc(var(--i) * 70ms + 200ms); }
+.s63-blau .kb3-gesichter i { box-shadow: 0 0 0 2.5px var(--mu-feld); }
+.s63 .kb3-reihe[data-da="true"] .kb3-gesichter i { transform: none; }
+.s63 .kb3-gesichter img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.s63 .kb3-gesichter svg { width: 56%; height: 56%; fill: currentColor; }
+/* 12.12.2026 (Marko): das Plus ist ein Link zur Bewerbung. Darüber dreht es sich zu „Sie?“, rechts daneben erscheint
+   leise „Headhunter werden ›“. Der Text liegt neben der Reihe (absolut), die Reihe wird nicht breiter, nichts verschiebt
+   sich; solange er nicht zu sehen ist, fängt er keine Maus. Vorder- und Rückseite tragen die Farbe selbst, damit beim
+   Drehen keine Scheibe stehen bleibt. */
+.s63 .kb3-mehr { position: relative; z-index: 1; display: block; flex: none; width: 42px; height: 42px; margin-left: -10px; border-radius: 50%; perspective: 260px; text-decoration: none; outline: none; transform: scale(0); transition: transform .5s var(--mu-leicht); transition-delay: calc(var(--i) * 70ms + 200ms); }
+.s63 .kb3-reihe[data-da="true"] .kb3-mehr { transform: none; }
+.s63 .kb3-seite { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; box-shadow: 0 0 0 2.5px var(--mu-bg); -webkit-backface-visibility: hidden; backface-visibility: hidden; transition: transform .7s cubic-bezier(.22, 1, .36, 1); }
+.s63-blau .kb3-seite { box-shadow: 0 0 0 2.5px var(--mu-feld); }
+.s63 .kb3-vorn { background: var(--mu-ak); color: var(--mu-akt); font-size: 20px; font-weight: 600; }
+.s63-blau .kb3-vorn { background: var(--mu-feld-tx); color: var(--mu-feld); }
+.s63 .kb3-hinten { background: var(--mu-tx); color: var(--mu-bg); font-size: 11.5px; font-weight: 600; letter-spacing: -.01em; transform: rotateY(180deg); }
+.s63-blau .kb3-hinten { background: color-mix(in srgb, var(--mu-feld) 55%, #000); color: var(--mu-feld-tx); }
+.s63 .kb3-mehr[data-offen="true"] .kb3-vorn { transform: rotateY(180deg); }
+.s63 .kb3-mehr[data-offen="true"] .kb3-hinten { transform: rotateY(360deg); }
+.s63 .kb3-werden { position: absolute; left: calc(100% + 12px); top: 50%; white-space: nowrap; font-size: 14px; color: var(--mu-tx); border-bottom: 1px solid color-mix(in srgb, currentColor 45%, transparent); opacity: 0; transform: translate(-6px, -50%); pointer-events: none; transition: opacity .35s .15s, transform .35s .15s; }
+.s63-blau .kb3-werden { color: color-mix(in srgb, var(--mu-feld-tx) 90%, transparent); }
+.s63 .kb3-mehr[data-offen="true"] .kb3-werden { opacity: 1; transform: translate(0, -50%); pointer-events: auto; }
+.s63 .kb3-mehr:focus-visible .kb3-seite { outline: 2px solid currentColor; outline-offset: 3px; }
+.s63 .kb3-zahl { display: grid; gap: 2px; }
+.s63 .kb3-zahl b { font-size: 17px; font-weight: 600; }
+.s63 .kb3-zahl small { font-size: 14px; color: var(--mu-ls); }
+.s63-blau .kb3-zahl small { color: color-mix(in srgb, var(--mu-feld-tx) 84%, transparent); }
+
+@media (max-width: 899px) {
+  /* die Bilderreihe macht den Text höher: Kreise tiefer und etwas kleiner, damit nichts den Text überdeckt */
+  .s63:has(.kb3-reihe) { --cy: 80svh; --u: 0.17vw; }
+  /* Kreise nicht abschneiden (27.11.2026, Marko): das Blau reicht unten so weit, bis der äußere Ring samt Gesichtern
+     drin ist. Die Bühne wird dafür höher als der Bildschirm; Größe und Lage der Kreise bleiben gleich (Mitte bei 80svh).
+     Den Rest unter dem Bildschirm sieht man erst, wenn die Sektion nach oben wegläuft. */
+  .s63:has(.kb3-reihe) { --unten: max(0px, calc(360 * var(--u) + 64px - 20svh)); }
+  .s63:has(.kb3-reihe) .s63-buehne { height: calc(100svh + var(--unten)); }
+  .s63 .kb3-reihe { margin-top: 18px; gap: 8px 12px; }
+  .s63 .kb3-gesichter i, .s63 .kb3-mehr { width: 34px; height: 34px; margin-left: -9px; }
+  .s63 .kb3-vorn { font-size: 17px; }
+  .s63 .kb3-hinten { font-size: 10px; }
+  .s63 .kb3-werden { left: calc(100% + 10px); font-size: 13px; }
+  .s63 .kb3-zahl b { font-size: 15px; }
+  .s63 .kb3-zahl small { font-size: 13px; }
+}
+/* Handy: ein Gesicht weniger, damit „Headhunter werden ›“ neben dem Plus Platz hat und nicht über den Rand ragt */
+@media (max-width: 480px) { .s63 .kb3-gesichter > i:nth-child(8) { display: none; } .s63 .kb3-werden { left: calc(100% + 8px); font-size: 12.5px; } }
+@media (prefers-reduced-motion: reduce) { .s63 .kb3-gesichter i, .s63 .kb3-mehr, .s63 .kb3-seite, .s63 .kb3-werden { transition: none; } .s63 .kb3-gesichter i, .s63 .kb3-mehr { transform: none; } }

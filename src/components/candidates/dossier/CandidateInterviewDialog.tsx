@@ -1,6 +1,10 @@
 import { Fragment, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ChevronLeft, ChevronRight, Loader2, MoreHorizontal, Phone, Sparkles, Star, Video, X } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, FileText, Loader2, MoreHorizontal, Phone, Sparkles, Star, Video, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
+import i18n from '@/i18n';
+import { intlLocale } from '@/i18n/languages';
+import { term } from '@/lib/candidateTerms';
 import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
@@ -11,6 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { vorname } from '@/lib/vorstellen';
 import {
   CHANGE_READINESS_OPTIONS,
   DISCUSSED_OPTIONS,
@@ -45,6 +50,7 @@ import { ASK_NON_COMPETE, FAMILY_CHIPS, NOTICE_HINT, detectRoleFamily, isLeaderT
 import { clientMotivation, earlierGeneratedMotivation, evaluateMotiveFields, incidentHasEvent, incidentParts, incidentSentence, incidentSuggestions, isAutoWhyNow, isOldAutoMotivation, joinMotivation, legacyAddonFields, motiveLabels, splitMotivation, type MotiveFlow } from '@/lib/situationMotives';
 import { careerSignals, yearsLabel, type CareerHook, type CareerStation, type SignalStation } from '@/lib/careerSignals';
 import { clientTextIssues, type ClientTextField } from '@/lib/clientTextCheck';
+import { liveOrigins, type StoredOrigins } from '@/lib/cvImport';
 import { quickExtract, type CaptureSuggestion } from '@/lib/quickExtract';
 import { buildReview, freshText, fromAiFields, mergeSuggestions, type ReviewItem } from '@/lib/captureReview';
 import {
@@ -77,7 +83,9 @@ import { useErstgespraeche } from '@/components/recruiter/termin/Erstgespraeche'
 import { InterviewInsightsCard } from '../client/ClientCandidateCards';
 import type { InterviewInsights } from '../client/useCandidateInsights';
 import type { EditFocus } from './CandidateEditSheet';
-import { ChipGroup, Field, FieldMissingContext, FieldQuestionContext, PhraseChips, TagInput, TextField, fieldId, focusDossierField } from './DossierFields';
+import { ChipGroup, ErledigtEtikett, FehltEtikett, Field, FieldDoneContext, FieldMissingContext, FieldMissingHintContext, FieldOriginContext, FieldOriginModeContext, FieldQuestionContext, PhraseChips, TagInput, TextField, erledigtRahmen, fehltRahmen, fieldId, focusDossierField } from './DossierFields';
+import { uploadCvFile } from '@/hooks/useCandidateCv';
+import { notifyCandidateChanged } from '@/hooks/useCandidateDossier';
 import { FuehrungFeld } from './FuehrungFeld';
 import { CareerGoalBlock, ClientMotivationField, IncidentBlock, MotiveBlock } from './MotiveBlock';
 import {
@@ -96,25 +104,12 @@ import {
 // Abschluss, rechts die freie Notiz mit Erkennung beim Tippen. Ruhig gehalten
 // (02.11.2026: „gelb grün … überfordert“): Gelb nur, wo jetzt etwas zu tun ist.
 
-const NEXT_QUESTION: Record<string, string> = {
-  kontakt: 'Wie erreiche ich Sie am besten, per Mail oder Telefon?',
-  rolle: 'Was machen Sie aktuell genau, und seit wie vielen Jahren?',
-  skills: 'Mit welchen Tools und Themen arbeiten Sie täglich?',
-  gehalt: 'Welches Jahresgehalt stellen Sie sich vor?',
-  verfuegbarkeit: 'Wie lang ist Ihre Kündigungsfrist?',
-  motivation: 'Was ist für Sie der wichtigste Grund für einen Wechsel?',
-  change_motivation: 'Was ist für Sie der wichtigste Grund für einen Wechsel?',
-  expected_salary: 'Welches Jahresgehalt stellen Sie sich vor?',
-  notice_period: 'Wie lang ist Ihre Kündigungsfrist?',
-  einschaetzung: 'Deine Einschätzung fehlt noch (Abschluss).',
-  why_now: 'Was ist jetzt anders als vor einem Jahr?',
-  interview_type: 'Telefon, Video oder vor Ort? Oben im Kopf wählen.',
-  interview_date: 'Wann war das Gespräch? Oben im Kopf.',
-  arbeitsmodell: 'Wie möchten Sie arbeiten: vor Ort, hybrid oder remote?',
-  wohnort: 'Wo wohnen Sie aktuell?',
-  pendeln: 'Wie lange darf der Arbeitsweg höchstens dauern?',
-  sprachen: 'Welche Sprachen sprechen Sie, und wie gut?',
-  lebenslauf: 'Bitte um den aktuellen Lebenslauf als PDF oder Word.',
+// Nächste Frage zu einer fehlenden Angabe: Texte in candidateInterview:next.<schlüssel>.
+const NEXT_KEYS = ['kontakt', 'rolle', 'skills', 'gehalt', 'verfuegbarkeit', 'motivation', 'einschaetzung', 'why_now', 'interview_type', 'interview_date', 'arbeitsmodell', 'wohnort', 'pendeln', 'sprachen', 'lebenslauf'];
+const NEXT_ALIAS: Record<string, string> = { change_motivation: 'motivation', expected_salary: 'gehalt', notice_period: 'verfuegbarkeit' };
+const nextQuestion = (key: string): string | null => {
+  const k = NEXT_ALIAS[key] ?? key;
+  return NEXT_KEYS.includes(k) ? i18n.t(`candidateInterview:next.${k}`) : null;
 };
 
 /**
@@ -145,21 +140,13 @@ const WHERE: Record<string, { ort: 'frage' | 'kopf' | 'akte'; field: string }> =
   lebenslauf: { ort: 'akte', field: 'cv' },
 };
 
-/** Name des Kundentexts in Hinweisen am Abschluss. */
-const CLIENT_TEXT_LABEL: Record<ClientTextField, string> = {
-  summary_motivation: 'Warum wechseln',
-  summary_salary: 'Gehaltsrahmen',
-  summary_notice: 'Verfügbarkeit',
-  summary_key_requirements: 'Key Requirements',
-  summary_cultural_fit: 'Cultural Fit',
-  expose_summary: 'Kurzprofil',
-  expose_highlights: 'Highlights',
-};
+// Name des Kundentexts in Hinweisen am Abschluss: candidateInterview:clientText.<feld>.
 
-const TERMIN_TAG = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', day: 'numeric', month: 'numeric' });
-const TERMIN_ZEIT = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
 /** „Di, 3.11. um 14:00“ */
-const terminText = (iso: string) => `${TERMIN_TAG.format(new Date(iso)).replace('.,', ',')} um ${TERMIN_ZEIT.format(new Date(iso))}`;
+const terminText = (iso: string, locale: string) => i18n.t('candidateInterview:dlg.dateAtTime', {
+  date: new Intl.DateTimeFormat(locale, { timeZone: 'Europe/Berlin', weekday: 'short', day: 'numeric', month: 'numeric' }).format(new Date(iso)).replace('.,', ','),
+  time: new Intl.DateTimeFormat(locale, { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)),
+});
 
 const monthYear = (d: Date) => `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 
@@ -181,21 +168,14 @@ function HookHint({ hooks }: { hooks: CareerHook[] }) {
 /** Gelber Hinweis mit Lösung per Klick (Widerspruch zwischen Angaben). */
 function FixHint({ text, actions }: { text: string; actions: { label: string; onClick: () => void }[] }) {
   return (
-    <p className="flex flex-wrap items-center gap-2 rounded-md bg-warning/10 px-2.5 py-1.5 text-xs text-warning">
+    <p className="flex flex-wrap items-center gap-2 rounded-md bg-secondary px-2.5 py-1.5 text-xs font-medium text-foreground">
       <AlertTriangle className="h-3.5 w-3.5 shrink-0" />{text}
       {actions.map((a) => <button key={a.label} type="button" className="underline underline-offset-2 hover:text-foreground" onClick={a.onClick}>{a.label}</button>)}
     </p>
   );
 }
 
-/** Aus „Was gefällt, was stört“ (Rolle heute) vorgemerkt für „Gehalt und Rahmen“. */
-const FLOW_HINT: Record<MotiveFlow, string> = {
-  gehalt: 'Aus „Rolle heute“: Geld ist ein Wechselgrund. Wunschgehalt genau erfragen.',
-  leaver: 'Aus „Rolle heute“: Beteiligung. Rückkaufregeln beim Ausstieg klären.',
-  kundenschutz: 'Aus „Rolle heute“: Kundenbeziehungen. Nach einer Kundenschutzklausel fragen.',
-  pendeln: 'Aus „Rolle heute“: Der Arbeitsweg ist wichtig. Pendelzeit genau erfassen.',
-  arbeitsmodell: 'Aus „Rolle heute“: Remote oder Flexibilität ist wichtig. Arbeitsmodell genau erfassen.',
-};
+// Aus „Was gefällt, was stört“ (Rolle heute) vorgemerkt für „Gehalt und Rahmen“: candidateInterview:flow.<thema>.
 
 /** Wofür die Frage gut ist, eine Zeile unter dem Label. */
 const Why = ({ children }: { children: ReactNode }) => <p className="-mt-1 text-xs text-muted-foreground">{children}</p>;
@@ -241,10 +221,18 @@ type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 /** Neuer Speicherversuch nach einem Fehler. */
 const SAVE_RETRY_MS = 5000;
 
-const uhrzeit = (d: Date | number) => new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const uhrzeit = (d: Date | number, locale: string) => new Date(d).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 
-export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form, pendingColumns, onSave, onComplete, directSubmit = false, onSubmitToJob, onEditMissing, hasCv = false, onUploadCv }: Props) {
+export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form, pendingColumns, onSave, onComplete, directSubmit = false, onSubmitToJob, hasCv: hasCvProp = false }: Props) {
   const { user } = useAuth();
+  const { t, i18n: lang } = useTranslation(['candidateInterview', 'candidateTerms', 'candidateDossier']);
+  const locale = intlLocale(lang.language);
+  // Lebenslauf direkt im Interview hochgeladen (14.11.2026): zählt sofort, bis die Akte neu geladen ist.
+  const [cvLokal, setCvLokal] = useState<string | null>(null);
+  const [cvLaedt, setCvLaedt] = useState(false);
+  const [cvFehler, setCvFehler] = useState<string | null>(null);
+  const cvInputRef = useRef<HTMLInputElement>(null);
+  const hasCv = hasCvProp || !!cvLokal;
   const [draft, setDraft] = useState<DossierForm>(form);
   // Eine Stelle für beide Darstellungen: Schritt für Schritt die Frage, sonst deren Phase.
   const [view, setView] = useState(0);
@@ -256,6 +244,10 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
   const [finished, setFinished] = useState(false);
   // Gelbe Kante „fehlt“ am Feld erst nach einem Klick auf eine fehlende Angabe, nicht im ganzen Gespräch.
   const [zeigeFehlt, setZeigeFehlt] = useState(false);
+  // Abschließen mit Lücke oben im Kopf (12.11.2026): die Angabe sichtbar hervorheben, bis sie gesetzt ist.
+  const [kopfFehlt, setKopfFehlt] = useState<string | null>(null);
+  // „Weiter: Abschluss“ mit Lücken vor dem Auflegen: je Lücke einmal hinführen, dann geht es weiter.
+  const gemahnt = useRef<Set<string>>(new Set());
   // Ohne Rolle in der Akte steht „Rolle heute“ ganz oben in Punkt 1 (die Ziel-Vorschläge hängen an der Rolle).
   const [rolleOben, setRolleOben] = useState(false);
   const [rueckkehr, setRueckkehr] = useState<{ savedAt: number | null } | null>(null);
@@ -271,10 +263,16 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
   // Werdegang aus der Akte (Stationen) und dem gespeicherten Lebenslauf-Text
   const [stations, setStations] = useState<CareerStation[]>([]);
   const [cvText, setCvText] = useState<string | null>(null);
+  // Was beim Anlegen aus dem Lebenslauf kam (09.11.2026): Vermerk „Lebenslauf“ an der Frage.
+  const [storedOrigins, setStoredOrigins] = useState<StoredOrigins | null>(null);
   const [fromCv, setFromCv] = useState(false);
   const [editRolle, setEditRolle] = useState(false);
   const [editSprachen, setEditSprachen] = useState(false);
   const [onlyMissing, setOnlyMissing] = useState(false);
+  // Was beim Öffnen von „Nur Fehlendes“ offen war: bleibt stehen, auch wenn es eingetragen wird (14.11.2026).
+  // Von der Abschluss-Karte zu „Fehlendes eintragen“: unten führt „Zum Abschluss“ zurück zur Karte.
+  const [vonKarte, setVonKarte] = useState(false);
+  const [fehlendStand, setFehlendStand] = useState<{ items: { key: string; label: string }[]; fields: string[] } | null>(null);
   const [hiddenHooks, setHiddenHooks] = useState<Set<string>>(new Set());
   const [startSaved, setStartSaved] = useState(false);
   const [busyFirm, setBusyFirm] = useState('');
@@ -290,6 +288,14 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
   const versionRef = useRef(0);
   const timerRef = useRef<number>();
   const mainRef = useRef<HTMLDivElement>(null);
+  // Handy: Der aktuelle Abschnitt rückt in der Wischzeile von selbst ins Bild (17.11.2026).
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!window.matchMedia?.('(max-width: 767px)').matches) return;
+    const el = navRef.current?.querySelector<HTMLElement>('[aria-current="step"]');
+    const nav = navRef.current;
+    if (el && nav) nav.scrollBy({ left: el.getBoundingClientRect().left - nav.getBoundingClientRect().left - 16, behavior: 'smooth' });
+  }, [view]);
   const notesRef = useRef<HTMLTextAreaElement>(null);
   const baselineNotesRef = useRef('');
   // Erst mit der ersten Antwort entsteht ein Entwurf; bloßes Öffnen schreibt nichts.
@@ -324,6 +330,7 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
     baselineNotesRef.current = form.additional_notes;
     const completed = form.interview_status === 'completed';
     setCompletedAtOpen(completed);
+    setVonKarte(false);
     setLayout(completed ? 'all' : user ? readInterviewLayout(user.id) : 'steps');
     const startView = completed ? 0 : pos ? viewIndex(pos.view) : firstOpenView(form);
     setView(startView);
@@ -356,7 +363,7 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
     versionRef.current = copy ? 1 : 0;
     markInterviewOpen(candidateId, true);
     if (copy) {
-      toast.info('Nicht gespeicherte Eingaben übernommen', { description: `Stand von ${uhrzeit(copy.at)}. Wird jetzt gespeichert.` });
+      toast.info(t('toast.copyTitle'), { description: t('toast.copyText', { time: uhrzeit(copy.at, locale) }) });
       schedule();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -474,7 +481,8 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
 
   const readiness = useMemo(() => computeReadiness(draft, hasCv), [draft, hasCv]);
   const evidence = useMemo(() => changeEvidence(draft), [draft]);
-  const firstName = draft.full_name.split(' ')[0] || 'die Person';
+  // Testdaten heißen „Test Vorname Nachname“: im Interview der echte Vorname (12.11.2026).
+  const firstName = draft.full_name.trim() ? vorname(draft.full_name) : t('dlg.thePerson');
 
   // Was fehlt -- zum Abschließen (Mindestangaben und Rahmen fürs Matching, wie die
   // Datenbank beim Einreichen) und zusätzlich zum Einreichen. Gelb nur noch auf „Markt“
@@ -499,13 +507,42 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
     return out;
   }, [gaps, fuerEinreichen, draft.job_title, draft.experience_years]);
 
+  // „Nur Fehlendes“ merkt sich beim Öffnen, was offen war; Eingetragenes bleibt grau stehen.
+  useEffect(() => {
+    if (!onlyMissing) { setFehlendStand(null); return; }
+    setFehlendStand((alt) => alt ?? {
+      items: [...gaps, ...fuerEinreichen].filter((m, i, a) => a.findIndex((x) => x.key === m.key) === i).map((m) => ({ key: m.key, label: m.label })),
+      fields: [...missingFields],
+    });
+  }, [onlyMissing]); // eslint-disable-line react-hooks/exhaustive-deps
+  const erledigteFelder = useMemo(
+    () => (onlyMissing && fehlendStand ? new Set(fehlendStand.fields.filter((f) => !missingFields.has(f))) : null),
+    [onlyMissing, fehlendStand, missingFields],
+  );
+  useEffect(() => { setCvLokal(null); setCvFehler(null); }, [candidateId]);
+
+  const cvHochladen = async (file: File) => {
+    if (!user) return;
+    setCvFehler(null);
+    setCvLaedt(true);
+    try {
+      await uploadCvFile({ userId: user.id, candidateId, file });
+      setCvLokal(file.name);
+      notifyCandidateChanged(candidateId);
+    } catch (err) {
+      setCvFehler(err instanceof Error ? err.message : t('gaps.cvUploadFailed'));
+    } finally {
+      setCvLaedt(false);
+    }
+  };
+
   // Erkennung beim Tippen: Schnellerkennung auf der Notiz und der Notiz aus der Buchung, dazu KI-Vorschläge
   const terminNotiz = termin?.note?.trim() ?? '';
   const liveItems: ReviewItem[] = useMemo(() => {
     const fresh = freshText(draft.additional_notes, baselineNotesRef.current);
     const quick = [
-      ...(terminNotiz ? quickExtract(terminNotiz, 'Notiz aus der Buchung').suggestions : []),
-      ...(fresh.trim() ? quickExtract(fresh, 'Notiz').suggestions : []),
+      ...(terminNotiz ? quickExtract(terminNotiz, t('dlg.noteFromBooking')).suggestions : []),
+      ...(fresh.trim() ? quickExtract(fresh, t('dlg.note')).suggestions : []),
     ];
     return buildReview(draft, mergeSuggestions(aiSuggestions, quick))
       .filter((i) => i.status !== 'same' && !dismissed.has(`${i.key}:${i.display}`));
@@ -547,10 +584,11 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
   const jump = (key: string) => {
     const w = WHERE[key];
     if (!w || w.ort === 'akte') {
-      toast.info('Steht nicht im Interview', { description: 'Kontakt und Skills ergänzt du in der Akte über „Bearbeiten“.' });
+      toast.info(t('toast.notInInterview'), { description: t('toast.notInInterviewText') });
       return;
     }
     if (w.ort === 'kopf') {
+      setKopfFehlt(w.field);
       const el = document.getElementById(fieldId(w.field));
       el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       (el?.matches('input') ? el : el?.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true });
@@ -567,6 +605,9 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
   /** „Nur Fehlendes“: im selben Blick zum Baustein, ohne die Ansicht zu verlassen. */
   const scrollToGap = (key: string) => {
     const w = WHERE[key];
+    const feld = w?.field ?? key;
+    // Skills und Lebenslauf stehen seit 14.11.2026 auch hier auf der Seite.
+    if (onlyMissing && document.querySelector(`[data-dossier-field="${feld}"]`)) { focusDossierField(feld); return; }
     if (!w || w.ort !== 'frage') { jump(key); return; }
     focusDossierField(w.field);
   };
@@ -586,10 +627,14 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
       setCvText(c?.cv_raw_text ?? null);
       setFromCv(/cv/i.test(c?.import_source ?? ''));
     });
+    // Eigene Abfrage: Fehlt die Spalte noch (Migration 20261109120000), gibt es nur keinen Vermerk.
+    void supabase.from('candidates').select('cv_field_origins').eq('id', candidateId).maybeSingle()
+      .then(({ data, error }) => setStoredOrigins(error ? null : ((data?.cv_field_origins as StoredOrigins | null) ?? null)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, candidateId]);
 
-  const signals = useMemo(() => careerSignals(stations, { cvText }), [stations, cvText]);
+  const signals = useMemo(() => careerSignals(stations, { cvText }), [stations, cvText, lang.language]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cvOrigins = useMemo(() => liveOrigins(storedOrigins, draft), [storedOrigins, draft]);
   // Werdegang rechts: Stationen von neu nach alt, Lücken genau dazwischen.
   type WerdegangRow = { kind: 'station'; st: SignalStation; short: number | null } | { kind: 'gap'; from: Date; to: Date; months: number };
   const werdegang = useMemo<WerdegangRow[]>(() => {
@@ -603,6 +648,21 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
   }, [signals]);
   const family = useMemo(() => detectRoleFamily(draft), [draft.job_title, draft.seniority, draft.leadership_scope]);
   const fam = FAMILY_CHIPS[family];
+  // „Gehalt und Rahmen · n offen“ links (09.11.2026): Fragen des Punkts ohne Antwort.
+  // Freiwilliges (heutiges Gehalt, Schmerzgrenze) zählt nicht.
+  const rahmenOffen = [
+    !draft.expected_salary,
+    !draft.notice_period && !draft.availability_date,
+    !!ASK_NON_COMPETE[family] && !draft.non_compete,
+    wohnortFragen.current && !draft.city.trim(),
+    !draft.target_locations.length,
+    draft.relocation_willing == null,
+    !draft.remote_preference,
+    draft.remote_preference !== 'remote' && draft.relocation_willing !== true && !((draft.max_commute_minutes ?? 0) > 0),
+    !draft.employment_type,
+    !draft.languages.some((l) => l.language.trim()),
+    !draft.work_permit,
+  ].filter(Boolean).length;
   const motives = useMemo(() => evaluateMotiveFields(family, draft.current_positive, draft.current_negative), [family, draft.current_positive, draft.current_negative]);
   const incidentSugs = useMemo(
     () => incidentSuggestions(draft.current_negative, { tenureYears: signals.tenureYears, newJob: signals.hooks.some((h) => h.key === 'new_job') }),
@@ -653,7 +713,7 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
   );
   const flowHint = (...flows: MotiveFlow[]) => {
     const hits = flows.filter((f) => motives.weiter.phase3.includes(f));
-    return hits.length ? <HookHint hooks={hits.map((f) => ({ key: f, field: '', context: FLOW_HINT[f] }))} /> : null;
+    return hits.length ? <HookHint hooks={hits.map((f) => ({ key: f, field: '', context: t(`flow.${f}`) }))} /> : null;
   };
   const hooksAt = (field: string) => signals.hooks.filter((h) => h.field === field && !h.question);
   const extraHooks = signals.hooks.filter((h) => h.question && !hiddenHooks.has(h.key)).slice(0, 3);
@@ -762,7 +822,7 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
     if (!cur?.id || !cur.start) return;
     const iso = `${cur.start.getFullYear()}-${String(cur.start.getMonth() + 1).padStart(2, '0')}-01`;
     const { error } = await supabase.from('candidate_experiences').update({ start_date: iso, is_current: true } as never).eq('id', cur.id);
-    if (error) { toast.error('Konnte das Startjahr nicht speichern'); return; }
+    if (error) { toast.error(t('toast.startYearFailed')); return; }
     setStations((rows) => rows.map((r) => (r.id === cur.id ? { ...r, start_date: iso, is_current: true } : r)));
     setStartSaved(true);
   };
@@ -778,7 +838,7 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
   }, [open, draft]);
 
   const markMoment = () => {
-    const stamp = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    const stamp = uhrzeit(new Date(), locale);
     const notes = draftRef.current.additional_notes;
     set({ additional_notes: `${notes}${notes && !notes.endsWith('\n') ? '\n' : ''}★ ${stamp} ` });
     window.setTimeout(() => {
@@ -791,14 +851,14 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
     // Neu Getipptes zuerst; ohne neue Zeilen die ganze Notiz
     const all = draftRef.current.additional_notes;
     const notes = (freshText(all, baselineNotesRef.current).trim() || all).trim();
-    if (!notes) { toast.info('Erst etwas in die Notiz schreiben'); return; }
+    if (!notes) { toast.info(t('toast.writeFirst')); return; }
     setAnalyzing(true);
     try {
       const { data, error } = await supabase.functions.invoke('extract-candidate-dossier', { body: { candidateId, sources: [{ label: 'Live-Notiz', text: notes }] } });
       if (error || !data?.success) throw error ?? new Error('fehlgeschlagen');
-      setAiSuggestions(fromAiFields(data.fields ?? [], 'KI'));
+      setAiSuggestions(fromAiFields(data.fields ?? [], t('dlg.ai')));
     } catch {
-      toast.info('Die KI-Auswertung ist gerade nicht verfügbar. Die Erkennung beim Tippen läuft trotzdem.');
+      toast.info(t('toast.aiUnavailable'));
     } finally {
       setAnalyzing(false);
     }
@@ -808,13 +868,13 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
     if (next) return onOpenChange(true);
     const ok = await flush();
     if (!ok) {
-      toast.error('Die letzten Änderungen sind noch nicht gespeichert', { description: 'Bitte noch einmal versuchen oder die Verbindung prüfen.' });
+      toast.error(t('toast.notSavedYet'), { description: t('toast.notSavedYetText') });
       return;
     }
     writePos();
     markInterviewOpen(candidateId, false);
     if (touchedRef.current && draftRef.current.interview_status !== 'completed') {
-      toast.success('Gespeichert', { description: `Beim nächsten Öffnen geht es bei „${INTERVIEW_VIEWS[viewRef.current].label}“ weiter.` });
+      toast.success(t('toast.saved'), { description: t('toast.continueAt', { view: term(INTERVIEW_VIEWS[viewRef.current].label) }) });
     }
     onOpenChange(false);
   };
@@ -828,7 +888,7 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
     setCompleting(true);
     touchedRef.current = true;
     const ok = await flush();
-    if (!ok) { setCompleting(false); toast.error('Speichern hat nicht geklappt'); return; }
+    if (!ok) { setCompleting(false); toast.error(t('toast.saveFailed')); return; }
     // Abschließen nur mit Mindestangaben und Rahmen (gleiche Regel wie die Datenbank beim Einreichen).
     const offen = abschlussGaps(draftRef.current);
     if (offen.length) {
@@ -849,7 +909,7 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
     if (user) clearInterviewPosition(user.id, candidateId);
     const nachher = computeReadiness({ ...draftRef.current, interview_status: 'completed' }, hasCv);
     if (directSubmit) {
-      toast.success('Interview abgeschlossen', { description: nachher.isReady ? `${firstName} ist bereit zum Einreichen.` : `Noch offen: ${nachher.missing.map((m) => m.label).join(', ')}` });
+      toast.success(t('toast.completed'), { description: nachher.isReady ? t('state.ready', { name: firstName }) : t('state.stillOpen', { list: nachher.missing.map((m) => term(m.label)).join(', ') }) });
       closeAfterFinish();
       return;
     }
@@ -862,11 +922,11 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
 
   const clock = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
   const saveLabel =
-    saveState === 'saving' ? 'Speichert …'
-    : saveState === 'dirty' ? 'Ungespeicherte Änderungen'
-    : saveState === 'error' ? 'Nicht gespeichert'
-    : savedAt ? `Gespeichert ${uhrzeit(savedAt)}`
-    : 'Speichert automatisch';
+    saveState === 'saving' ? t('save.saving')
+    : saveState === 'dirty' ? t('save.dirty')
+    : saveState === 'error' ? t('save.error')
+    : savedAt ? t('save.savedAt', { time: uhrzeit(savedAt, locale) })
+    : t('save.auto');
 
   // ---- Bausteine, die in den Phasen und in „Nur Fehlendes“ gleich aussehen ----
   const motivationField = () => (
@@ -889,8 +949,8 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
 
   const salaryField = () => (
     <div className="space-y-2">
-      <p className="text-sm font-medium">Wo liegen Sie aktuell? Wo möchten Sie hin? Was ist Ihre Schmerzgrenze?</p>
-      <Why>Der Kunde sieht nur das Wunschgehalt. Aktuelles Gehalt und Schmerzgrenze bleiben bei dir.</Why>
+      <p className="text-sm font-medium">{t('q.salary')}</p>
+      <Why>{t('why.salary')}</Why>
       <GehaltBlock form={draft} set={set} family={family} />
     </div>
   );
@@ -899,13 +959,13 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
 
   const recommendationField = () => (
     <div className="space-y-3">
-      <Field label={`Würdest du ${firstName} empfehlen?`} field="recommendation">
-        <Why>Deine eigene Einschätzung, nur intern. Nie vorausgewählt.</Why>
+      <Field label={t('q.recommend', { name: firstName })} field="recommendation">
+        <Why>{t('why.recommend')}</Why>
         <ChipGroup field="recommendation" options={RECOMMENDATION_OPTIONS} value={draft.recommendation} onChange={(v) => set({ recommendation: v })} />
       </Field>
-      <Field label="Begründung (intern)" field="recommendation_notes">
-        <Why>Warum du so entschieden hast, für dich und dein Team, nie für den Kunden.</Why>
-        <PhraseChips field="recommendation_notes" options={uniqChips(fam.staerken, fam.risiken)} value={draft.recommendation_notes} onChange={(v) => set({ recommendation_notes: v })} placeholder="Ein Satz für das Besondere (optional)" />
+      <Field label={t('q.reason')} field="recommendation_notes">
+        <Why>{t('why.reason')}</Why>
+        <PhraseChips field="recommendation_notes" options={uniqChips(fam.staerken, fam.risiken)} value={draft.recommendation_notes} onChange={(v) => set({ recommendation_notes: v })} placeholder={t('q.reasonPlaceholder')} />
       </Field>
     </div>
   );
@@ -915,28 +975,28 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
     const since = cur?.start ? cur.start.getFullYear() : null;
     return (
       <div className="space-y-2">
-        <p className="text-sm font-medium">Rolle heute: aktuelle Rolle, Arbeitgeber, Berufserfahrung</p>
-        <Why>Steht {fromCv ? 'im Lebenslauf' : 'in der Akte'}. Kurz bestätigen lassen, nicht neu erfragen.</Why>
-        {editRolle || !draft.job_title.trim() ? (
+        <p className="text-sm font-medium">{t('role.title')}</p>
+        <Why>{fromCv ? t('role.confirmCv') : t('role.confirmFile')}</Why>
+        {editRolle || !draft.job_title.trim() || !((draft.experience_years ?? 0) > 0) ? (
           <RolleBlock form={draft} set={set} />
         ) : (
           <div className="flex items-start justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2.5">
             <div className="min-w-0">
               <p className="text-[15px] font-medium leading-snug">{draft.job_title}</p>
               {(draft.company || since || draft.experience_years) && (
-                <p className="mt-0.5 text-xs text-muted-foreground">{[draft.company, since ? `seit ${since}` : null, draft.experience_years ? `${draft.experience_years} Jahre Erfahrung` : null].filter(Boolean).join(' · ')}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{[draft.company, since ? t('role.since', { year: since }) : null, draft.experience_years ? t('role.yearsExperience', { n: draft.experience_years }) : null].filter(Boolean).join(' · ')}</p>
               )}
             </div>
             <div className="shrink-0 text-right text-xs leading-relaxed">
-              <p className="text-muted-foreground">✓ {fromCv ? 'aus dem Lebenslauf' : 'aus der Akte'}</p>
-              <button type="button" className="text-muted-foreground underline underline-offset-2 hover:text-foreground" onClick={() => setEditRolle(true)}>ändern</button>
+              <p className="text-muted-foreground">✓ {fromCv ? t('src.fromCv') : t('src.fromFile')}</p>
+              <button type="button" className="text-muted-foreground underline underline-offset-2 hover:text-foreground" onClick={() => setEditRolle(true)}>{t('common.change')}</button>
             </div>
           </div>
         )}
         {cur?.startDerived && !startSaved && cur.id && (
           <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            Startjahr {since} {cur.startDerived === 'cv_text' ? 'aus dem Lebenslauf-Text gelesen' : 'aus dem Ende der Station davor abgeleitet'}.
-            <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => void saveDerivedStart()}>in den Werdegang übernehmen</button>
+            {cur.startDerived === 'cv_text' ? t('role.startFromCvText', { year: since }) : t('role.startFromPrev', { year: since })}
+            <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => void saveDerivedStart()}>{t('role.saveStart')}</button>
           </p>
         )}
       </div>
@@ -945,7 +1005,7 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
 
   const hookCards = () => extraHooks.length > 0 && (
     <div className="space-y-2">
-      <p className="text-xs font-semibold text-muted-foreground">Aus dem Werdegang</p>
+      <p className="text-xs font-semibold text-muted-foreground">{t('hooks.title')}</p>
       {extraHooks.map((h) => {
         const field = h.field as keyof DossierForm;
         const value = String(draft[field] ?? '');
@@ -953,9 +1013,9 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
           <div key={h.key} className="space-y-1.5 rounded-md border border-primary/30 bg-primary/5 p-3">
             <div className="flex items-start justify-between gap-2">
               <p className="text-sm font-medium">{h.question}</p>
-              <button type="button" aria-label="Ausblenden" className="text-muted-foreground hover:text-foreground" onClick={() => setHiddenHooks((s) => new Set(s).add(h.key))}><X className="h-3.5 w-3.5" /></button>
+              <button type="button" aria-label={t('common.hide')} className="text-muted-foreground hover:text-foreground" onClick={() => setHiddenHooks((s) => new Set(s).add(h.key))}><X className="h-3.5 w-3.5" /></button>
             </div>
-            <p className="text-xs text-muted-foreground">{h.context}. Die Antwort landet {field === 'recommendation_notes' ? 'in deiner internen Begründung' : 'bei der passenden Frage'}.</p>
+            <p className="text-xs text-muted-foreground">{t(field === 'recommendation_notes' ? 'hooks.answerInternal' : 'hooks.answerQuestion', { context: h.context })}</p>
             <div className="flex flex-wrap gap-1.5">
               {(h.chips ?? []).map((c) => {
                 const active = phrasesOf(value).some((p) => p.toLowerCase() === c.toLowerCase());
@@ -967,7 +1027,7 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
                       const next = active ? parts.filter((p) => p.toLowerCase() !== c.toLowerCase()) : [...parts, c];
                       set({ [field]: next.join(', ') } as Partial<DossierForm>);
                     }}>
-                    {c}
+                    {term(c)}
                   </button>
                 );
               })}
@@ -983,34 +1043,34 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
     if (!f) return;
     if (!draft.blocked_companies.some((b) => b.toLowerCase() === f.toLowerCase())) set({ blocked_companies: [...draft.blocked_companies, f] });
     setBusyFirm('');
-    toast.success(`${f} steht jetzt unter „Nicht vorstellen bei“`);
+    toast.success(t('toast.blockedAdded', { name: f }));
   };
 
   // ---- Fragen: Schritt für Schritt und „Alle Fragen zeigen“ nutzen dieselben Bausteine ----
   const careerGoalField = () => (
-    <Field label="Was wollen Sie in Ihrer Karriere ultimativ erreichen?" field="career_ultimate_goal">
-      <Why>Danach suchst du Stellen aus und so stellst du die Person beim Kunden vor.</Why>
+    <Field label={t('q.goal')} field="career_ultimate_goal">
+      <Why>{t('why.goal')}</Why>
       <HookHint hooks={hooksAt('career_ultimate_goal')} />
       <CareerGoalBlock form={draft} set={set} suggestions={goalSugs} legacy={[...careerDirections(draft), ...draft.target_roles]} candidateId={candidateId} family={family} />
-      {cvGoal && <p className="text-xs text-muted-foreground">Aus dem Lebenslauf: {cvGoal}</p>}
+      {cvGoal && <p className="text-xs text-muted-foreground">{t('goal.fromCv', { goal: cvGoal })}</p>}
     </Field>
   );
 
   /* Ziel-Nachfragen: ohne eigene Überschrift und Einrückung, gleich wie die anderen Fragen. */
   const zielNachfragen = (collapsible: boolean) => (
     <>
-      <Field label="Was haben Sie dafür schon getan?" field="career_actions_taken">
-        <Why>Belegt, dass das Ziel ernst gemeint ist.</Why>
+      <Field label={t('q.actions')} field="career_actions_taken">
+        <Why>{t('why.actions')}</Why>
         <PhraseChips field="career_actions_taken" collapsible={collapsible} options={uniqChips(actionsTaken(draft), fam.getan)} suggested={actionsTaken(draft).filter((a) => a.startsWith('Weiterbildung:') || a.startsWith('Team von'))} value={draft.career_actions_taken} onChange={(v) => set({ career_actions_taken: v })} />
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Was hat gut funktioniert?" field="career_what_worked">
-          <Why>Was hat die Person bisher weitergebracht?</Why>
+        <Field label={t('q.worked')} field="career_what_worked">
+          <Why>{t('why.worked')}</Why>
           <HookHint hooks={hooksAt('career_what_worked')} />
           <PhraseChips field="career_what_worked" collapsible={collapsible} options={uniqChips(fam.funktioniert, WORKED_OPTIONS).slice(0, 7)} value={draft.career_what_worked} onChange={(v) => set({ career_what_worked: v })} />
         </Field>
-        <Field label="Was weniger?" field="career_what_didnt_work">
-          <Why>Was hat gebremst? Das darf sich beim nächsten Job nicht wiederholen.</Why>
+        <Field label={t('q.didnt')} field="career_what_didnt_work">
+          <Why>{t('why.didnt')}</Why>
           <PhraseChips field="career_what_didnt_work" collapsible={collapsible} options={uniqChips(fam.weniger, DIDNT_WORK_OPTIONS).slice(0, 7)} value={draft.career_what_didnt_work} onChange={(v) => set({ career_what_didnt_work: v })} />
         </Field>
       </div>
@@ -1021,13 +1081,13 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
     <FuehrungFeld
       value={draft}
       onChange={set}
-      label="Führen Sie Menschen? Disziplinarisch, also mit Personalverantwortung, oder fachlich, z. B. im Projekt?"
+      label={t('q.lead')}
       hinweis={<>
-        <Why>Beides geht. Entscheidet über passende Stellen.</Why>
-        {leadSuggested && <p className="text-xs text-primary">Vorschlag „Disziplinarisch“, weil Titel {draft.job_title}</p>}
+        <Why>{t('why.lead')}</Why>
+        {leadSuggested && <p className="text-xs text-primary">{t('lead.suggested', { title: draft.job_title })}</p>}
       </>}
       vorschlag={leadSuggested}
-      vorschlagHinweis={`Vorschlag, weil Titel „${draft.job_title}“`}
+      vorschlagHinweis={t('lead.suggestedHint', { title: draft.job_title })}
       groessen
     />
   );
@@ -1035,10 +1095,10 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
   /* Gegenangebot-Risiko nur bei einem echten Auslöser (sonst gibt es nichts „zu lösen“); schon Beantwortetes bleibt sichtbar. */
   const gegenangebotFields = () => (incidentHasEvent(draft.specific_incident) || draft.discussed_internally || draft.would_stay) && (
     <div className="grid gap-3 sm:grid-cols-2">
-      <Field label="Haben Sie das intern angesprochen?" field="discussed_internally">
+      <Field label={t('q.discussed')} field="discussed_internally">
         <ChipGroup field="discussed_internally" options={DISCUSSED_OPTIONS} value={draft.discussed_internally} onChange={(v) => set({ discussed_internally: v })} />
       </Field>
-      <Field label="Würden Sie bleiben, wenn Ihr Arbeitgeber das löst?" field="would_stay">
+      <Field label={t('q.wouldStay')} field="would_stay">
         <ChipGroup field="would_stay" options={WOULD_STAY_OPTIONS} value={draft.would_stay} onChange={(v) => set({ would_stay: v })} />
       </Field>
     </div>
@@ -1047,28 +1107,28 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
   /* Von der früheren Wunschstelle bleiben Zielorte und Umzug: Beides liest das Matching. */
   const zielorteFields = () => (
     <div className="grid gap-3 sm:grid-cols-2">
-      <Field label="Zielorte" field="target_locations">
-        <Why>Wo die nächste Stelle sein darf. Das Matching rechnet damit.</Why>
-        <TagInput field="target_locations" values={draft.target_locations} onChange={(v) => set({ target_locations: v })} placeholder="Ort eintippen" suggestions={locationSuggestions(draft)} />
+      <Field label={t('q.locations')} field="target_locations">
+        <Why>{t('why.locations')}</Why>
+        <TagInput field="target_locations" values={draft.target_locations} onChange={(v) => set({ target_locations: v })} placeholder={t('q.locationPlaceholder')} suggestions={locationSuggestions(draft)} />
       </Field>
-      <Field label="Umzug" field="relocation_willing">
-        <Why>Für Stellen außerhalb der Pendelzeit.</Why>
+      <Field label={t('q.relocation')} field="relocation_willing">
+        <Why>{t('why.relocation')}</Why>
         <ChipGroup field="relocation_willing" options={RELOCATION_OPTIONS} value={draft.relocation_willing == null ? null : draft.relocation_willing ? 'yes' : 'no'} onChange={(v) => set({ relocation_willing: v == null ? null : v === 'yes' })} />
       </Field>
     </div>
   );
 
   const nonCompeteField = () => (ASK_NON_COMPETE[family] || draft.non_compete) && (
-    <Field label="Gibt es ein Wettbewerbsverbot oder eine Freistellung?" field="non_compete">
-      <Why>Kann den Start um Monate verschieben. Nur intern.</Why>
+    <Field label={t('q.nonCompete')} field="non_compete">
+      <Why>{t('why.nonCompete')}</Why>
       {flowHint('kundenschutz')}
       <ChipGroup field="non_compete" options={NON_COMPETE_OPTIONS} value={draft.non_compete} onChange={(v) => set({ non_compete: v })} />
     </Field>
   );
 
   const wohnortField = () => (
-    <Field label="Wohnort" field="city">
-      <TextField field="city" value={draft.city} onChange={(v) => set({ city: v })} placeholder="z. B. Bamberg" />
+    <Field label={t('q.city')} field="city">
+      <TextField field="city" value={draft.city} onChange={(v) => set({ city: v })} placeholder={t('q.cityPlaceholder')} />
     </Field>
   );
 
@@ -1081,22 +1141,22 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
         {zielorteFields()}
         <ArbeitsortBlock form={draft} set={set} hideRelocation />
         {remoteMismatch && (
-          <FixHint text="Zielort ist „Remote“, das Arbeitsmodell ist leer." actions={[{ label: 'Remote übernehmen', onClick: () => set({ remote_preference: 'remote' }) }]} />
+          <FixHint text={t('fix.remoteMismatch')} actions={[{ label: t('fix.applyRemote'), onClick: () => set({ remote_preference: 'remote' }) }]} />
         )}
       </div>
-      <Field label="Sprachen" field="languages">
+      <Field label={t('q.languages')} field="languages">
         {editSprachen || !draft.languages.length ? (
           <SprachenBlock form={draft} set={set} />
         ) : (
           <div className="flex flex-wrap items-center gap-x-2 text-sm">
-            <span className="text-muted-foreground">✓ {fromCv ? 'aus dem Lebenslauf' : 'aus der Akte'}:</span>
-            <span>{draft.languages.map((l) => (l.proficiency ? `${l.language} (${l.proficiency})` : l.language)).join(' · ')}</span>
-            <button type="button" className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground" onClick={() => setEditSprachen(true)}>ändern</button>
+            {!cvOrigins.languages && <span className="text-muted-foreground">✓ {fromCv ? t('src.fromCv') : t('src.fromFile')}:</span>}
+            <span className={cn(cvOrigins.languages && 'text-[hsl(var(--cv-fg))]')}>{draft.languages.map((l) => (l.proficiency ? `${term(l.language)} (${term(l.proficiency)})` : term(l.language))).join(' · ')}</span>
+            <button type="button" className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground" onClick={() => setEditSprachen(true)}>{t('common.change')}</button>
           </div>
         )}
       </Field>
-      <Field label="Arbeitserlaubnis" field="work_permit">
-        <Why>Nur erfragen, nie aus Name oder Herkunft ableiten.</Why>
+      <Field label={t('q.permit')} field="work_permit">
+        <Why>{t('why.permit')}</Why>
         <ArbeitserlaubnisBlock form={draft} set={set} />
       </Field>
     </>
@@ -1104,33 +1164,33 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
 
   const marktFields = (collapsible: boolean) => (
     <>
-      <Field label="Laufen aktuell andere Bewerbungen? Wo und mit welchem Stand?" field="other_applications">
-        <Why>Davon hängt dein Tempo ab. Nur intern, nie für den Kunden.</Why>
+      <Field label={t('q.otherApps')} field="other_applications">
+        <Why>{t('why.otherApps')}</Why>
         <ChipGroup field="other_applications" options={OTHER_APPLICATIONS_OPTIONS} value={draft.other_applications} onChange={(v) => set({ other_applications: v })} />
         {draft.other_applications && draft.other_applications !== 'none' && (
           <div className="space-y-2 pt-1">
-            <TextField field="other_applications_notes" value={draft.other_applications_notes} onChange={(v) => set({ other_applications_notes: v })} placeholder="Wo und mit welchem Stand? z. B. Zweitgespräch nächste Woche" />
+            <TextField field="other_applications_notes" value={draft.other_applications_notes} onChange={(v) => set({ other_applications_notes: v })} placeholder={t('q.otherAppsPlaceholder')} />
             <div className="flex flex-wrap items-center gap-2">
-              <Input value={busyFirm} onChange={(e) => setBusyFirm(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addBusyFirm(); } }} placeholder="Firma, bei der es läuft" className="h-8 w-56 text-xs" />
-              <Button type="button" variant="outline" size="sm" className="h-8 text-xs" disabled={!busyFirm.trim()} onClick={addBusyFirm}>Auf „Nicht vorstellen bei“</Button>
+              <Input value={busyFirm} onChange={(e) => setBusyFirm(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addBusyFirm(); } }} placeholder={t('q.busyFirmPlaceholder')} className="h-8 w-56 text-xs" />
+              <Button type="button" variant="outline" size="sm" className="h-8 text-xs" disabled={!busyFirm.trim()} onClick={addBusyFirm}>{t('q.toBlocked')}</Button>
             </div>
           </div>
         )}
       </Field>
       <div className="space-y-1.5">
         <SperrlisteBlock form={draft} set={set} formerEmployers={formerEmployers} />
-        <Why>Der aktuelle Arbeitgeber steht automatisch drauf. Entfernen nur, wenn es wirklich passt.</Why>
+        <Why>{t('why.blocked')}</Why>
       </div>
-      <Field label="Was lief in früheren Bewerbungsprozessen nicht gut?" field="previous_process_issues">
-        <Why>Das musst du diesmal besser machen, z. B. schneller Rückmeldung geben.</Why>
+      <Field label={t('q.processIssues')} field="previous_process_issues">
+        <Why>{t('why.processIssues')}</Why>
         <PhraseChips field="previous_process_issues" collapsible={collapsible} options={PROCESS_ISSUE_OPTIONS} value={draft.previous_process_issues} onChange={(v) => set({ previous_process_issues: v })} />
       </Field>
       <label className="flex items-start gap-2.5 rounded-md border border-border p-3 text-sm">
         <Checkbox className="mt-0.5" checked={draft.presentation_consent === true} onCheckedChange={(v) => set({ presentation_consent: v === true, presentation_consent_at: v === true ? new Date().toISOString() : null })} />
         <span>
-          {firstName} ist einverstanden, anonym für passende Positionen vorgestellt zu werden.
-          {draft.presentation_consent && draft.presentation_consent_at && <span className="text-muted-foreground"> Erfasst am {new Date(draft.presentation_consent_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}{draft.interview_type ? `, ${INTERVIEW_TYPE_OPTIONS.find((o) => o.value === draft.interview_type)?.label}` : ''}.</span>}
-          <span className="mt-1 block text-xs text-muted-foreground">Vor jeder konkreten Vorstellung stimmst du dich noch einmal ab.</span>
+          {t('consent.text', { name: firstName })}
+          {draft.presentation_consent && draft.presentation_consent_at && <span className="text-muted-foreground">{t(draft.interview_type ? 'consent.recordedType' : 'consent.recorded', { date: new Date(draft.presentation_consent_at).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' }), type: term(INTERVIEW_TYPE_OPTIONS.find((o) => o.value === draft.interview_type)?.label) })}</span>}
+          <span className="mt-1 block text-xs text-muted-foreground">{t('consent.note')}</span>
         </span>
       </label>
     </>
@@ -1166,34 +1226,34 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
     const kundentextFehler = textIssues.filter((i) => i.level === 'danger' || i.field === 'summary_motivation');
     return (
       <div className="space-y-6">
-        <p className="text-xs text-muted-foreground">Nach dem Gespräch: füllst du allein aus, der Kandidat ist nicht mehr in der Leitung.</p>
+        <p className="text-xs text-muted-foreground">{t('close.afterCall')}</p>
         {recommendationField()}
         <div className="space-y-2">
-          <Field label="Wechselbereitschaft (setzt du selbst)" field="change_readiness">
-            <Why>Aktiv, offen oder passiv. Gibt es nur als deine Einschätzung, nie automatisch.</Why>
+          <Field label={t('q.readiness')} field="change_readiness">
+            <Why>{t('why.readiness')}</Why>
             <ChipGroup field="change_readiness" options={CHANGE_READINESS_OPTIONS} value={draft.change_readiness} onChange={(v) => set({ change_readiness: v })} />
           </Field>
-          {evidence.length > 0 && <p className="text-xs text-muted-foreground">Belege aus dem Gespräch: {evidence.join(' · ')}</p>}
+          {evidence.length > 0 && <p className="text-xs text-muted-foreground">{t('close.evidence', { list: evidence.map((e) => term(e)).join(' · ') })}</p>}
         </div>
         <div className="space-y-2 border-t border-border pt-5" data-dossier-field="summary_motivation">
-          <p className="text-sm font-medium">So sieht der Kunde {firstName}</p>
-          <Why>Diese Karte steht beim Kunden unter „Aus dem Gespräch“. Namen und Firmen werden dort entfernt.</Why>
-          {draft.presentation_consent === false && <p className="text-xs text-muted-foreground">Ohne Einverständnis (Markt) sieht der Kunde diese Karte nicht.</p>}
+          <p className="text-sm font-medium">{t('close.clientSees', { name: firstName })}</p>
+          <Why>{t('why.clientCard')}</Why>
+          {draft.presentation_consent === false && <p className="text-xs text-muted-foreground">{t('close.noConsent')}</p>}
           <InterviewInsightsCard interview={kundenVorschau} recruiterNotes={null} />
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => openView(viewIndex('motivation'))}>„Warum wechseln“ ändern</button>
+            <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => openView(viewIndex('motivation'))}>{t('close.changeWhy')}</button>
             {editedSummaries.has('summary_motivation') && draft.summary_motivation.trim() && (
-              <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => neuUebernehmen('summary_motivation')}>Eigenen Text durch den Entwurf ersetzen</button>
+              <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => neuUebernehmen('summary_motivation')}>{t('close.replaceOwn')}</button>
             )}
           </div>
           {kundentextFehler.map((i) => {
             const summary = (CLIENT_SUMMARY_KEYS as readonly string[]).includes(i.field) ? (i.field as (typeof CLIENT_SUMMARY_KEYS)[number]) : null;
             return (
-              <p key={`${i.field}:${i.message}`} className={cn('flex flex-wrap items-center gap-2 rounded-md px-2.5 py-1.5 text-xs', i.level === 'danger' ? 'bg-destructive/10 text-destructive' : 'bg-warning/10 text-warning')}>
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />{CLIENT_TEXT_LABEL[i.field]}: {i.message}
+              <p key={`${i.field}:${i.message}`} className={cn('flex flex-wrap items-center gap-2 rounded-md px-2.5 py-1.5 text-xs', i.level === 'danger' ? 'bg-destructive/10 text-destructive' : 'bg-secondary font-medium text-foreground')}>
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />{t(`clientText.${i.field}`)}: {term(i.message)}
                 {summary ? (
-                  <button type="button" className="underline underline-offset-2" onClick={() => neuUebernehmen(summary)}>Neu übernehmen</button>
-                ) : <span>In der Akte unter „Bearbeiten“ korrigieren.</span>}
+                  <button type="button" className="underline underline-offset-2" onClick={() => neuUebernehmen(summary)}>{t('close.reapply')}</button>
+                ) : <span>{t('close.fixInFile')}</span>}
               </p>
             );
           })}
@@ -1203,7 +1263,22 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
   };
 
   /** Inhalt eines Punkts. Schritt für Schritt untereinander, auf der langen Seite wie gewohnt nebeneinander. */
-  const punkt = (key: InterviewViewKey, schritt: boolean) => {
+  // Einmal oben im Punkt (Mix 1, 09.11.2026): wie viele Antworten schon aus dem Lebenslauf kamen.
+  // Die Rolle zeigt ihr „✓ aus dem Lebenslauf“ selbst, der Wohnort wird nur ohne Angabe gefragt.
+  const cvHinweis = (key: InterviewViewKey) => {
+    const v = INTERVIEW_VIEWS.find((x) => x.key === key);
+    const n = (v?.fields ?? []).filter((f) => cvOrigins[f as keyof typeof cvOrigins] && !ROLLE_FIELDS.includes(f) && (f !== 'city' || wohnortFragen.current)).length;
+    if (!n) return null;
+    return (
+      <p className="flex items-center gap-2 rounded-md border border-[hsl(var(--cv-border))] bg-[hsl(var(--cv-bg))] px-3 py-1.5 text-xs text-[hsl(var(--cv-fg))]">
+        <FileText className="h-3.5 w-3.5 shrink-0" />
+        {t('src.cvTaken', { count: n })}
+      </p>
+    );
+  };
+
+  const punkt = (key: InterviewViewKey, schritt: boolean) => <>{cvHinweis(key)}{punktInhalt(key, schritt)}</>;
+  const punktInhalt = (key: InterviewViewKey, schritt: boolean) => {
     switch (key) {
       case 'ziel': return <>{rolleOben && rolleFact()}{careerGoalField()}{zielNachfragen(schritt)}</>;
       case 'rolle': return <>{!rolleOben && rolleFact()}{leadershipFields()}<MotiveBlock form={draft} set={set} family={family} candidateId={candidateId} stacked={schritt} /></>;
@@ -1220,16 +1295,43 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
     <div className="space-y-10">
       {INTERVIEW_VIEWS.map((v) => (
         <section key={v.key} data-interview-point={v.key} className="scroll-mt-4 space-y-5">
-          <h3 className="text-base font-semibold">{v.label}</h3>
+          <h3 className="text-base font-semibold">{term(v.label)}</h3>
           {punkt(v.key, false)}
         </section>
       ))}
     </div>
   );
 
+  /** Lebenslauf in „Nur Fehlendes“ (14.11.2026): direkt hier hochladen, das Interview bleibt offen. */
+  const lebenslaufKarte = () => (
+    <div data-dossier-field="lebenslauf" className={cn('space-y-1.5', hasCv ? erledigtRahmen : fehltRahmen)}>
+      {hasCv ? <ErledigtEtikett /> : <FehltEtikett />}
+      <p className="text-sm font-medium">{t('candidateTerms:t.lebenslauf')}</p>
+      {hasCv ? (
+        <p className="text-sm">{cvLokal ? t('gaps.cvJustUploaded', { name: cvLokal }) : t('gaps.cvInFile')}</p>
+      ) : (
+        <>
+          <p className="text-xs text-muted-foreground">{nextQuestion('lebenslauf')}</p>
+          <input
+            ref={cvInputRef}
+            type="file"
+            accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            className="hidden"
+            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void cvHochladen(f); }}
+          />
+          <Button variant="outline" size="sm" disabled={cvLaedt} onClick={() => cvInputRef.current?.click()}>
+            {cvLaedt && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}{t('done.uploadCv')}
+          </Button>
+          {cvFehler && <p className="text-xs text-destructive">{cvFehler}</p>}
+        </>
+      )}
+    </div>
+  );
+
   /** „Nur Fehlendes“: nur die offenen Pflicht- und Einreichen-Punkte, mit denselben Bausteinen. */
   const renderGaps = () => {
-    const keys = [...gaps.map((g) => g.key), ...fuerEinreichen.map((m) => m.key)];
+    const jetzt = [...gaps.map((g) => g.key), ...fuerEinreichen.map((m) => m.key)];
+    const keys = fehlendStand ? [...fehlendStand.items.map((m) => m.key), ...jetzt] : jetzt;
     const shown = new Set<string>();
     const blocks: ReactNode[] = [];
     let arbeitsortGezeigt = false;
@@ -1238,7 +1340,7 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
       const id = w?.field ?? k;
       if (shown.has(id)) continue;
       shown.add(id);
-      if (k === 'interview_type' || k === 'interview_date') blocks.push(<p key={k} className="text-sm">Gesprächsart und Datum stehen oben im Kopf.</p>);
+      if (k === 'interview_type' || k === 'interview_date') blocks.push(<p key={k} className="text-sm">{t('gaps.header')}</p>);
       else if (k === 'change_motivation' || k === 'motivation') blocks.push(<div key={k}>{motivationField()}</div>);
       else if (k === 'why_now') blocks.push(<div key={k}>{incidentField()}</div>);
       else if (k === 'expected_salary' || k === 'gehalt') blocks.push(<div key={k}>{salaryField()}</div>);
@@ -1250,13 +1352,22 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
         arbeitsortGezeigt = true;
       }
       else if (k === 'wohnort') blocks.push(<div key={k}>{wohnortField()}</div>);
-      else if (k === 'sprachen') blocks.push(<Field key={k} label="Sprachen" field="languages"><SprachenBlock form={draft} set={set} /></Field>);
-      else if (k === 'lebenslauf') blocks.push(<p key={k} className="text-sm text-muted-foreground">Lebenslauf: im Profil hochladen. {NEXT_QUESTION.lebenslauf}</p>);
-      else if (k === 'kundentexte') blocks.push(<p key={k} className="text-sm">Ein Kundentext nennt interne Angaben. Unter „Abschluss“ korrigieren.</p>);
-      else blocks.push(<p key={k} className="text-sm text-muted-foreground">{readiness.items.find((i) => i.key === k)?.label ?? k}: in der Akte über „Bearbeiten“ ergänzen.</p>);
+      else if (k === 'sprachen') blocks.push(<Field key={k} label={t('q.languages')} field="languages"><SprachenBlock form={draft} set={set} /></Field>);
+      else if (k === 'skills') blocks.push(
+        <Field key={k} label={t('candidateTerms:t.skills_mind_3')} field="skills" hint={t('gaps.skillsHint')}>
+          <TagInput field="skills" values={draft.skills} onChange={(v) => set({ skills: v })} placeholder={t('gaps.skillsPlaceholder')} />
+        </Field>,
+      );
+      else if (k === 'lebenslauf') blocks.push(<div key={k}>{lebenslaufKarte()}</div>);
+      else if (k === 'kundentexte') blocks.push(<p key={k} className="text-sm">{t('gaps.clientText')}</p>);
+      else blocks.push(<p key={k} className="text-sm text-muted-foreground">{t('gaps.inFile', { label: term(readiness.items.find((i) => i.key === k)?.label ?? k) })}</p>);
     }
+    const nochOffen = gaps.length + fuerEinreichen.length;
+    const intro = !blocks.length ? t('gaps.none')
+      : nochOffen ? t('gaps.intro')
+      : readiness.isReady ? t('gaps.allDoneReady', { name: firstName }) : t('gaps.allDone');
     return (
-      <Phase title="Nur Fehlendes" intro={blocks.length ? 'Nur die Punkte, die zum Abschließen oder Einreichen noch fehlen.' : 'Es fehlt nichts mehr.'}>
+      <Phase title={t('gaps.title')} intro={intro}>
         {blocks}
       </Phase>
     );
@@ -1265,29 +1376,28 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
   /** Die Karte nach dem Abschluss: bleibt stehen, bis der Headhunter wählt. */
   const renderFinished = () => {
     const nachher = computeReadiness(draft, hasCv);
+    // 14.11.2026 (Marko: „wir klicken drauf, sehen aber nicht, was fehlt“): alles Fehlende auf einer
+    // Seite, jeder Punkt in gelber Karte, statt nur zum ersten Punkt zu springen.
     const fehlendesEintragen = () => {
-      const m = nachher.missing[0];
-      const w = m ? WHERE[m.key] : undefined;
-      if (w && w.ort === 'frage') { jump(m.key); return; }
-      // Fehlt nur noch der Lebenslauf: direkt zum Hochladen.
-      if (m?.key === 'lebenslauf' && onUploadCv) { closeAfterFinish(); onUploadCv(); return; }
-      closeAfterFinish();
-      if (m) onEditMissing?.({ section: m.section, field: m.field });
+      setVonKarte(true);
+      setFinished(false);
+      setZeigeFehlt(false);
+      setOnlyMissing(true);
     };
     return (
       <div className="flex min-h-full items-center justify-center">
-        <div className={cn('w-full max-w-md space-y-3 rounded-lg border p-6 text-center', nachher.isReady ? 'border-success/50' : 'border-border')}>
-          <p className={cn('text-base font-semibold', nachher.isReady && 'text-success')}>✓ Interview abgeschlossen</p>
-          <p className={cn('text-sm', !nachher.isReady && 'text-warning')}>
-            {nachher.isReady ? `${firstName} ist bereit zum Einreichen.` : `Noch offen: ${nachher.missing.map((m) => m.label).join(', ')}`}
+        <div className={cn('w-full max-w-md space-y-3 rounded-lg border p-6 text-center', nachher.isReady ? 'border-border' : 'border-border')}>
+          <p className={cn('text-base font-semibold', nachher.isReady && 'text-foreground')}>{t('done.title')}</p>
+          <p className={cn('text-sm', !nachher.isReady && 'font-medium text-foreground')}>
+            {nachher.isReady ? t('state.ready', { name: firstName }) : t('state.stillOpen', { list: nachher.missing.map((m) => term(m.label)).join(', ') })}
           </p>
-          <p className={cn('text-xs', nachher.isReady ? 'text-success' : 'text-muted-foreground')}>Bereit zum Einreichen {nachher.done} von {nachher.total}</p>
+          <p className={cn('text-xs', nachher.isReady ? 'text-foreground' : 'text-muted-foreground')}>{t('done.readyCount', { done: nachher.done, total: nachher.total })}</p>
           <div className="flex flex-wrap justify-center gap-2 pt-1">
-            <Button variant="outline" onClick={closeAfterFinish}>Zum Profil</Button>
+            <Button variant="outline" onClick={closeAfterFinish}>{t('done.toProfile')}</Button>
             {nachher.isReady ? (
-              <Button onClick={() => { closeAfterFinish(); onSubmitToJob?.(); }}>Auf Stelle einreichen</Button>
+              <Button onClick={() => { closeAfterFinish(); onSubmitToJob?.(); }}>{t('done.submit')}</Button>
             ) : (
-              <Button onClick={fehlendesEintragen}>{nachher.missing[0]?.key === 'lebenslauf' && onUploadCv ? 'Lebenslauf hochladen' : 'Fehlendes eintragen'}</Button>
+              <Button onClick={fehlendesEintragen}>{t('done.fillMissing')}</Button>
             )}
           </div>
         </div>
@@ -1296,26 +1406,47 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
   };
 
   const openItems = [...gaps, ...fuerEinreichen];
-  const openLabel = (m: { key: string; label: string }) => `${m.label}${WHERE[m.key]?.ort === 'kopf' ? ' (oben)' : WHERE[m.key]?.ort === 'akte' ? ' (Akte)' : ''}`;
+  // Links in „Nur Fehlendes“: was beim Öffnen fehlte, mit Haken, sobald es eingetragen ist.
+  const offenKeys = new Set(openItems.map((m) => m.key));
+  const navFehlend = [...(fehlendStand?.items ?? []), ...openItems]
+    .filter((m, i, a) => a.findIndex((x) => x.key === m.key) === i)
+    .map((m) => ({ key: m.key, erledigt: !offenKeys.has(m.key), label: WHERE[m.key]?.ort === 'kopf' ? t('open.top', { label: term(m.label) }) : term(m.label) }));
+  const openLabel = (m: { key: string; label: string }) => (WHERE[m.key]?.ort === 'kopf' ? t('open.top', { label: term(m.label) }) : WHERE[m.key]?.ort === 'akte' ? t('open.file', { label: term(m.label) }) : term(m.label));
   const ersteOffene = firstOpenView(draft);
 
   // Gelb nur in zwei Momenten: auf „Markt“, solange der Kandidat noch in der Leitung ist
   // (was fehlt, muss er jetzt noch sagen), und beim Abschluss bzw. auf der langen Seite.
   const vorDemAuflegen = gaps.filter((g) => WHERE[g.key]?.ort !== 'kopf');
+  const kopfLeer = kopfFehlt === 'interview_type' ? !draft.interview_type : kopfFehlt === 'interview_date' ? !draft.interview_date : false;
+  const kopfMarkiert = kopfLeer ? kopfFehlt : null;
+
   const hinweisZeile = onlyMissing || finished ? null
-    : (!stepMode || currentView.key === 'abschluss') && gaps.length ? { titel: 'Zum Abschließen fehlt noch etwas:', liste: gaps, frage: null as string | null }
-    : stepMode && currentView.key === 'markt' && vorDemAuflegen.length ? { titel: 'Bevor du auflegst, fehlt noch:', liste: vorDemAuflegen, frage: NEXT_QUESTION[vorDemAuflegen[0].key] ?? null }
+    : (!stepMode || currentView.key === 'abschluss') && gaps.length ? { titel: t('bar.toComplete'), liste: gaps, frage: null as string | null }
+    : stepMode && currentView.key === 'markt' && vorDemAuflegen.length ? { titel: t('bar.beforeHangup'), liste: vorDemAuflegen, frage: nextQuestion(vorDemAuflegen[0].key) }
     : null;
+
+  /**
+   * Weiter (12.11.2026, Marko: „wieso wird das, was fehlt, nicht gehighlightet“): Auf „Markt“ führt
+   * der Klick erst zur ersten Frage, die vor dem Auflegen noch fehlt, und markiert sie. Jede Lücke
+   * nur einmal: Will der Kandidat etwas nicht sagen, kommt man beim nächsten Klick trotzdem weiter.
+   */
+  const weiter = () => {
+    if (currentView.key === 'markt') {
+      const offen = vorDemAuflegen.find((g) => !gemahnt.current.has(g.key));
+      if (offen) { gemahnt.current.add(offen.key); jump(offen.key); return; }
+    }
+    goToView(view + 1);
+  };
 
   const abschliessenKnopf = (
     <Button onClick={complete} disabled={completing}>
       {completing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-      Interview abschließen
+      {t('btn.complete')}
     </Button>
   );
   // Von der Abschluss-Karte aus Fehlendes eingetragen: ohne zweites Abschließen zurück zur Karte.
-  const zurKarteKnopf = draft.interview_status === 'completed' && !completedAtOpen && (
-    <Button onClick={async () => { if (await flush()) setFinished(true); }}>Zum Abschluss</Button>
+  const zurKarteKnopf = ((draft.interview_status === 'completed' && !completedAtOpen) || (vonKarte && onlyMissing)) && (
+    <Button onClick={async () => { if (await flush()) { setOnlyMissing(false); setFinished(true); } }}>{t('btn.toFinish')}</Button>
   );
   const hatVor = view > 0;
   const hatNach = view < INTERVIEW_VIEWS.length - 1;
@@ -1338,59 +1469,70 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
           <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
             <DialogTitle className="text-base">
               {completedAtOpen ? (
-                <>{draft.full_name} <span className="ml-1 font-normal text-muted-foreground">· Interview vom {draft.interview_date ? new Date(draft.interview_date).toLocaleDateString('de-DE') : '–'}</span></>
+                <>{draft.full_name} <span className="ml-1 font-normal text-muted-foreground">{t('head.interviewOf', { date: draft.interview_date ? new Date(draft.interview_date).toLocaleDateString(locale) : '–' })}</span></>
               ) : clockStopped ? (
-                <>{draft.full_name} <span className="ml-1 font-normal tabular-nums text-muted-foreground">Gespräch beendet · {clock}</span></>
+                <>{draft.full_name} <span className="ml-1 font-normal tabular-nums text-muted-foreground">{t('head.ended', { clock })}</span></>
               ) : (
                 <>{draft.full_name} <span className="ml-1 font-normal tabular-nums text-muted-foreground">{clock}</span></>
               )}
             </DialogTitle>
-            <DialogDescription className="sr-only">Live-Interview in fünf Punkten und dem Abschluss, speichert automatisch in die Kandidatenakte.</DialogDescription>
+            <DialogDescription className="sr-only">{t('head.description')}</DialogDescription>
             {termin && !completedAtOpen ? (
               <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   {termin.mode === 'teams' ? <Video className="h-3.5 w-3.5" /> : <Phone className="h-3.5 w-3.5" />}
-                  {terminText(termin.starts_at)} · {termin.mode === 'teams' ? 'Teams' : 'Telefon'}
+                  {terminText(termin.starts_at, locale)} · {termin.mode === 'teams' ? 'Teams' : t('head.phone')}
                 </span>
                 {terminLink && (
                   <Button asChild variant="outline" size="sm" className="h-7 px-2.5 text-xs">
-                    <a href={terminLink} target={termin.mode === 'teams' ? '_blank' : undefined} rel="noreferrer">{termin.mode === 'teams' ? 'Beitreten' : 'Anrufen'}</a>
+                    <a href={terminLink} target={termin.mode === 'teams' ? '_blank' : undefined} rel="noreferrer">{termin.mode === 'teams' ? t('head.join') : t('head.call')}</a>
                   </Button>
                 )}
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
-                <Input id={fieldId('interview_date')} type="date" aria-label="Datum des Interviews" className="h-8 w-36 text-xs" value={draft.interview_date ?? today()} onChange={(e) => set({ interview_date: e.target.value || today() })} />
-                <ChipGroup field="interview_type" options={INTERVIEW_TYPE_OPTIONS} value={draft.interview_type} onChange={(v) => set({ interview_type: v })} />
+                <Input id={fieldId('interview_date')} type="date" aria-label={t('head.dateAria')} className={cn('h-8 w-36 text-xs', kopfMarkiert === 'interview_date' && 'border-foreground/40 ring-1 ring-foreground/40')} value={draft.interview_date ?? today()} onChange={(e) => set({ interview_date: e.target.value || today() })} />
+                {kopfMarkiert === 'interview_type' && <span className="text-xs font-medium text-foreground">{t('head.howTalked')}</span>}
+                <span className={cn('inline-flex rounded-lg p-0.5 transition-shadow', kopfMarkiert === 'interview_type' && 'ring-[1.5px] ring-foreground/40')}>
+                  <ChipGroup field="interview_type" options={INTERVIEW_TYPE_OPTIONS} value={draft.interview_type} onChange={(v) => set({ interview_type: v })} />
+                </span>
               </div>
             )}
           </div>
           {newColumnsPending && (
-            <p className="mt-2 rounded-md bg-warning/10 px-3 py-1.5 text-xs text-warning">
-              Einige neue Angaben (z. B. fix oder mit Bonus, Wettbewerbsverbot) werden erst nach dem Datenbank-Update dauerhaft gespeichert. Alles andere ist gesichert.
+            <p className="mt-2 rounded-md bg-secondary px-3 py-1.5 text-xs font-medium text-foreground">
+              {t('warn.columns')}
             </p>
           )}
           {saveState === 'error' && (
             <p className="mt-2 rounded-md bg-destructive/10 px-3 py-1.5 text-xs text-destructive">
-              Nicht gespeichert · neuer Versuch läuft. Deine Eingaben bleiben in diesem Tab, bis es geklappt hat.
+              {t('warn.notSaved')}
             </p>
           )}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-[160px_minmax(0,1fr)_230px] md:overflow-hidden lg:grid-cols-[180px_minmax(0,1fr)_300px]">
-          {/* Links nur die Punkte, ohne Ampel: ✓ heißt beantwortet, hell ist der aktuelle Punkt. */}
-          <nav aria-label="Punkte" className="flex flex-wrap items-center gap-1 border-b border-border p-3 text-sm md:min-h-0 md:flex-col md:flex-nowrap md:items-stretch md:overflow-y-auto md:border-b-0 md:border-r">
+          {/* Links nur die Punkte, ohne Ampel: ✓ heißt beantwortet, hell ist der aktuelle Punkt.
+              Handy (17.11.2026): eine Zeile zum Wischen, nummeriert, mit „Abschnitt n von 6“ darüber. */}
+          {!onlyMissing && !finished && (
+            <p className="px-4 pt-2 text-[11px] text-muted-foreground md:hidden">{t('nav.stepOf', { n: view + 1, total: INTERVIEW_VIEWS.length })}</p>
+          )}
+          <nav ref={navRef} aria-label={t('nav.points')} className="handy-wischen flex flex-wrap items-center gap-1 border-b border-border p-3 text-sm md:min-h-0 md:flex-col md:flex-nowrap md:items-stretch md:overflow-y-auto md:border-b-0 md:border-r">
             {onlyMissing ? (
               <>
-                <p className="px-2 pb-1 text-xs text-muted-foreground">Nur Fehlendes</p>
-                {openItems.map((m) => (
-                  <button key={m.key} type="button" onClick={() => scrollToGap(m.key)} className="rounded-md px-2 py-1.5 text-left leading-snug hover:bg-muted">{openLabel(m)}</button>
+                <p className="px-2 pb-1 text-xs text-muted-foreground">{t('gaps.title')}</p>
+                {navFehlend.map((m) => (
+                  <button key={m.key} type="button" onClick={() => scrollToGap(m.key)} className="flex items-start gap-1.5 rounded-md px-2 py-1.5 text-left leading-snug hover:bg-muted">
+                    <span aria-hidden className="w-3 shrink-0 text-xs text-muted-foreground">{m.erledigt ? '✓' : ''}</span>
+                    <span>{m.label}</span>
+                  </button>
                 ))}
-                {!openItems.length && <p className="px-2 text-xs text-muted-foreground">Es fehlt nichts mehr.</p>}
+                {!navFehlend.length && <p className="px-2 text-xs text-muted-foreground">{t('gaps.none')}</p>}
               </>
             ) : (
               INTERVIEW_VIEWS.map((v, i) => {
                 const active = !finished && i === view;
-                const done = viewAnswered(v.key, draft);
+                const offen = v.key === 'rahmen' ? rahmenOffen : 0;
+                const done = viewAnswered(v.key, draft) && offen === 0;
                 return (
                   <Fragment key={v.key}>
                     {v.key === 'abschluss' && <hr className="my-1 hidden border-border md:block" />}
@@ -1404,8 +1546,12 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
                       )}
                     >
                       <span aria-hidden className="w-3 shrink-0 text-xs text-muted-foreground">{done ? '✓' : ''}</span>
-                      {v.label}
-                      {done && <span className="sr-only"> (beantwortet)</span>}
+                      <span>
+                        <span className="tabular-nums md:hidden">{i + 1} </span>
+                        {term(v.label)}
+                        {offen > 0 && <span className="whitespace-nowrap text-xs font-normal text-muted-foreground"> · {t('nav.openCount', { count: offen })}</span>}
+                      </span>
+                      {done && <span className="sr-only">{t('nav.answered')}</span>}
                     </button>
                   </Fragment>
                 );
@@ -1414,13 +1560,13 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
             <div className="md:mt-auto md:pt-2">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button type="button" aria-label="Darstellung" className="rounded-md px-2 py-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                  <button type="button" aria-label={t('nav.layout')} className="rounded-md px-2 py-1 text-muted-foreground hover:bg-muted hover:text-foreground">
                     <MoreHorizontal className="h-4 w-4" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" side="top">
-                  <DropdownMenuCheckboxItem checked={!stepMode && !onlyMissing} onCheckedChange={(c) => changeLayout(c ? 'all' : 'steps')}>Alle Fragen zeigen</DropdownMenuCheckboxItem>
-                  <DropdownMenuCheckboxItem checked={onlyMissing} onCheckedChange={(c) => setOnlyMissing(c === true)}>Nur Fehlendes</DropdownMenuCheckboxItem>
+                  <DropdownMenuCheckboxItem checked={!stepMode && !onlyMissing} onCheckedChange={(c) => changeLayout(c ? 'all' : 'steps')}>{t('nav.showAll')}</DropdownMenuCheckboxItem>
+                  <DropdownMenuCheckboxItem checked={onlyMissing} onCheckedChange={(c) => setOnlyMissing(c === true)}>{t('gaps.title')}</DropdownMenuCheckboxItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -1429,16 +1575,24 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
           <div ref={mainRef} className="px-6 py-5 md:min-h-0 md:overflow-y-auto">
             {rueckkehr && !onlyMissing && !finished && (
               <p className="mb-4 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                <span>Weiter, wo du warst{rueckkehr.savedAt ? ` · zuletzt gespeichert ${uhrzeit(rueckkehr.savedAt)}` : ''}</span>
+                <span>{rueckkehr.savedAt ? t('resume.textSaved', { time: uhrzeit(rueckkehr.savedAt, locale) }) : t('resume.text')}</span>
                 {ersteOffene !== view && (
-                  <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => openView(ersteOffene)}>Zum ersten offenen Punkt</button>
+                  <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => openView(ersteOffene)}>{t('resume.firstOpen')}</button>
                 )}
               </p>
             )}
             <FieldMissingContext.Provider value={fehltAnzeigen ? missingFields : null}>
+              <FieldDoneContext.Provider value={erledigteFelder}>
+              <FieldMissingHintContext.Provider value={stepMode && !onlyMissing && currentView.key !== 'abschluss' ? t('candidateDossier:fields.stillMissingAsk') : t('candidateDossier:fields.stillMissing')}>
               <FieldQuestionContext.Provider value>
-                {finished ? renderFinished() : onlyMissing ? renderGaps() : stepMode ? <div className="space-y-5">{punkt(currentView.key, true)}</div> : renderAll()}
+                <FieldOriginContext.Provider value={cvOrigins}>
+                  <FieldOriginModeContext.Provider value="tag">
+                    {finished ? renderFinished() : onlyMissing ? renderGaps() : stepMode ? <div className="space-y-5">{punkt(currentView.key, true)}</div> : renderAll()}
+                  </FieldOriginModeContext.Provider>
+                </FieldOriginContext.Provider>
               </FieldQuestionContext.Provider>
+              </FieldMissingHintContext.Provider>
+              </FieldDoneContext.Provider>
             </FieldMissingContext.Provider>
           </div>
 
@@ -1446,13 +1600,13 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
             <div className="space-y-2">
               {termin && terminNotiz && (
                 <p className="text-xs text-muted-foreground">
-                  <span className="font-medium text-foreground">Notiz von {termin.first_name || firstName}:</span> „{terminNotiz}“
+                  <span className="font-medium text-foreground">{t('notes.from', { name: termin.first_name || firstName })}</span> „{terminNotiz}“
                 </p>
               )}
               <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold">Notiz, erkennt beim Tippen</p>
+                <p className="text-sm font-semibold">{t('notes.title')}</p>
                 <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={markMoment}>
-                  <Star className="mr-1 h-3.5 w-3.5" />Moment
+                  <Star className="mr-1 h-3.5 w-3.5" />{t('notes.moment')}
                 </Button>
               </div>
               <Textarea
@@ -1460,44 +1614,44 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
                 id="dossier-additional_notes"
                 value={draft.additional_notes}
                 onChange={(e) => set({ additional_notes: e.target.value })}
-                placeholder="will 45k, min 40k, Kündigung 3M z. QE, Englisch B2 …"
+                placeholder={t('notes.placeholder')}
                 rows={7}
               />
               {liveItems.length > 0 && (
                 <div className="space-y-1.5">
-                  <p className="text-xs font-semibold text-muted-foreground">Erkannt · antippen übernimmt</p>
+                  <p className="text-xs font-semibold text-muted-foreground">{t('notes.detected')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {liveItems.map((i) => (
-                      <span key={`${i.key}:${i.display}`} className={cn('inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs', i.status === 'conflict' ? 'border-destructive/50' : i.status === 'sensitive' ? 'border-warning/60' : 'border-primary/50')}>
+                      <span key={`${i.key}:${i.display}`} className={cn('inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs', i.status === 'conflict' ? 'border-destructive/50' : i.status === 'sensitive' ? 'border-foreground/40' : 'border-primary/50')}>
                         <button type="button" onClick={() => applyItem(i)} title={`„${i.quote}“`} className="hover:underline">
-                          {i.label}: {i.status === 'conflict' ? `${i.currentDisplay} → ${i.display}` : i.display}
+                          {term(i.label)}: {i.status === 'conflict' ? `${term(i.currentDisplay)} → ${term(i.display)}` : term(i.display)}
                         </button>
-                        <button type="button" aria-label="Vorschlag ausblenden" className="text-muted-foreground hover:text-foreground" onClick={() => setDismissed((d) => new Set(d).add(`${i.key}:${i.display}`))}>×</button>
+                        <button type="button" aria-label={t('notes.dismiss')} className="text-muted-foreground hover:text-foreground" onClick={() => setDismissed((d) => new Set(d).add(`${i.key}:${i.display}`))}>×</button>
                       </span>
                     ))}
                   </div>
                 </div>
               )}
               <Button type="button" variant="ghost" size="sm" className="h-7 px-0 text-xs text-muted-foreground hover:bg-transparent hover:text-foreground" onClick={analyze} disabled={analyzing}>
-                {analyzing ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-1 h-3.5 w-3.5" />}Tiefer mit KI auswerten
+                {analyzing ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-1 h-3.5 w-3.5" />}{t('notes.ai')}
               </Button>
             </div>
 
             {werdegang.length > 0 && (
               <div className="space-y-1.5 border-t border-border pt-4 text-xs">
-                <p className="text-sm font-semibold">Werdegang {fromCv ? 'aus dem Lebenslauf' : 'aus der Akte'}</p>
+                <p className="text-sm font-semibold">{fromCv ? t('career.titleCv') : t('career.titleFile')}</p>
                 {werdegang.map((w, i) => w.kind === 'gap' ? (
-                  <p key={`gap-${i}`} className="border-l-2 border-warning/60 pl-2 leading-tight text-muted-foreground">
-                    Lücke {monthYear(w.from)} – {monthYear(w.to)} · {w.months} Monate
+                  <p key={`gap-${i}`} className="border-l-2 border-foreground/40 pl-2 leading-tight text-muted-foreground">
+                    {t('career.gap', { from: monthYear(w.from), to: monthYear(w.to), months: w.months })}
                   </p>
                 ) : (
-                  <p key={w.st.id ?? i} className={cn('border-l-2 pl-2 leading-tight', w.st.current ? 'border-foreground/40' : w.short ? 'border-warning/60' : 'border-border')}>
-                    <span className={w.st.current ? 'font-medium' : ''}>{w.st.title || 'Station'}</span>
+                  <p key={w.st.id ?? i} className={cn('border-l-2 pl-2 leading-tight', w.st.current ? 'border-foreground/40' : w.short ? 'border-foreground/40' : 'border-border')}>
+                    <span className={w.st.current ? 'font-medium' : ''}>{w.st.title || t('career.station')}</span>
                     <br />
                     <span className="text-muted-foreground">
                       {w.st.company ? `${w.st.company} · ` : ''}{yearsLabel(w.st)}
-                      {w.st.current && signals.tenureYears != null ? ` · ${signals.tenureYears} Jahre` : ''}
-                      {w.short ? ` · nur ${w.short} Monate` : ''}
+                      {w.st.current && signals.tenureYears != null ? ` · ${t('career.tenure', { n: signals.tenureYears })}` : ''}
+                      {w.short ? ` · ${t('career.onlyMonths', { n: w.short })}` : ''}
                     </span>
                   </p>
                 ))}
@@ -1507,10 +1661,10 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
         </div>
 
         {hinweisZeile && (
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-border bg-warning/10 px-6 py-2 text-xs text-warning">
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-border bg-secondary px-6 py-2 text-xs font-medium text-foreground">
             <span>{hinweisZeile.titel}</span>
             {hinweisZeile.liste.map((m) => (
-              <button key={m.key} type="button" onClick={() => jump(m.key)} className="rounded border border-warning/50 px-1.5 py-0.5 hover:bg-warning/10">{openLabel(m)} ›</button>
+              <button key={m.key} type="button" onClick={() => jump(m.key)} className={cn('rounded border border-foreground/40 px-1.5 py-0.5 hover:bg-secondary', kopfMarkiert === m.key && 'bg-secondary')}>{openLabel(m)} ›</button>
             ))}
             {hinweisZeile.frage && <span className="text-muted-foreground">{hinweisZeile.frage}</span>}
           </div>
@@ -1520,11 +1674,11 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-6 py-3">
             {onlyMissing ? (
               <Button variant="outline" onClick={() => setOnlyMissing(false)}>
-                <ChevronLeft className="mr-1 h-4 w-4" />Zurück zum Interview
+                <ChevronLeft className="mr-1 h-4 w-4" />{t('foot.backToInterview')}
               </Button>
             ) : stepMode ? (
               <Button variant="outline" onClick={() => goToView(view - 1)} disabled={!hatVor}>
-                <ChevronLeft className="mr-1 h-4 w-4" />Zurück
+                <ChevronLeft className="mr-1 h-4 w-4" />{t('foot.back')}
               </Button>
             ) : <span />}
             <span className={cn('text-xs text-muted-foreground', saveState === 'error' && 'text-destructive')}>{saveLabel}</span>
@@ -1533,8 +1687,8 @@ export function CandidateInterviewDialog({ open, onOpenChange, candidateId, form
               : hatNach ? (
                 <div className="flex gap-2">
                   {/* Alle Mindestangaben da: abschließen von überall, nicht erst am Ende. */}
-                  <Button variant={kannAbschliessen || zurKarteKnopf ? 'outline' : 'default'} onClick={() => goToView(view + 1)}>
-                    Weiter: {INTERVIEW_VIEWS[view + 1].label}
+                  <Button variant={kannAbschliessen || zurKarteKnopf ? 'outline' : 'default'} onClick={weiter}>
+                    {t('foot.next', { view: term(INTERVIEW_VIEWS[view + 1].label) })}
                     <ChevronRight className="ml-1 h-4 w-4" />
                   </Button>
                   {zurKarteKnopf || (kannAbschliessen && abschliessenKnopf)}

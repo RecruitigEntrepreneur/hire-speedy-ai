@@ -8,7 +8,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import {
-  Briefcase,
   Calendar,
   ExternalLink,
   Video,
@@ -16,10 +15,14 @@ import {
   FileText,
   Shield,
   Unlock,
+  CheckCircle2,
 } from 'lucide-react';
 import { formatSimpleAnonymousCompany } from '@/lib/anonymousCompanyFormat';
 import { format, formatDistanceToNow, isToday, isTomorrow, isPast } from 'date-fns';
-import { de } from 'date-fns/locale';
+import { useTranslation } from 'react-i18next';
+import i18n from '@/i18n';
+import { dateFnsLocale } from '@/lib/candidateDateLocale';
+import { intlLocale } from '@/i18n/languages';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { ScrollMoreHint } from './ScrollMoreHint';
@@ -28,14 +31,14 @@ import { SubmissionDetailDialog } from '@/components/influence/SubmissionDetailD
 import { OfferAnswerDialog } from '@/components/offers/OfferAnswerDialog';
 import { RecommendationDialog } from '@/components/offers/RecommendationDialog';
 import { KundenFrageWindow } from '@/components/recruiter/tasks/KundenFrageWindow';
-import { dayDe } from '@/lib/offerApi';
+import { fetchRecruiterPlacements } from '@/lib/placementViews';
 
 // Angebot läuft: bei der Kandidatin, Zusage gemeldet oder Gegenwunsch beim Kunden (G + H, 26.10.2026)
 const RUNNING_OFFER = ['with_recruiter', 'considering', 'accept_reported', 'countered'];
 const offerHint = (o: { status: string; response_due: string | null }) =>
-  o.status === 'accept_reported' ? 'Zusage gemeldet'
-    : o.status === 'countered' ? 'Gegenwunsch'
-      : o.response_due ? `bis ${dayDe(o.response_due)}` : '';
+  o.status === 'accept_reported' ? i18n.t('candidateDetail:process.offerAccepted')
+    : o.status === 'countered' ? i18n.t('candidateDetail:process.offerCountered')
+      : o.response_due ? i18n.t('candidateDetail:process.offerUntil', { date: new Date(o.response_due).toLocaleDateString(intlLocale(i18n.language), { day: 'numeric', month: 'numeric' }) }) : '';
 
 interface CandidateActiveProcessesProps {
   candidateId: string;
@@ -70,9 +73,17 @@ const STAGE_CONFIG: Record<string, { label: string; shortLabel: string; classNam
   hired:                { label: 'Eingestellt',        shortLabel: 'Eingest.',  className: 'bg-green-500/10 text-green-700 border-green-500/30',  dotColor: 'bg-green-600' },
 };
 
+// Besetzt (04.12.2026, Luca): Seit 2026-07 heißt die letzte Stufe „placed“; die Karte kannte nur „hired“
+// und zeigte „Neu“ mit grauen Balken. Beide gelten als eingestellt.
+const normStage = (stage: string | null) => (stage === 'placed' ? 'hired' : stage);
+const isPlacedStage = (stage: string | null) => normStage(stage) === 'hired';
+
 function getStageInfo(stage: string | null) {
   return STAGE_CONFIG[stage || 'new'] || STAGE_CONFIG.new;
 }
+
+/** Schlüssel für die Beschriftung: candidateDetail:stage.<stufe> und stageShort.<stufe>. */
+const stageKey = (raw: string | null) => { const stage = normStage(raw); return STAGE_CONFIG[stage || 'new'] ? stage || 'new' : 'new'; };
 
 function getStageIndex(stage: string | null): number {
   const idx = STAGE_ORDER.indexOf((stage || 'new') as any);
@@ -82,22 +93,26 @@ function getStageIndex(stage: string | null): number {
 function formatInterviewCountdown(scheduledAt: string): { text: string; urgent: boolean } {
   const date = new Date(scheduledAt);
   if (isPast(date)) {
-    return { text: `Vergangen`, urgent: true };
+    return { text: i18n.t('candidateDetail:process.past'), urgent: true };
   }
   if (isToday(date)) {
-    return { text: `Heute ${format(date, 'HH:mm')}`, urgent: true };
+    return { text: i18n.t('candidateDetail:process.today', { time: format(date, 'HH:mm') }), urgent: true };
   }
   if (isTomorrow(date)) {
-    return { text: `Morgen ${format(date, 'HH:mm')}`, urgent: false };
+    return { text: i18n.t('candidateDetail:process.tomorrow', { time: format(date, 'HH:mm') }), urgent: false };
   }
   return {
-    text: `${format(date, 'EEE d. MMM', { locale: de })}`,
+    text: `${format(date, 'EEE d. MMM', { locale: dateFnsLocale(i18n.language) })}`,
     urgent: false,
   };
 }
 
-function MiniStagePipeline({ currentStage }: { currentStage: string | null }) {
+function MiniStagePipeline({ currentStage: raw }: { currentStage: string | null }) {
+  const { t } = useTranslation('candidateDetail');
+  const currentStage = normStage(raw);
   const currentIndex = getStageIndex(currentStage);
+  // Eingestellt: der ganze Weg grün
+  const fertig = currentStage === 'hired';
   const keyStages = ['submitted', 'screening', 'interview', 'offer', 'hired'];
 
   return (
@@ -117,15 +132,17 @@ function MiniStagePipeline({ currentStage }: { currentStage: string | null }) {
                 className={cn(
                   'h-1.5 rounded-full transition-all',
                   isActive ? 'w-5' : 'w-2.5',
-                  isActive ? stageConfig.dotColor :
-                  isPassed ? 'bg-green-400' :
+                  // Fortschritt blau, nur „Eingestellt“ grün (Apple-Stil, 24.11.2026)
+                  fertig ? 'bg-green-600' :
+                  isActive ? 'bg-klick' :
+                  isPassed ? 'bg-klick' :
                   'bg-muted-foreground/20'
                 )}
               />
             </TooltipTrigger>
             <TooltipContent side="bottom" className="text-xs">
-              {stageConfig.label}
-              {isActive && ' (aktuell)'}
+              {t(`stage.${stageKey(stage)}`)}
+              {isActive && t('process.currentSuffix')}
               {isPassed && ' \u2713'}
             </TooltipContent>
           </Tooltip>
@@ -136,13 +153,14 @@ function MiniStagePipeline({ currentStage }: { currentStage: string | null }) {
 }
 
 function TripleBlindBadge({ companyRevealed, identityUnlocked }: { companyRevealed: boolean; identityUnlocked?: boolean }) {
+  const { t } = useTranslation('candidateDetail');
   if (companyRevealed || identityUnlocked) {
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <Unlock className="h-3 w-3 text-green-500 shrink-0" />
+          <Unlock className="h-3 w-3 text-muted-foreground shrink-0" />
         </TooltipTrigger>
-        <TooltipContent side="bottom" className="text-xs">Identitäten freigeschaltet</TooltipContent>
+        <TooltipContent side="bottom" className="text-xs">{t('process.identitiesUnlocked')}</TooltipContent>
       </Tooltip>
     );
   }
@@ -151,29 +169,20 @@ function TripleBlindBadge({ companyRevealed, identityUnlocked }: { companyReveal
       <TooltipTrigger asChild>
         <Shield className="h-3 w-3 text-muted-foreground shrink-0" />
       </TooltipTrigger>
-      <TooltipContent side="bottom" className="text-xs">Triple-Blind aktiv</TooltipContent>
+      <TooltipContent side="bottom" className="text-xs">{t('process.tripleBlind')}</TooltipContent>
     </Tooltip>
   );
 }
 
 export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcessesProps) {
+  const { t, i18n: lang } = useTranslation('candidateDetail');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   // Angebots-Fenster je Einreichung: der Weg zurück ins Angebot, solange es läuft
   const [offerFor, setOfferFor] = useState<string | null>(null);
   const [recFor, setRecFor] = useState<string | null>(null);
   const [frageFor, setFrageFor] = useState<string | null>(null);
-  // Knöpfe aus den Mails: ?angebot=, ?empfehlung=, ?frage= öffnen das passende Fenster
   const [searchParams, setSearchParams] = useSearchParams();
-  useEffect(() => {
-    const links = [['angebot', setOfferFor], ['empfehlung', setRecFor], ['frage', setFrageFor]] as const;
-    const hit = links.find(([key]) => searchParams.get(key));
-    if (!hit) return;
-    hit[1](searchParams.get(hit[0]));
-    const next = new URLSearchParams(searchParams);
-    next.delete(hit[0]);
-    setSearchParams(next, { replace: true });
-  }, [searchParams, setSearchParams]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -242,8 +251,14 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
         interviewMap.get(iv.submission_id)!.push(iv);
       });
 
+      // Besetzt: Antrittstag aus der eigenen Besetzung (recruiter_placements_view)
+      const placedIds = submissions.filter(s => isPlacedStage(s.stage)).map(s => s.id);
+      const placements = placedIds.length ? await fetchRecruiterPlacements(placedIds) : [];
+      const startMap = new Map(placements.map(p => [p.submission_id, p.first_working_day ?? p.start_date ?? null]));
+
       return submissions.map(sub => ({
         ...sub,
+        startDate: startMap.get(sub.id) ?? null,
         job: jobMap.get(sub.job_id) || null,
         nextInterview: interviewMap.get(sub.id)?.[0] || null,
         interviewCount: interviewMap.get(sub.id)?.length || 0,
@@ -261,6 +276,26 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
     setDialogOpen(true);
   };
 
+  // Knöpfe aus den Mails und Hinweise aus der Glocke: ?angebot=, ?empfehlung=, ?frage=, ?vorgang=
+  // öffnen das passende Fenster. „=1“ (Glocke, 15.11.2026): Der Hinweis kennt nur den Kandidaten,
+  // der Vorgang kommt aus der Liste – beim Angebot der mit laufendem Angebot, sonst der neueste.
+  useEffect(() => {
+    const links = [['angebot', setOfferFor], ['empfehlung', setRecFor], ['frage', setFrageFor], ['vorgang', openSubmissionDialog]] as const;
+    const hit = links.find(([key]) => searchParams.get(key));
+    if (!hit) return;
+    let wert: string | null = searchParams.get(hit[0]);
+    if (wert === '1') {
+      if (!processes) return;
+      const neueste = [...processes].sort((a, b) => String(b.submitted_at ?? '').localeCompare(String(a.submitted_at ?? '')));
+      wert = (hit[0] === 'angebot' ? neueste.find((x) => x.runningOffer) : null)?.id ?? neueste[0]?.id ?? null;
+    }
+    if (wert) hit[1](wert);
+    const next = new URLSearchParams(searchParams);
+    next.delete(hit[0]);
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, setSearchParams, processes]);
+
   // Re-check scroll after data loads
   useEffect(() => {
     if (processes) {
@@ -268,19 +303,31 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
     }
   }, [processes]);
 
+  // Fenster stehen auch ohne aktive Prozesse bereit (abgesagter Vorgang aus der Glocke, 15.11.2026).
+  const fenster = (
+    <>
+      <SubmissionDetailDialog open={dialogOpen} onOpenChange={setDialogOpen} submissionId={selectedSubmissionId} />
+      <OfferAnswerDialog
+        submissionId={offerFor}
+        onClose={() => setOfferFor(null)}
+        onDone={() => queryClient.invalidateQueries({ queryKey: ['candidate-active-processes', candidateId] })}
+      />
+      <RecommendationDialog submissionId={recFor} onClose={() => setRecFor(null)} />
+      <KundenFrageWindow submissionId={frageFor} onClose={() => setFrageFor(null)} />
+    </>
+  );
+
   if (isLoading) {
     return (
       <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <Briefcase className="h-3.5 w-3.5 text-muted-foreground animate-pulse" />
-          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-            Aktive Prozesse
-          </span>
+        <div className="flex h-6 items-center">
+          <span className="text-sm font-medium">{t('process.title')}</span>
         </div>
         <div className="flex gap-2">
           <div className="h-[110px] w-[200px] bg-muted/30 rounded-lg animate-pulse shrink-0" />
           <div className="h-[110px] w-[200px] bg-muted/30 rounded-lg animate-pulse shrink-0" />
         </div>
+        {fenster}
       </div>
     );
   }
@@ -288,13 +335,11 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
   if (!processes || processes.length === 0) {
     return (
       <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <Briefcase className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-            Aktive Prozesse
-          </span>
+        <div className="flex h-6 items-center">
+          <span className="text-sm font-medium">{t('process.title')}</span>
         </div>
-        <p className="text-xs text-muted-foreground pl-5.5">Keine aktiven Prozesse</p>
+        <p className="text-xs text-muted-foreground">{t('process.none')}</p>
+        {fenster}
       </div>
     );
   }
@@ -302,11 +347,9 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
   return (
     <div className="space-y-2">
       {/* Header */}
-      <div className="flex h-6 items-center gap-2">
-        <Briefcase className="h-3.5 w-3.5 text-muted-foreground" />
-        <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-          Aktive Prozesse ({processes.length})
-        </span>
+      {/* Apple-Stil (24.11.2026): normale Schreibweise, ohne Symbol */}
+      <div className="flex h-6 items-center">
+        <span className="text-sm font-medium">{t('process.title')} ({processes.length})</span>
       </div>
 
       {/* Horizontal scroll container */}
@@ -327,7 +370,6 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {processes.map((process) => {
-            const stageInfo = getStageInfo(process.stage);
             const companyRevealed = !!(process as any).company_revealed;
             const identityUnlocked = !!(process as any).identity_unlocked;
 
@@ -335,7 +377,7 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
               ? companyRevealed
                 ? process.job.company_name
                 : formatSimpleAnonymousCompany(process.job.industry)
-              : 'Unbekannt';
+              : t('common.unknown');
 
             const meetingLink = process.nextInterview?.teams_join_url
               || process.nextInterview?.google_meet_link
@@ -346,8 +388,13 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
               : null;
 
             const isAwaitingOptIn = process.stage === 'interview_requested';
+            const placed = isPlacedStage(process.stage);
+            const start = placed && process.startDate ? new Date(`${String(process.startDate).slice(0, 10)}T12:00:00`) : null;
+            const startText = start
+              ? t(isPast(start) && !isToday(start) ? 'process.startedOn' : 'process.startsOn', { date: start.toLocaleDateString(intlLocale(lang.language), { day: 'numeric', month: 'short', year: 'numeric' }) })
+              : t('process.placedNoDate');
             const timeSinceSubmission = process.submitted_at
-              ? formatDistanceToNow(new Date(process.submitted_at), { locale: de, addSuffix: true })
+              ? formatDistanceToNow(new Date(process.submitted_at), { locale: dateFnsLocale(lang.language), addSuffix: true })
               : null;
 
             return (
@@ -355,10 +402,9 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
                 key={process.id}
                 onClick={() => openSubmissionDialog(process.id)}
                 className={cn(
-                  'shrink-0 snap-start h-[110px] w-[200px] rounded-lg border p-2.5 transition-all hover:shadow-sm group cursor-pointer',
-                  isAwaitingOptIn && 'border-amber-500/30 bg-amber-500/5',
-                  interviewInfo?.urgent && 'border-primary/30 bg-primary/5',
-                  !isAwaitingOptIn && !interviewInfo?.urgent && 'hover:border-muted-foreground/30'
+                  'shrink-0 snap-start h-[110px] w-[200px] rounded-xl border bg-background p-2.5 shadow-sm transition-all hover:shadow-md group cursor-pointer',
+                  placed ? 'border-green-600/30 bg-green-500/[0.04] dark:bg-green-500/[0.06]'
+                    : interviewInfo?.urgent ? 'border-foreground/30' : 'hover:border-muted-foreground/30'
                 )}
               >
                 {/* Row 1: Company + icons */}
@@ -392,7 +438,7 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
 
                 {/* Row 2: Job title */}
                 <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                  {process.job?.title || 'Unbekannte Stelle'}
+                  {process.job?.title || t('process.unknownRole')}
                 </p>
 
                 {/* Row 3: Stage pipeline */}
@@ -400,46 +446,53 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
                   <MiniStagePipeline currentStage={process.stage} />
                   <Badge
                     variant="outline"
-                    className={cn('shrink-0 text-[9px] px-1.5 py-0 leading-4', stageInfo.className)}
+                    className={cn('shrink-0 rounded-full border-transparent px-2 py-0 text-[9px] leading-4', placed ? 'bg-green-500/15 font-medium text-green-700 dark:text-green-500' : 'bg-secondary font-normal text-muted-foreground')}
                   >
-                    {stageInfo.shortLabel}
+                    {t(`stageShort.${stageKey(process.stage)}`)}
                   </Badge>
                 </div>
 
                 {/* Row 4: Contextual info; läuft ein Angebot, der Weg zurück ins Angebots-Fenster */}
                 <div className="mt-1.5 text-[10px] text-muted-foreground truncate">
-                  {process.runningOffer && (
+                  {placed && (
+                    <span className="inline-flex items-center gap-1 font-medium text-green-700 dark:text-green-500">
+                      <CheckCircle2 className="h-2.5 w-2.5" />
+                      {startText}
+                    </span>
+                  )}
+
+                  {!placed && process.runningOffer && (
                     <span className="inline-flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); setOfferFor(process.id); }}
-                        className="inline-flex items-center gap-1 rounded border border-primary/40 px-1.5 py-px font-medium text-primary hover:bg-primary/10"
+                        className="inline-flex items-center gap-1 font-medium text-klick hover:underline"
                       >
                         <FileText className="h-2.5 w-2.5" />
-                        Angebot öffnen
+                        {t('process.openOffer')}
                       </button>
                       {offerHint(process.runningOffer)}
                     </span>
                   )}
 
-                  {!process.runningOffer && interviewInfo && (
+                  {!placed && !process.runningOffer && interviewInfo && (
                     <span className={cn(
                       'inline-flex items-center gap-1 font-medium',
-                      interviewInfo.urgent ? 'text-primary' : 'text-foreground'
+                      'text-foreground'
                     )}>
                       <Calendar className="h-2.5 w-2.5" />
                       {interviewInfo.text}
                     </span>
                   )}
 
-                  {!process.runningOffer && isAwaitingOptIn && !interviewInfo && (
-                    <span className="inline-flex items-center gap-1 text-amber-600 font-medium">
+                  {!placed && !process.runningOffer && isAwaitingOptIn && !interviewInfo && (
+                    <span className="inline-flex items-center gap-1 font-medium text-foreground">
                       <Clock className="h-2.5 w-2.5" />
-                      Wartet auf Opt-In
+                      {t('process.awaitingOptIn')}
                     </span>
                   )}
 
-                  {!process.runningOffer && !interviewInfo && !isAwaitingOptIn && timeSinceSubmission && (
+                  {!placed && !process.runningOffer && !interviewInfo && !isAwaitingOptIn && timeSinceSubmission && (
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-2.5 w-2.5" />
                       {timeSinceSubmission}
@@ -452,20 +505,7 @@ export function CandidateActiveProcesses({ candidateId }: CandidateActiveProcess
         </div>
       </div>
 
-      {/* Submission Detail Dialog */}
-      <SubmissionDetailDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        submissionId={selectedSubmissionId}
-      />
-
-      <OfferAnswerDialog
-        submissionId={offerFor}
-        onClose={() => setOfferFor(null)}
-        onDone={() => queryClient.invalidateQueries({ queryKey: ['candidate-active-processes', candidateId] })}
-      />
-      <RecommendationDialog submissionId={recFor} onClose={() => setRecFor(null)} />
-      <KundenFrageWindow submissionId={frageFor} onClose={() => setFrageFor(null)} />
+      {fenster}
     </div>
   );
 }

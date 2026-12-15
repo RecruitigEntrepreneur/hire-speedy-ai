@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -135,6 +136,11 @@ export function PartnerDrawer({ partner, open, tab, docusignEnabled, onTabChange
           {p.isTest && <Badge variant="outline">Test</Badge>}
         </div>
         <SheetDescription>{[p.company, p.email].filter(Boolean).join(' · ')}{c && !c.claimed_at && c.expires_at && !c.revoked_at ? ` · Link gültig bis ${shortDate(c.expires_at)}` : ''}</SheetDescription>
+        {(a?.userId ?? c?.claimed_by) && (
+          <Link to={`/admin/nutzung?reiter=personen&headhunter=${a?.userId ?? c?.claimed_by}`} className="w-fit text-sm underline underline-offset-2">
+            Zeitleiste ansehen
+          </Link>
+        )}
         {p.step > 0 && <Stepper step={p.step}/>}
       </SheetHeader>
 

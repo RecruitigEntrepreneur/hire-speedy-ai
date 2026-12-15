@@ -8,6 +8,7 @@ import { json, preflight } from '../_shared/http.ts';
 import { serviceClient } from '../_shared/intake-core.ts';
 import { defaultCtx, interviewFailure, must } from '../_shared/interview-service.ts';
 import { contractCtx, statusAnswer, statusPeek } from '../_shared/contract-service.ts';
+import { loadBillingSettings } from '../_shared/billing-config.ts';
 
 serve(async (req) => {
   const pre = preflight(req);
@@ -16,6 +17,7 @@ serve(async (req) => {
     must(req.method === 'POST', 'Bitte POST verwenden.');
     const body = await req.json().catch(() => ({}));
     const ctx = contractCtx(defaultCtx(serviceClient()));
+    await loadBillingSettings(ctx.db);
     switch (body.action) {
       case 'peek': return json(await statusPeek(ctx, body));
       case 'answer': return json(await statusAnswer(ctx, body));

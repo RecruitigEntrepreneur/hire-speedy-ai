@@ -25,10 +25,16 @@ import { buildIcs, inviteUid } from './interview-ics.ts';
 import { cancelScheduledMail, sendInterviewMail, type InterviewMail, type MailResult } from './interview-mailer.ts';
 import { clientMailAllowed } from './client-mail-prefs.ts';
 import * as mails from './interview-mails.ts';
+import { normLang, tr, type Lang } from './i18n.ts';
+import { candidateLanguage, languageOfEmail, languageOfUser, recruiterLanguage } from './recipient-language.ts';
+import { viaMatchunt } from './mail-i18n.ts';
+import { createMatchuntMeeting, deleteMatchuntMeeting, msConfig, type MsConfig } from './msgraph-calendar.ts';
+import { googleConfig, type GoogleConfig } from './google-calendar.ts';
+import { zoomConfig, type ZoomConfig } from './zoom-meetings.ts';
 import {
-  cancelEvent, createMatchuntMeeting, createTeamsEvent, deleteMatchuntMeeting, getBusy, msConfig,
-  userAccessToken, type MsConfig,
-} from './msgraph-calendar.ts';
+  calBusy, calCancel, calCreate, calendarAddresses, isVideoTool, toolOfCalendar, TOOL_NAME, userCalendar, zoomCreateMeeting, zoomDeleteMeeting, zoomToken,
+  type CalProvider, type HubConfig, type UserCalendar, type VideoTool,
+} from './calendar-hub.ts';
 
 // ---------------------------------------------------------------------------
 // Fehler
@@ -63,6 +69,9 @@ export interface ServiceCtx {
   now: () => number;
   appUrl: () => string;
   ms: MsConfig | null;
+  /** Google Kalender und Zoom (26.11.2026); fehlen sie, gibt es nur Outlook/Teams */
+  google?: GoogleConfig | null;
+  zoom?: ZoomConfig | null;
   fromEmail: string;
   mail: (mail: InterviewMail, log: { template: string; meta: Record<string, unknown> }) => Promise<MailResult>;
   /** KI für den Leitfaden; fehlt sie, entsteht er aus den Muss-Kriterien */
@@ -78,6 +87,8 @@ export function defaultCtx(db: SupabaseClient): ServiceCtx {
     now: () => Date.now(),
     appUrl: getPublicAppUrl,
     ms: msConfig(),
+    google: googleConfig(),
+    zoom: zoomConfig(),
     fromEmail,
     ai: aiChat,
     mailCancel: (id) => cancelScheduledMail(id),
@@ -115,7 +126,9 @@ export interface AttendeeDraft {
 export type FunctionKey = 'fachbereich' | 'fuehrungskraft' | 'geschaeftsfuehrung' | 'hr' | 'andere';
 export const FUNCTION_LABELS: Record<FunctionKey, string> = { fachbereich: 'Fachbereich', fuehrungskraft: 'Führungskraft', geschaeftsfuehrung: 'Geschäftsführung', hr: 'HR', andere: 'Andere' };
 const FUNCTION_KEYS = Object.keys(FUNCTION_LABELS) as FunctionKey[];
+/** 'teams' heißt hier „per Video“; welches Werkzeug, steht in toolOf (meeting_format 'teams' | 'meet' | 'zoom'). */
 export type MeetingFormat = 'teams' | 'phone' | 'onsite';
+export const hubOf = (ctx: ServiceCtx): HubConfig => ({ ms: ctx.ms, google: ctx.google ?? null, zoom: ctx.zoom ?? null });
 /** Erlaubte Dauern in Minuten; 3 und 4 Stunden für Gespräche vor Ort mit dem Team. */
 export const DURATIONS = [30, 45, 60, 90, 120, 180, 240];
 
@@ -224,14 +237,9 @@ async function hoursOf(db: SupabaseClient, userId: string): Promise<InterviewHou
   return normalizeRules(data?.rules);
 }
 
-async function organizerToken(ctx: ServiceCtx, userId: string | null | undefined): Promise<string | null> {
-  if (!ctx.ms || !userId) return null;
-  try {
-    return await userAccessToken(ctx.db, ctx.ms, userId);
-  } catch (e) {
-    console.warn('[interview] Outlook-Token nicht verfügbar', e instanceof Error ? e.message : e);
-    return null;
-  }
+/** Kalender des Organisators (Outlook oder Google); prefer = der Kalender, in dem der Termin steht. */
+async function organizerCalendar(ctx: ServiceCtx, userId: string | null | undefined, prefer?: CalProvider | null): Promise<UserCalendar | null> {
+  return userCalendar(ctx.db, hubOf(ctx), userId, prefer);
 }
 
 // ---------------------------------------------------------------------------
@@ -263,30 +271,18 @@ async function matchuntBooked(db: SupabaseClient, userIds: string[], fromMs: num
 
 interface PeopleQuery { organizerId: string; organizer: { email: string; name: string }; attendees: AttendeeDraft[]; fromMs: number; toMs: number; excludeInterviewId?: string | null }
 
-/**
- * Outlook-Adresse je Matchunt-Nutzer mit verbundenem Kalender. Die Login-Adresse
- * kann eine andere sein (z. B. Gmail-Login, Outlook in der Firma); Microsoft
- * kennt nur die Outlook-Adresse.
- */
-async function outlookAddresses(db: SupabaseClient, userIds: string[]): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  if (!userIds.length) return out;
-  const { data } = await db.from('calendar_connections').select('user_id, account_email')
-    .in('user_id', userIds).eq('provider', 'microsoft').eq('status', 'connected');
-  for (const row of (data ?? []) as any[]) if (row.account_email) out.set(row.user_id, String(row.account_email).toLowerCase());
-  return out;
-}
-
 async function participantsFor(ctx: ServiceCtx, q: PeopleQuery): Promise<{ connected: boolean; participants: (ScheduleParticipant & { visible: boolean })[] }> {
   const others = q.attendees.filter((a) => a.email.toLowerCase() !== q.organizer.email.toLowerCase());
-  const token = await organizerToken(ctx, q.organizerId);
+  const cal = await organizerCalendar(ctx, q.organizerId);
+  const token = cal?.token ?? null;
   const internalIds = [q.organizerId, ...others.map((a) => a.userId).filter(Boolean) as string[]];
-  const outlook = token ? await outlookAddresses(ctx.db, internalIds) : new Map<string, string>();
+  // Kalender-Adresse je Nutzer: die Login-Adresse kann eine andere sein (z. B. Gmail-Login, Outlook in der Firma)
+  const outlook = cal ? await calendarAddresses(ctx.db, internalIds, cal.provider) : new Map<string, string>();
   const scheduleOf = (email: string, userId?: string | null) => ((userId && outlook.get(userId)) || email).toLowerCase();
   let busy: Record<string, Interval[] | null> = {};
-  if (token) {
+  if (cal) {
     try {
-      busy = await getBusy(token, [scheduleOf(q.organizer.email, q.organizerId), ...others.map((a) => scheduleOf(a.email, a.userId))].filter(Boolean), q.fromMs, q.toMs);
+      busy = await calBusy(cal, [scheduleOf(q.organizer.email, q.organizerId), ...others.map((a) => scheduleOf(a.email, a.userId))].filter(Boolean), q.fromMs, q.toMs);
     } catch (e) {
       console.warn('[interview] frei/belegt nicht abrufbar', e instanceof Error ? e.message : e);
     }
@@ -359,14 +355,48 @@ async function previousAttendees(db: SupabaseClient, submissionId: string): Prom
   return (rows ?? []).filter((r: any) => !r.is_organizer).map((r: any) => ({ userId: r.user_id, email: r.email, name: r.name, title: r.title, required: r.required, kind: r.kind, decisionMaker: !!r.is_decision_maker, functionKey: r.function_key ?? null }));
 }
 
+/**
+ * Stand der Verbindungen: ein Kalender (Outlook oder Google) und Zoom.
+ * providers = welche Anbieter Matchunt eingerichtet hat (Secrets vorhanden).
+ */
 export async function calendarStatusFor(ctx: ServiceCtx, userId: string) {
-  if (!ctx.ms) return { state: 'not_configured', provider: null, accountEmail: null, itRequest: null };
-  const { data: conn } = await ctx.db.from('calendar_connections').select('status, account_email').eq('user_id', userId).eq('provider', 'microsoft').maybeSingle();
-  const { data: it } = await ctx.db.from('calendar_it_requests').select('it_email, sent_at, status').eq('requested_by', userId).order('sent_at', { ascending: false }).limit(1).maybeSingle();
+  const hub = hubOf(ctx);
+  // matchuntTeams: Teams-Link ohne eigenen Kalender über das Matchunt-Konto möglich
+  const providers = { microsoft: !!hub.ms, google: !!hub.google, zoom: !!hub.zoom, matchuntTeams: !!(hub.ms?.appTenantId && hub.ms?.organizerUserId) };
+  const { data } = await ctx.db.from('calendar_connections').select('provider, status, account_email, connected_at').eq('user_id', userId).order('connected_at', { ascending: false });
+  const rows = (data ?? []) as any[];
+  const zoomRow = rows.find((r) => r.provider === 'zoom');
+  const zoom = !hub.zoom ? { state: 'not_configured', accountEmail: null }
+    : zoomRow?.status === 'connected' ? { state: 'connected', accountEmail: zoomRow.account_email ?? null }
+    : zoomRow && zoomRow.status !== 'revoked' ? { state: 'expired', accountEmail: zoomRow.account_email ?? null }
+    : { state: 'not_connected', accountEmail: null };
+  if (!hub.ms && !hub.google) return { state: 'not_configured', provider: null, accountEmail: null, itRequest: null, providers, zoom };
+  const cals = rows.filter((r) => (r.provider === 'microsoft' && hub.ms) || (r.provider === 'google' && hub.google));
+  const conn = cals.find((r) => r.status === 'connected') ?? cals.find((r) => r.status === 'expired' || r.status === 'error');
+  const { data: it } = hub.ms ? await ctx.db.from('calendar_it_requests').select('it_email, sent_at, status').eq('requested_by', userId).order('sent_at', { ascending: false }).limit(1).maybeSingle() : { data: null };
   const itRequest = it && it.status === 'sent' ? { itEmail: it.it_email, sentAt: it.sent_at } : null;
-  if (conn?.status === 'connected') return { state: 'connected', provider: 'microsoft', accountEmail: conn.account_email, itRequest: null };
-  if (conn && (conn.status === 'expired' || conn.status === 'error')) return { state: 'expired', provider: 'microsoft', accountEmail: conn.account_email, itRequest };
-  return { state: itRequest ? 'it_pending' : 'not_connected', provider: null, accountEmail: null, itRequest };
+  if (conn?.status === 'connected') return { state: 'connected', provider: conn.provider as CalProvider, accountEmail: conn.account_email, itRequest: null, providers, zoom };
+  if (conn) return { state: 'expired', provider: conn.provider as CalProvider, accountEmail: conn.account_email, itRequest: conn.provider === 'microsoft' ? itRequest : null, providers, zoom };
+  return { state: itRequest ? 'it_pending' : 'not_connected', provider: null, accountEmail: null, itRequest, providers, zoom };
+}
+
+/**
+ * Welche Video-Werkzeuge der Kunde beim Anfragen wählen kann (Variante B, 26.11.2026):
+ * Teams immer (am Outlook-Termin, über das Matchunt-Konto oder mit eigenem Link),
+ * Google Meet nur mit verbundenem Google-Kalender, Zoom nur mit verbundenem Zoom.
+ */
+export function videoToolsFor(ctx: ServiceCtx, calendar: Awaited<ReturnType<typeof calendarStatusFor>>) {
+  const matchuntTeams = !!(ctx.ms?.appTenantId && ctx.ms?.organizerUserId);
+  const outlook = calendar.state === 'connected' && calendar.provider === 'microsoft';
+  const google = calendar.state === 'connected' && calendar.provider === 'google';
+  const tools: { tool: VideoTool; link: 'auto' | 'manual' }[] = [
+    { tool: 'teams', link: outlook || matchuntTeams ? 'auto' : 'manual' },
+  ];
+  if (google) tools.push({ tool: 'meet', link: 'auto' });
+  if (calendar.zoom.state === 'connected') tools.push({ tool: 'zoom', link: 'auto' });
+  // Vorauswahl: das Werkzeug des eigenen Kalenders, sonst Zoom, sonst Teams
+  const preferred: VideoTool = google ? 'meet' : outlook ? 'teams' : calendar.zoom.state === 'connected' ? 'zoom' : 'teams';
+  return { tools, preferred };
 }
 
 const DEFAULT_MESSAGE = 'Vielen Dank für Ihr Interesse an der Stelle. Wir freuen uns auf ein erstes Kennenlernen und darauf, mehr über Ihre Erfahrungen zu hören.';
@@ -389,8 +419,9 @@ export async function requestContext(ctx: ServiceCtx, user: User, submissionId: 
       .eq('submission_id', submissionId).eq('meeting_format', 'onsite').order('created_at', { ascending: false }).limit(1).maybeSingle()
       .then((r: any) => r.data ?? null),
   ]);
-  // Entsteht beim Buchen ein Teams-Link? Mit verbundenem Outlook oder über das Matchunt-Konto.
-  const teamsLink: 'auto' | 'manual' = calendar.state === 'connected' || !!(ctx.ms?.appTenantId && ctx.ms?.organizerUserId) ? 'auto' : 'manual';
+  // Entsteht beim Buchen ein Link? Je Werkzeug: am Kalendertermin, über das Matchunt-Teams-Konto oder Zoom.
+  const video = videoToolsFor(ctx, calendar);
+  const teamsLink = video.tools.find((t) => t.tool === 'teams')!.link;
   return {
     submissionId,
     jobId: bundle.job.id,
@@ -417,6 +448,8 @@ export async function requestContext(ctx: ServiceCtx, user: User, submissionId: 
     },
     locationNoteDefault: lastOnsite?.location_note ?? null,
     teamsLink,
+    videoTools: video.tools,
+    preferredVideoTool: video.preferred,
     invite,
   };
 }
@@ -536,6 +569,8 @@ export async function checkTime(ctx: ServiceCtx, user: User, body: any) {
 
 interface SendDraft {
   meetingFormat: MeetingFormat;
+  /** Bei Video: Teams, Google Meet oder Zoom */
+  videoTool: VideoTool;
   onsiteAddress: string | null;
   locationNote: string | null;
   onsiteContactName: string | null;
@@ -563,7 +598,9 @@ function validateDraft(ctx: ServiceCtx, body: any, me: TeamPerson, team: TeamPer
     return new Date(t).toISOString();
   }).sort();
   const message = typeof body.message === 'string' ? body.message.trim().slice(0, 2000) : '';
-  const meetingFormat: MeetingFormat = ['teams', 'phone', 'onsite'].includes(body.meetingFormat) ? body.meetingFormat : 'teams';
+  // Video kommt als Werkzeug ('teams' | 'meet' | 'zoom'), sonst 'phone' | 'onsite'
+  const meetingFormat: MeetingFormat = ['phone', 'onsite'].includes(body.meetingFormat) ? body.meetingFormat : 'teams';
+  const videoTool: VideoTool = isVideoTool(body.meetingFormat) ? body.meetingFormat : 'teams';
   const onsiteAddress = typeof body.onsiteAddress === 'string' ? body.onsiteAddress.trim().slice(0, 300) : '';
   const locationNote = typeof body.locationNote === 'string' ? body.locationNote.trim().slice(0, 300) : '';
   if (meetingFormat === 'onsite') must(onsiteAddress.length >= 5, 'Bitte die Adresse für das Gespräch vor Ort angeben.');
@@ -572,6 +609,7 @@ function validateDraft(ctx: ServiceCtx, body: any, me: TeamPerson, team: TeamPer
   if (meetingFormat === 'onsite' && contactPhone) must(/^[+\d][\d\s/()-]{5,}$/.test(contactPhone), 'Bitte eine gültige Telefonnummer für den Ansprechpartner angeben.');
   return {
     meetingFormat,
+    videoTool,
     onsiteAddress: meetingFormat === 'onsite' ? onsiteAddress : null,
     locationNote: meetingFormat === 'onsite' && locationNote ? locationNote : null,
     onsiteContactName: meetingFormat === 'onsite' && contactName ? contactName : null,
@@ -593,7 +631,7 @@ function interviewerRefs(me: TeamPerson, attendees: AttendeeDraft[]) {
 }
 
 const draftMeeting = (draft: SendDraft, companyName: string): mails.MeetingInfo =>
-  ({ format: draft.meetingFormat, companyName, address: draft.onsiteAddress, note: draft.locationNote, contactName: draft.onsiteContactName, contactPhone: draft.onsiteContactPhone });
+  ({ format: draft.meetingFormat, tool: draft.videoTool, companyName, address: draft.onsiteAddress, note: draft.locationNote, contactName: draft.onsiteContactName, contactPhone: draft.onsiteContactPhone });
 
 export async function preview(ctx: ServiceCtx, user: User, body: any) {
   const bundle = await requireClient(ctx, user, body.submissionId);
@@ -601,7 +639,10 @@ export async function preview(ctx: ServiceCtx, user: User, body: any) {
   const team = await teamOf(ctx.db, bundle.job, me);
   const draft = validateDraft({ ...ctx, now: () => 0 }, body, me, team);
   const recruiter = await profileOf(ctx.db, bundle.submission.recruiter_id);
+  // Vorschau in der Sprache, in der der Kandidat die Einladung bekommt
+  const lang = await langOfCandidate(ctx, bundle);
   const content = mails.candidateInvitation({
+    lang,
     firstName: bundle.submission.identity_unlocked ? firstName(bundle.candidate.full_name) : '[Vorname]',
     companyName: bundle.job.company_name,
     jobTitle: bundle.job.title,
@@ -616,7 +657,7 @@ export async function preview(ctx: ServiceCtx, user: User, body: any) {
     consentRequired: !bundle.submission.identity_unlocked,
     meeting: draftMeeting(draft, bundle.job.company_name),
   });
-  return { subject: content.subject, html: content.html, fromName: recruiter ? `${recruiter.name} über Matchunt` : 'Matchunt' };
+  return { subject: content.subject, html: content.html, fromName: recruiter ? viaMatchunt(recruiter.name, lang) : 'Matchunt' };
 }
 
 export async function send(ctx: ServiceCtx, user: User, body: any) {
@@ -651,8 +692,8 @@ export async function send(ctx: ServiceCtx, user: User, body: any) {
     status: 'pending_response',
     proposed_slots: draft.slots.map((datetime) => ({ datetime, status: 'available' })),
     duration_minutes: draft.durationMinutes,
-    meeting_format: draft.meetingFormat,
-    meeting_type: draft.meetingFormat,
+    meeting_format: draft.meetingFormat === 'teams' ? draft.videoTool : draft.meetingFormat,
+    meeting_type: draft.meetingFormat === 'teams' ? draft.videoTool : draft.meetingFormat,
     onsite_address: draft.onsiteAddress,
     location_note: draft.locationNote,
     onsite_contact_name: draft.onsiteContactName,
@@ -697,8 +738,10 @@ export async function send(ctx: ServiceCtx, user: User, body: any) {
   }
 
   const link = `${ctx.appUrl()}/interview/respond/${token}`;
-  const fromName = recruiter ? `${recruiter.name} über Matchunt` : 'Matchunt';
+  const candLang = await langOfCandidate(ctx, bundle);
+  const fromName = recruiter ? viaMatchunt(recruiter.name, candLang) : 'Matchunt';
   const invitation = mails.candidateInvitation({
+    lang: candLang,
     firstName: firstName(bundle.candidate.full_name),
     companyName: bundle.job.company_name,
     jobTitle: bundle.job.title,
@@ -719,6 +762,7 @@ export async function send(ctx: ServiceCtx, user: User, body: any) {
   let recruiterMail: MailResult = { sent: false };
   if (recruiter?.email) {
     const content = mails.recruiterRequested({
+      lang: await langOfRecruiter(ctx, bundle),
       recruiterFirstName: firstName(recruiter.name),
       candidateName: bundle.candidate.full_name,
       candidatePhone: bundle.candidate.phone ?? null,
@@ -729,6 +773,7 @@ export async function send(ctx: ServiceCtx, user: User, body: any) {
       round,
       detailUrl: `${ctx.appUrl()}/recruiter/submissions/${bundle.submission.id}`,
       format: draft.meetingFormat,
+      tool: draft.videoTool,
       previousStart: moving ? open!.scheduled_at : null,
       meeting: draft.meetingFormat === 'onsite' ? draftMeeting(draft, recruiterCompanyLabel(bundle)) : null,
     });
@@ -763,7 +808,7 @@ export async function reschedule(ctx: ServiceCtx, user: User, body: any) {
   }));
   return await send(ctx, user, {
     submissionId: b.submission.id,
-    meetingFormat: formatOf(iv),
+    meetingFormat: formatOf(iv) === 'teams' ? toolOf(iv) : formatOf(iv),
     onsiteAddress: iv.onsite_address ?? null,
     locationNote: iv.location_note ?? null,
     onsiteContactName: iv.onsite_contact_name ?? null,
@@ -785,7 +830,10 @@ async function supersede(ctx: ServiceCtx, oldId: string, newId: string, userId: 
   const { data: old } = await ctx.db.from('interviews').select('*').eq('id', oldId).maybeSingle();
   if (!old) return;
   if (old.status === 'scheduled') {
-    await cancelBookedMeeting(ctx, old, opts.movedTo ? `Neuer Termin: ${formatBerlinDateShort(opts.movedTo)}.` : 'Der Termin wird neu abgestimmt.', opts.movedTo ? 'moved' : 'cancelled');
+    const movedTo = opts.movedTo;
+    await cancelBookedMeeting(ctx, old, movedTo
+      ? (l) => T(l, 'Neuer Termin: {d}.', 'New time: {d}.', 'Ny tid: {d}.', 'Nytt tidspunkt: {d}.', { d: formatBerlinDateShort(movedTo, l) })
+      : (l) => T(l, 'Der Termin wird neu abgestimmt.', 'A new time is being arranged.', 'En ny tid tas fram.', 'Et nytt tidspunkt avtales.'), movedTo ? 'moved' : 'cancelled');
   }
   if (opts.movedTo) {
     // Verschoben: Leitfaden (mit Anpassungen und Haken) und Notizen gehören zum neuen Termin
@@ -814,6 +862,8 @@ interface InterviewBundle extends SubmissionBundle {
   attendees: any[];
   organizer: any | null;
   recruiter: { name: string; email: string | null; phone: string | null; title: string | null } | null;
+  /** Sprache, in der der Kandidat die Antwortseite offen hat (Mehrsprachigkeit) */
+  candidateLang?: Lang | null;
 }
 
 async function loadInterview(db: SupabaseClient, where: { id?: string; tokenHash?: string; legacyToken?: string; clientTokenHash?: string }): Promise<InterviewBundle | null> {
@@ -846,6 +896,31 @@ async function clientRecipients(db: SupabaseClient, b: InterviewBundle): Promise
   const prof = await profileOf(db, b.interview.requested_by ?? b.job.client_id);
   return prof?.email ? [{ user_id: b.interview.requested_by ?? b.job.client_id, email: prof.email, name: prof.name }] : [];
 }
+
+// ---------------------------------------------------------------------------
+// Sprache je Empfänger (Mehrsprachigkeit, 13.11.2026): Kandidat → die Sprache, in der er
+// die Antwortseite offen hat, sonst die seines Headhunters; Headhunter → Profil; Kunde und
+// Kollegen → Profil (Konto oder Mailadresse), sonst die Sprache des Organisators, sonst Deutsch.
+// ---------------------------------------------------------------------------
+
+const langOfCandidate = async (ctx: ServiceCtx, b: SubmissionBundle & { candidateLang?: Lang | null }): Promise<Lang> =>
+  b.candidateLang ?? await candidateLanguage(ctx.db, b.submission.recruiter_id);
+const langOfRecruiter = (ctx: ServiceCtx, b: SubmissionBundle): Promise<Lang> => recruiterLanguage(ctx.db, b.submission.recruiter_id);
+async function langOfClient(ctx: ServiceCtx, r: { user_id?: string | null; email?: string | null }, fallbackUserId?: string | null): Promise<Lang> {
+  return (await languageOfUser(ctx.db, r.user_id))
+    ?? (await languageOfEmail(ctx.db, r.email))
+    ?? (fallbackUserId && fallbackUserId !== r.user_id ? await languageOfUser(ctx.db, fallbackUserId) : null)
+    ?? 'de';
+}
+const organizerIdOf = (b: InterviewBundle): string | null => b.interview.organizer_user_id ?? b.interview.requested_by ?? b.organizer?.user_id ?? null;
+/** Empfänger einer Kalender-Einladung (recipient_key) → Sprache. */
+async function langOfInviteKey(ctx: ServiceCtx, b: InterviewBundle, key: string, email: string): Promise<Lang> {
+  if (key === 'candidate') return langOfCandidate(ctx, b);
+  if (key === 'recruiter') return langOfRecruiter(ctx, b);
+  const att = b.attendees.find((a: any) => `a-${a.id}` === key);
+  return langOfClient(ctx, { user_id: att?.user_id ?? null, email }, organizerIdOf(b));
+}
+const T = (lang: Lang | null | undefined, de: string, en: string, sv: string, nb: string, vars?: Record<string, string | number>) => tr(lang, { de, en, sv, nb }, vars);
 
 const tokenExpired = (b: InterviewBundle, now: number) => !!b.interview.response_token_expires_at && Date.parse(b.interview.response_token_expires_at) < now;
 
@@ -885,6 +960,10 @@ function stateOf(b: InterviewBundle, now: number): string {
 }
 
 const formatOf = (iv: any): MeetingFormat => (iv.meeting_format === 'phone' || iv.meeting_format === 'onsite' ? iv.meeting_format : 'teams');
+/** Name des Kalenders, in dem der Termin steht (für „steht in Ihrem …“). */
+const calendarNameOf = (iv: any): string => (iv.calendar_provider === 'google' ? 'Google Kalender' : 'Outlook');
+/** Video-Werkzeug des Gesprächs (ältere Gespräche: Teams). */
+const toolOf = (iv: any): VideoTool => (iv.meeting_format === 'meet' || iv.meeting_format === 'zoom' ? iv.meeting_format : 'teams');
 const maskPhone = (phone: string | null | undefined) => {
   const digits = String(phone ?? '').replace(/\D/g, '');
   return digits.length >= 4 ? `··· ${digits.slice(-2)}` : null;
@@ -894,16 +973,17 @@ const maskPhone = (phone: string | null | undefined) => {
 function meetingOf(b: InterviewBundle): mails.MeetingInfo {
   const iv = b.interview;
   return {
-    format: formatOf(iv), companyName: b.job.company_name, joinUrl: iv.teams_join_url ?? iv.meeting_link ?? null,
+    format: formatOf(iv), tool: toolOf(iv), companyName: b.job.company_name, joinUrl: iv.teams_join_url ?? iv.meeting_link ?? null,
     address: iv.onsite_address ?? null, note: iv.location_note ?? null, callPhone: iv.call_phone ?? null,
     contactName: iv.onsite_contact_name ?? null, contactPhone: iv.onsite_contact_phone ?? null,
   };
 }
 
-function icsLocation(m: mails.MeetingInfo): string {
-  if (m.format === 'phone') return `Telefon: ${m.companyName} ruft an`;
-  if (m.format === 'onsite') return (m.address ?? 'Vor Ort').replace(/\s*\n\s*/g, ', ');
-  return 'Microsoft Teams-Besprechung';
+function icsLocation(m: mails.MeetingInfo, lang?: Lang | null): string {
+  if (m.format === 'phone') return T(lang, 'Telefon: {co} ruft an', 'Phone: {co} will call', 'Telefon: {co} ringer', 'Telefon: {co} ringer', { co: m.companyName });
+  if (m.format === 'onsite') return (m.address ?? mails.formatLabel('onsite', lang)).replace(/\s*\n\s*/g, ', ');
+  const name = TOOL_NAME[m.tool ?? 'teams'];
+  return T(lang, '{n}-Besprechung', '{n} meeting', '{n}-möte', '{n}-møte', { n: name });
 }
 
 /** Telefon-Interview: Nummer des Kandidaten (neu angegeben oder hinterlegt). */
@@ -945,6 +1025,7 @@ export async function candidateView(ctx: ServiceCtx, b: InterviewBundle) {
     jobTitle: b.job.title,
     durationMinutes: iv.duration_minutes ?? 60,
     format: formatOf(iv),
+    tool: toolOf(iv),
     onsite: formatOf(iv) === 'onsite' && iv.onsite_address ? { address: iv.onsite_address, note: iv.location_note ?? null, mapsUrl: mails.mapsUrl(iv.onsite_address), contact: mails.contactLine(meetingOf(b)) || null } : null,
     phoneOnFile: formatOf(iv) === 'phone' ? maskPhone(b.candidate.phone) : null,
     callPhone: formatOf(iv) === 'phone' ? maskPhone(iv.call_phone) : null,
@@ -991,6 +1072,7 @@ function requireConsent(b: InterviewBundle, body: any) {
 
 export async function candidateRespond(ctx: ServiceCtx, body: any) {
   const b = await byCandidateToken(ctx.db, body.token);
+  b.candidateLang = normLang(body?.lang);
   const now = ctx.now();
   const state = stateOf(b, now);
   must(state === 'open', state === 'expired' ? 'Diese Einladung ist abgelaufen.' : 'Diese Einladung wurde bereits beantwortet.', 'conflict');
@@ -1047,14 +1129,14 @@ async function requestAlternative(ctx: ServiceCtx, b: InterviewBundle, start: st
   const agendaUrl = `${ctx.appUrl()}/dashboard/interviews?interview=${iv.id}`;
   const confirmUrl = `${ctx.appUrl()}/interview/bestaetigen/${clientToken}`;
   for (const r of await clientRecipients(ctx.db, b)) {
-    const content = mails.clientAlternative({ candidateLabel: label, jobTitle: b.job.title, startIso: start, durationMinutes: duration, message, confirmUrl, agendaUrl });
+    const content = mails.clientAlternative({ candidateLabel: label, jobTitle: b.job.title, startIso: start, durationMinutes: duration, message, confirmUrl, agendaUrl, lang: await langOfClient(ctx, r, organizerIdOf(b)) });
     await ctx.mail({ fromEmail: ctx.fromEmail, fromName: 'Matchunt', to: r.email, ...content }, { template: 'interview_alternative_client', meta: { interview_id: iv.id } });
     await notify(ctx, r.user_id, 'interview_alternative', 'Der Kandidat fragt eine andere Zeit an', `${label}: ${formatBerlinDateShort(start)}`, iv.id);
   }
-  const receipt = mails.candidateRequestReceived({ firstName: firstName(b.candidate.full_name), companyName: b.job.company_name, startIso: start, durationMinutes: duration, recruiterName: b.recruiter?.name ?? null });
+  const receipt = mails.candidateRequestReceived({ firstName: firstName(b.candidate.full_name), companyName: b.job.company_name, startIso: start, durationMinutes: duration, recruiterName: b.recruiter?.name ?? null, lang: await langOfCandidate(ctx, b) });
   await ctx.mail({ fromEmail: ctx.fromEmail, fromName: 'Matchunt', to: b.candidate.email, ...receipt }, { template: 'interview_alternative_candidate', meta: { interview_id: iv.id } });
   if (b.recruiter?.email) {
-    const content = mails.recruiterUpdate({ kind: 'alternative', candidateName: b.candidate.full_name, companyName: recruiterCompanyLabel(b), jobTitle: b.job.title, startIso: start, durationMinutes: duration, detailUrl: `${ctx.appUrl()}/recruiter/submissions/${b.submission.id}` });
+    const content = mails.recruiterUpdate({ kind: 'alternative', candidateName: b.candidate.full_name, companyName: recruiterCompanyLabel(b), jobTitle: b.job.title, startIso: start, durationMinutes: duration, detailUrl: `${ctx.appUrl()}/recruiter/submissions/${b.submission.id}`, lang: await langOfRecruiter(ctx, b) });
     await ctx.mail({ fromEmail: ctx.fromEmail, fromName: 'Matchunt', to: b.recruiter.email, ...content }, { template: 'interview_alternative_recruiter', meta: { interview_id: iv.id } });
   }
   await notify(ctx, b.submission.recruiter_id, 'interview_alternative', `${b.candidate.full_name} fragt eine andere Zeit an`, b.job.title, iv.id);
@@ -1089,14 +1171,14 @@ async function declineInterview(ctx: ServiceCtx, b: InterviewBundle, reason: str
   await ctx.db.from('submissions').update({ stage: 'interview_declined' }).eq('id', b.submission.id);
   const label = candidateLabel(b);
   for (const r of await clientRecipients(ctx.db, b)) {
-    const content = mails.clientDeclined({ candidateLabel: label, jobTitle: b.job.title, reason, recruiterName: b.recruiter?.name ?? null, agendaUrl: `${ctx.appUrl()}/dashboard/candidates` });
+    const content = mails.clientDeclined({ candidateLabel: label, jobTitle: b.job.title, reason, recruiterName: b.recruiter?.name ?? null, agendaUrl: `${ctx.appUrl()}/dashboard/candidates`, lang: await langOfClient(ctx, r, organizerIdOf(b)) });
     await ctx.mail({ fromEmail: ctx.fromEmail, fromName: 'Matchunt', to: r.email, ...content }, { template: 'interview_declined_client', meta: { interview_id: iv.id } });
     await notify(ctx, r.user_id, 'interview_declined', `${label} hat das Interview abgelehnt`, reason ?? b.job.title, iv.id);
   }
   // Hat der Headhunter selbst abgesagt, braucht er keine Mail über seine eigene Absage
   if (opts.byRecruiter) return;
   if (b.recruiter?.email) {
-    const content = mails.recruiterUpdate({ kind: 'declined', candidateName: b.candidate.full_name, companyName: recruiterCompanyLabel(b), jobTitle: b.job.title, reason, detailUrl: `${ctx.appUrl()}/recruiter/submissions/${b.submission.id}` });
+    const content = mails.recruiterUpdate({ kind: 'declined', candidateName: b.candidate.full_name, companyName: recruiterCompanyLabel(b), jobTitle: b.job.title, reason, detailUrl: `${ctx.appUrl()}/recruiter/submissions/${b.submission.id}`, lang: await langOfRecruiter(ctx, b) });
     await ctx.mail({ fromEmail: ctx.fromEmail, fromName: 'Matchunt', to: b.recruiter.email, ...content }, { template: 'interview_declined_recruiter', meta: { interview_id: iv.id } });
   }
   await notify(ctx, b.submission.recruiter_id, 'interview_declined', `${b.candidate.full_name} hat das Interview abgelehnt`, reason ?? b.job.title, iv.id);
@@ -1108,7 +1190,7 @@ async function keepPreviousTerm(ctx: ServiceCtx, b: InterviewBundle, reason: str
   const label = candidateLabel(b);
   if (!prev?.scheduled_at || prev.status !== 'scheduled') return;
   for (const r of await clientRecipients(ctx.db, b)) {
-    const content = mails.clientRescheduleDeclined({ candidateLabel: label, jobTitle: b.job.title, previousStart: prev.scheduled_at, durationMinutes: prev.duration_minutes ?? 60, reason, agendaUrl: `${ctx.appUrl()}/dashboard/interviews?interview=${prev.id}` });
+    const content = mails.clientRescheduleDeclined({ candidateLabel: label, jobTitle: b.job.title, previousStart: prev.scheduled_at, durationMinutes: prev.duration_minutes ?? 60, reason, agendaUrl: `${ctx.appUrl()}/dashboard/interviews?interview=${prev.id}`, lang: await langOfClient(ctx, r, organizerIdOf(b)) });
     await ctx.mail({ fromEmail: ctx.fromEmail, fromName: 'Matchunt', to: r.email, ...content }, { template: 'interview_reschedule_declined_client', meta: { interview_id: b.interview.id } });
     await notify(ctx, r.user_id, 'interview_reschedule_declined', `${label} bleibt beim bisherigen Termin`, b.job.title, prev.id);
   }
@@ -1167,6 +1249,12 @@ export async function finalizeBooking(ctx: ServiceCtx, b: InterviewBundle, start
       consent_confirmed: true, consent_confirmed_at: consentAt,
     });
   }
+  // Ein bestätigter Termin legt die Firma immer offen (24.11.2026, Marko): der Kandidat geht dorthin,
+  // und der Headhunter muss wissen, bei wem. Bisher blieb sie verdeckt, wenn der Name des Kandidaten
+  // schon vorher freigegeben war oder bei der Terminwahl keine Einwilligung gespeichert wurde.
+  if (!b.submission.company_revealed && submissionPatch.company_revealed !== true) {
+    Object.assign(submissionPatch, { company_revealed: true, company_revealed_at: nowIso });
+  }
   const { error: subErr } = await ctx.db.from('submissions').update(submissionPatch).eq('id', b.submission.id);
   if (subErr) console.error('[interview] Freigabe nicht gespeichert', subErr.code, subErr.message);
   if (opts.consent) {
@@ -1176,47 +1264,84 @@ export async function finalizeBooking(ctx: ServiceCtx, b: InterviewBundle, start
   }
   b.submission.identity_unlocked = b.submission.identity_unlocked || !!consentAt;
 
-  // Termin im Kalender des Kunden bzw. Teams-Link
+  // Termin im Kalender des Kunden (Outlook oder Google) und der Link zum Gespräch (Teams, Meet, Zoom)
   const format = formatOf(b.interview);
+  const tool = toolOf(b.interview);
+  const video = format === 'teams';
   const meeting = meetingOf(b);
   const subject = `Interview: ${b.candidate.full_name} · ${b.job.title}`;
   const appLink = `${ctx.appUrl()}/dashboard/interviews?interview=${iv.id}`;
+  const endMs = startMs + duration * 60000;
   let provider: 'client_calendar' | 'matchunt_teams' | 'none' = 'none';
   let joinUrl: string | null = null;
   const patch: Record<string, unknown> = {};
-  const token = await organizerToken(ctx, organizerId);
-  if (token) {
+  const cal = await organizerCalendar(ctx, organizerId);
+  // Teams am Outlook-Termin, Meet am Google-Termin; sonst entsteht der Link vorher
+  const calMakesLink = video && !!cal && toolOfCalendar(cal.provider) === tool;
+  const matchuntTeams = async () => {
+    if (!ctx.ms) return;
     try {
-      const phoneLine = format === 'phone' && meeting.callPhone ? `<p><strong>Bitte anrufen:</strong> ${meeting.callPhone}</p>` : '';
-      const ev = await createTeamsEvent(token, {
-        subject,
-        bodyHtml: `<p>Interview über Matchunt mit ${b.candidate.full_name} für ${b.job.title}.</p>${phoneLine}<p>Lebenslauf, Leitfaden und Umbuchen: <a href="${appLink}">${appLink}</a></p>`,
-        startMs, endMs: startMs + duration * 60000,
-        attendees: b.attendees.filter((a: any) => !a.is_organizer).map((a: any) => ({ email: a.email, name: a.name, required: a.required })),
-        transactionId: `matchunt-${iv.id}`,
-        online: format === 'teams',
-        location: format === 'teams' ? undefined : icsLocation(meeting),
-      });
-      provider = 'client_calendar';
-      joinUrl = format === 'teams' ? ev.joinUrl : null;
-      Object.assign(patch, { outlook_event_id: ev.eventId, calendar_event_id: ev.eventId, ...(format === 'teams' ? { teams_join_url: ev.joinUrl } : {}) });
-    } catch (e) {
-      console.warn('[interview] Termin im Outlook des Kunden nicht angelegt', e instanceof Error ? e.message : e);
-    }
-  }
-  if (provider === 'none' && format === 'teams' && ctx.ms) {
-    try {
-      const meeting = await createMatchuntMeeting(ctx.ms, subject, startMs, startMs + duration * 60000);
-      if (meeting) {
-        provider = 'matchunt_teams';
-        joinUrl = meeting.joinUrl;
-        Object.assign(patch, { teams_meeting_id: meeting.meetingId, teams_join_url: meeting.joinUrl });
+      const m = await createMatchuntMeeting(ctx.ms, subject, startMs, endMs);
+      if (m) {
+        joinUrl = m.joinUrl;
+        Object.assign(patch, { teams_meeting_id: m.meetingId, teams_join_url: m.joinUrl, meeting_link: m.joinUrl });
       }
     } catch (e) {
       console.warn('[interview] Matchunt-Teams-Besprechung nicht angelegt', e instanceof Error ? e.message : e);
     }
+  };
+  if (video && !calMakesLink) {
+    if (tool === 'zoom') {
+      const zt = await zoomToken(ctx.db, hubOf(ctx), organizerId);
+      if (zt) {
+        try {
+          const z = await zoomCreateMeeting(zt, { topic: subject, startMs, endMs });
+          joinUrl = z.joinUrl;
+          Object.assign(patch, { zoom_meeting_id: z.meetingId, teams_join_url: z.joinUrl, meeting_link: z.joinUrl });
+        } catch (e) {
+          console.warn('[interview] Zoom-Besprechung nicht angelegt', e instanceof Error ? e.message : e);
+        }
+      }
+    } else if (tool === 'teams') {
+      await matchuntTeams();
+    }
   }
-  await ctx.db.from('interviews').update({ ...patch, meeting_provider: provider }).eq('id', iv.id);
+  if (cal) {
+    try {
+      const phoneLine = format === 'phone' && meeting.callPhone ? `<p><strong>Bitte anrufen:</strong> ${meeting.callPhone}</p>` : '';
+      const linkLine = video && !calMakesLink && joinUrl ? `<p>${TOOL_NAME[tool]}: <a href="${joinUrl}">${joinUrl}</a></p>` : '';
+      const ev = await calCreate(cal, {
+        subject,
+        bodyHtml: `<p>Interview über Matchunt mit ${b.candidate.full_name} für ${b.job.title}.</p>${phoneLine}${linkLine}<p>Lebenslauf, Leitfaden und Umbuchen: <a href="${appLink}">${appLink}</a></p>`,
+        startMs, endMs,
+        attendees: b.attendees.filter((a: any) => !a.is_organizer).map((a: any) => ({ email: a.email, name: a.name, required: a.required })),
+        key: `matchunt-${iv.id}`,
+        withMeeting: calMakesLink,
+        location: calMakesLink ? undefined : video ? (joinUrl ?? TOOL_NAME[tool]) : icsLocation(meeting),
+      });
+      provider = 'client_calendar';
+      if (calMakesLink) {
+        joinUrl = ev.joinUrl;
+        if (ev.joinUrl) Object.assign(patch, { teams_join_url: ev.joinUrl, meeting_link: ev.joinUrl });
+      }
+      Object.assign(patch, { calendar_event_id: ev.eventId, calendar_provider: cal.provider, ...(cal.provider === 'microsoft' ? { outlook_event_id: ev.eventId } : {}) });
+    } catch (e) {
+      console.warn('[interview] Termin im Kalender des Kunden nicht angelegt', cal.provider, e instanceof Error ? e.message : e);
+    }
+  }
+  // Teams gewählt, aber am Outlook-Termin kein Link entstanden (oder kein Kalender): Matchunt-Konto
+  if (video && tool === 'teams' && !joinUrl && !patch.teams_meeting_id) {
+    await matchuntTeams();
+    if (patch.teams_meeting_id && provider === 'none') provider = 'matchunt_teams';
+  } else if (patch.teams_meeting_id && provider === 'none') {
+    provider = 'matchunt_teams';
+  }
+  const { error: patchErr } = await ctx.db.from('interviews').update({ ...patch, meeting_provider: provider }).eq('id', iv.id);
+  if (patchErr && /calendar_provider|zoom_meeting_id/.test(patchErr.message)) {
+    // Migration 20261126100000 noch nicht live: ohne die neuen Spalten speichern
+    const { calendar_provider: _c, zoom_meeting_id: _z, ...rest } = patch;
+    await ctx.db.from('interviews').update({ ...rest, meeting_provider: provider }).eq('id', iv.id);
+  }
   b.interview = { ...b.interview, ...patch, meeting_provider: provider };
 
   await sendBookingMails(ctx, b, startMs, joinUrl, provider);
@@ -1228,27 +1353,40 @@ export async function finalizeBooking(ctx: ServiceCtx, b: InterviewBundle, start
   }
 }
 
-function inviteDescription(m: mails.MeetingInfo, extra: string) {
+function inviteDescription(m: mails.MeetingInfo, extra: string, lang?: Lang | null) {
   const how = m.format === 'phone'
-    ? `Telefon-Interview: ${m.companyName} ruft an${m.callPhone ? ` (${m.callPhone})` : ''}.`
+    ? T(lang, 'Telefon-Interview: {co} ruft an{p}.', 'Phone interview: {co} will call{p}.', 'Telefonintervju: {co} ringer{p}.', 'Telefonintervju: {co} ringer{p}.', { co: m.companyName, p: m.callPhone ? ` (${m.callPhone})` : '' })
     : m.format === 'onsite'
-      ? [`Vor Ort: ${(m.address ?? '').replace(/\s*\n\s*/g, ', ')}`, m.note, mails.contactLine(m) ? `Ansprechpartner vor Ort: ${mails.contactLine(m)}` : null, m.address ? `Karte: ${mails.mapsUrl(m.address)}` : null].filter(Boolean).join('\n')
+      ? [`${mails.formatLabel('onsite', lang)}: ${(m.address ?? '').replace(/\s*\n\s*/g, ', ')}`, m.note,
+        mails.contactLine(m) ? `${T(lang, 'Ansprechpartner vor Ort', 'Contact on site', 'Kontaktperson på plats', 'Kontaktperson på stedet')}: ${mails.contactLine(m)}` : null,
+        m.address ? `${T(lang, 'Karte', 'Map', 'Karta', 'Kart')}: ${mails.mapsUrl(m.address)}` : null].filter(Boolean).join('\n')
       : m.joinUrl
-        ? [`Microsoft Teams: ${m.joinUrl}`, 'Teilnahme mit Teams-App oder im Browser, kein Konto nötig.'].join('\n\n')
-        : 'Den Link zum Gespräch bekommen Sie per Mail, sobald er feststeht.';
+        ? [`${TOOL_NAME[m.tool ?? 'teams']}: ${m.joinUrl}`, (m.tool ?? 'teams') === 'meet'
+          ? T(lang, 'Teilnahme im Browser oder mit der Google-Meet-App, kein Konto nötig.', 'Join in your browser or with the Google Meet app, no account needed.', 'Delta i webbläsaren eller via Google Meet-appen, inget konto behövs.', 'Delta i nettleseren eller med Google Meet-appen, ingen konto nødvendig.')
+          : T(lang, 'Teilnahme mit der {n}-App oder im Browser, kein Konto nötig.', 'Join with the {n} app or in your browser, no account needed.', 'Delta via {n}-appen eller i webbläsaren, inget konto behövs.', 'Delta med {n}-appen eller i nettleseren, ingen konto nødvendig.', { n: (m.tool ?? 'teams') === 'zoom' ? 'Zoom' : 'Teams' })].join('\n\n')
+        : T(lang, 'Den Link zum Gespräch bekommen Sie per Mail, sobald er feststeht.', 'You will receive the link to the interview by email as soon as it is available.', 'Länken till intervjun får du via mejl så snart den är klar.', 'Lenken til intervjuet får du på e-post så snart den er klar.');
   return [how, extra].filter(Boolean).join('\n\n');
 }
 
-async function sendInvite(ctx: ServiceCtx, b: InterviewBundle, r: { key: string; email: string; name: string }, method: 'REQUEST' | 'CANCEL', content: mails.MailContent, ics: { summary: string; description: string; startMs: number }, template: string) {
+/** Kalendertexte je Empfängerseite (Titel und Zusatzzeilen). */
+const icsText = {
+  candidateSummary: (b: InterviewBundle, l?: Lang | null) => T(l, 'Interview: {job} bei {co}', 'Interview: {job} at {co}', 'Intervju: {job} hos {co}', 'Intervju: {job} hos {co}', { job: b.job.title, co: b.job.company_name }),
+  recruiterSummary: (b: InterviewBundle, l?: Lang | null) => T(l, 'Interview {c} · {co}', 'Interview {c} · {co}', 'Intervju {c} · {co}', 'Intervju {c} · {co}', { c: b.candidate.full_name, co: b.job.company_name }),
+  clientSummary: (b: InterviewBundle, l?: Lang | null) => T(l, 'Interview: {c} · {job}', 'Interview: {c} · {job}', 'Intervju: {c} · {job}', 'Intervju: {c} · {job}', { c: b.candidate.full_name, job: b.job.title }),
+  recruiterExtra: (b: InterviewBundle, l?: Lang | null) => T(l, 'Kandidat: {c}\nStelle: {job}', 'Candidate: {c}\nRole: {job}', 'Kandidat: {c}\nTjänst: {job}', 'Kandidat: {c}\nStilling: {job}', { c: b.candidate.full_name, job: b.job.title }),
+  clientExtra: (url: string, l?: Lang | null) => T(l, 'Lebenslauf und Leitfaden: {u}', 'CV and interview guide: {u}', 'CV och intervjuguide: {u}', 'CV og intervjuguide: {u}', { u: url }),
+};
+
+async function sendInvite(ctx: ServiceCtx, b: InterviewBundle, r: { key: string; email: string; name: string; lang?: Lang | null }, method: 'REQUEST' | 'CANCEL', content: mails.MailContent, ics: { summary: string; description: string; startMs: number }, template: string) {
   const iv = b.interview;
   const { data: existing } = await ctx.db.from('interview_invites').select('id, uid, sequence').eq('interview_id', iv.id).eq('recipient_key', r.key).maybeSingle();
   const uid = existing?.uid ?? inviteUid(iv.id, r.key);
   const sequence = existing ? existing.sequence + 1 : 0;
   const icsContent = buildIcs({
     method, uid, sequence, startIso: new Date(ics.startMs).toISOString(), durationMinutes: iv.duration_minutes ?? 60,
-    summary: ics.summary, description: ics.description, location: icsLocation(meetingOf(b)), url: formatOf(iv) === 'teams' ? iv.teams_join_url ?? undefined : undefined,
+    summary: ics.summary, description: ics.description, location: icsLocation(meetingOf(b), r.lang), url: formatOf(iv) === 'teams' ? iv.teams_join_url ?? undefined : undefined,
     organizerEmail: ctx.fromEmail, organizerName: 'Matchunt Termine', attendeeEmail: r.email, attendeeName: r.name, nowMs: ctx.now(),
-    alarmMinutes: formatOf(iv) === 'onsite' ? 60 : 15,
+    alarmMinutes: formatOf(iv) === 'onsite' ? 60 : 15, lang: r.lang,
   });
   const result = await ctx.mail({ fromEmail: ctx.fromEmail, fromName: 'Matchunt Termine', to: r.email, ...content, ics: { content: icsContent, method } }, { template, meta: { interview_id: iv.id, recipient: r.key } });
   await ctx.db.from('interview_invites').upsert({
@@ -1269,64 +1407,87 @@ async function sendBookingMails(ctx: ServiceCtx, b: InterviewBundle, startMs: nu
   const meeting: mails.MeetingInfo = { ...meetingOf(b), joinUrl };
 
   // Kandidat
-  await sendInvite(ctx, b, { key: 'candidate', email: b.candidate.email, name: candidateName },
+  const candLang = await langOfCandidate(ctx, b);
+  const candExtra = T(candLang, 'Gesprächspartner: {names}', 'Interviewers: {names}', 'Du träffar: {names}', 'Du møter: {names}', { names: interviewerNames })
+    + (recruiterRef ? `\n${T(candLang, 'Fragen', 'Questions', 'Frågor', 'Spørsmål')}: ${recruiterRef.name}${recruiterRef.phone ? `, ${recruiterRef.phone}` : ''}` : '');
+  await sendInvite(ctx, b, { key: 'candidate', email: b.candidate.email, name: candidateName, lang: candLang },
     'REQUEST',
-    mails.candidateBooked({ firstName: firstName(candidateName), companyName: b.job.company_name, jobTitle: b.job.title, startIso, durationMinutes: duration, joinUrl, recruiter: recruiterRef, link: '', meeting, round: iv.round ?? 1 }),
-    { summary: `Interview: ${b.job.title} bei ${b.job.company_name}`, description: inviteDescription(meeting, `Gesprächspartner: ${interviewerNames}${recruiterRef ? `\nFragen: ${recruiterRef.name}${recruiterRef.phone ? `, ${recruiterRef.phone}` : ''}` : ''}`), startMs },
+    mails.candidateBooked({ firstName: firstName(candidateName), companyName: b.job.company_name, jobTitle: b.job.title, startIso, durationMinutes: duration, joinUrl, recruiter: recruiterRef, link: '', meeting, round: iv.round ?? 1, lang: candLang }),
+    { summary: icsText.candidateSummary(b, candLang), description: inviteDescription(meeting, candExtra, candLang), startMs },
     'interview_booked_candidate');
 
   // Headhunter
   if (b.recruiter?.email) {
-    await sendInvite(ctx, b, { key: 'recruiter', email: b.recruiter.email, name: b.recruiter.name }, 'REQUEST',
-      mails.recruiterUpdate({ kind: 'booked', candidateName, companyName: recruiterCompanyLabel(b), jobTitle: b.job.title, startIso, durationMinutes: duration, detailUrl: `${ctx.appUrl()}/recruiter/submissions/${b.submission.id}`, format: meeting.format }),
-      { summary: `Interview ${candidateName} · ${b.job.company_name}`, description: inviteDescription(meeting, `Kandidat: ${candidateName}\nStelle: ${b.job.title}`), startMs },
+    const recLang = await langOfRecruiter(ctx, b);
+    await sendInvite(ctx, b, { key: 'recruiter', email: b.recruiter.email, name: b.recruiter.name, lang: recLang }, 'REQUEST',
+      mails.recruiterUpdate({ kind: 'booked', candidateName, companyName: recruiterCompanyLabel(b), jobTitle: b.job.title, startIso, durationMinutes: duration, detailUrl: `${ctx.appUrl()}/recruiter/submissions/${b.submission.id}`, format: meeting.format, tool: meeting.tool, lang: recLang }),
+      { summary: icsText.recruiterSummary(b, recLang), description: inviteDescription(meeting, icsText.recruiterExtra(b, recLang), recLang), startMs },
       'interview_booked_recruiter');
   }
 
   // Kundenseite (alte Anfragen ohne Teilnehmerliste: Ersteller der Stelle als Organisator)
   const clientSide = b.attendees.length ? b.attendees : (await clientRecipients(ctx.db, b)).map((r, i) => ({ ...r, id: `legacy-${i}`, is_organizer: true }));
   for (const a of clientSide) {
+    const aLang = await langOfClient(ctx, a, organizerIdOf(b));
     if (a.is_organizer) {
-      const content = mails.clientBooked({ candidateName, jobTitle: b.job.title, startIso, durationMinutes: duration, inOutlook: provider === 'client_calendar', profileUrl: `${ctx.appUrl()}/dashboard/candidates/${b.submission.id}`, meeting, round: iv.round ?? 1 });
+      const content = mails.clientBooked({ candidateName, jobTitle: b.job.title, startIso, durationMinutes: duration, inOutlook: provider === 'client_calendar', calendarName: calendarNameOf(b.interview), profileUrl: `${ctx.appUrl()}/dashboard/candidates/${b.submission.id}`, meeting, round: iv.round ?? 1, lang: aLang });
       if (provider === 'client_calendar') {
         await ctx.mail({ fromEmail: ctx.fromEmail, fromName: 'Matchunt', to: a.email, ...content }, { template: 'interview_booked_client', meta: { interview_id: iv.id } });
       } else {
-        await sendInvite(ctx, b, { key: `a-${a.id}`, email: a.email, name: a.name }, 'REQUEST', content,
-          { summary: `Interview: ${candidateName} · ${b.job.title}`, description: inviteDescription(meeting, `Lebenslauf und Leitfaden: ${agendaUrl}`), startMs }, 'interview_booked_client');
+        await sendInvite(ctx, b, { key: `a-${a.id}`, email: a.email, name: a.name, lang: aLang }, 'REQUEST', content,
+          { summary: icsText.clientSummary(b, aLang), description: inviteDescription(meeting, icsText.clientExtra(agendaUrl, aLang), aLang), startMs }, 'interview_booked_client');
       }
       await notify(ctx, a.user_id, 'interview_scheduled', `${candidateName} hat das Interview bestätigt`, formatBerlinDateShort(startIso), iv.id);
     } else if (provider !== 'client_calendar') {
       // Im Outlook-Fall verschickt Outlook die Einladung an die Kollegen selbst
-      await sendInvite(ctx, b, { key: `a-${a.id}`, email: a.email, name: a.name }, 'REQUEST',
-        mails.attendeeBooked({ name: a.name, organizerName: b.organizer?.name ?? 'Ihr Team', candidateName, jobTitle: b.job.title, startIso, durationMinutes: duration, joinUrl, agendaUrl, meeting }),
-        { summary: `Interview: ${candidateName} · ${b.job.title}`, description: inviteDescription(meeting, `Lebenslauf und Leitfaden: ${agendaUrl}`), startMs }, 'interview_booked_attendee');
+      await sendInvite(ctx, b, { key: `a-${a.id}`, email: a.email, name: a.name, lang: aLang }, 'REQUEST',
+        mails.attendeeBooked({ name: a.name, organizerName: b.organizer?.name ?? T(aLang, 'Ihr Team', 'Your team', 'Ditt team', 'Teamet ditt'), candidateName, jobTitle: b.job.title, startIso, durationMinutes: duration, joinUrl, agendaUrl, meeting, lang: aLang }),
+        { summary: icsText.clientSummary(b, aLang), description: inviteDescription(meeting, icsText.clientExtra(agendaUrl, aLang), aLang), startMs }, 'interview_booked_attendee');
     }
   }
   await notify(ctx, b.submission.recruiter_id, 'interview_scheduled', `Interview steht: ${candidateName}`, `${b.job.title} · ${formatBerlinDateShort(startIso)}`, iv.id);
 }
 
 /** Gebuchten Termin absagen: Outlook-Termin bzw. Matchunt-Besprechung löschen und Absagen an alle Matchunt-Einladungen. */
-async function cancelBookedMeeting(ctx: ServiceCtx, iv: any, comment: string, kind: 'cancelled' | 'moved' = 'cancelled') {
+/** comment: fester Text oder Text je Sprache des Empfängers (Mehrsprachigkeit). */
+async function cancelBookedMeeting(ctx: ServiceCtx, iv: any, comment: string | ((lang: Lang) => string), kind: 'cancelled' | 'moved' = 'cancelled') {
   const b = await loadInterview(ctx.db, { id: iv.id });
   if (!b) return;
-  if (iv.meeting_provider === 'client_calendar' && iv.outlook_event_id) {
-    const token = await organizerToken(ctx, iv.organizer_user_id);
-    if (token) await cancelEvent(token, iv.outlook_event_id, comment).catch((e) => console.warn('[interview] Outlook-Absage gescheitert', e?.message));
+  const commentIn = (l: Lang) => (typeof comment === 'function' ? comment(l) : comment);
+  const eventId = iv.calendar_event_id ?? iv.outlook_event_id;
+  if (iv.meeting_provider === 'client_calendar' && eventId) {
+    // Ältere Termine ohne calendar_provider stehen im Outlook
+    const cal = await organizerCalendar(ctx, iv.organizer_user_id, (iv.calendar_provider as CalProvider | null) ?? 'microsoft');
+    const orgLang = await langOfClient(ctx, { user_id: iv.organizer_user_id ?? null });
+    if (cal && cal.provider === ((iv.calendar_provider as CalProvider | null) ?? 'microsoft')) {
+      await calCancel(cal, eventId, commentIn(orgLang)).catch((e) => console.warn('[interview] Kalender-Absage gescheitert', cal.provider, e?.message));
+    }
   }
-  if (iv.meeting_provider === 'matchunt_teams' && iv.teams_meeting_id && ctx.ms) {
+  if (iv.teams_meeting_id && ctx.ms) {
     await deleteMatchuntMeeting(ctx.ms, iv.teams_meeting_id).catch((e) => console.warn('[interview] Besprechung nicht gelöscht', e?.message));
+  }
+  if (iv.zoom_meeting_id) {
+    const zt = await zoomToken(ctx.db, hubOf(ctx), iv.organizer_user_id);
+    if (zt) await zoomDeleteMeeting(zt, iv.zoom_meeting_id).catch((e) => console.warn('[interview] Zoom-Besprechung nicht gelöscht', e?.message));
   }
   const { data: invites } = await ctx.db.from('interview_invites').select('recipient_key, email').eq('interview_id', iv.id).eq('last_method', 'REQUEST');
   const startMs = Date.parse(iv.scheduled_at);
   for (const inv of invites ?? []) {
-    const verb = kind === 'moved' ? 'verschoben' : 'abgesagt';
+    const l = await langOfInviteKey(ctx, b, inv.recipient_key, inv.email);
+    const moved = kind === 'moved';
+    const c = commentIn(l);
+    const line = moved
+      ? T(l, 'Der Termin am {d} wurde verschoben. {c}', 'The appointment on {d} has been rescheduled. {c}', 'Tiden {d} har flyttats. {c}', 'Avtalen {d} er flyttet. {c}', { d: formatBerlinDateShort(iv.scheduled_at, l), c })
+      : T(l, 'Der Termin am {d} wurde abgesagt. {c}', 'The appointment on {d} has been cancelled. {c}', 'Tiden {d} har ställts in. {c}', 'Avtalen {d} er avlyst. {c}', { d: formatBerlinDateShort(iv.scheduled_at, l), c });
     const content: mails.MailContent = {
-      subject: `${kind === 'moved' ? 'Verschoben' : 'Abgesagt'}: Interview ${b.job.title}`,
-      html: `<p>Der Termin am ${formatBerlinDateShort(iv.scheduled_at)} wurde ${verb}. ${comment}</p>`,
-      text: `Der Termin am ${formatBerlinDateShort(iv.scheduled_at)} wurde ${verb}. ${comment}`,
+      subject: moved
+        ? T(l, 'Verschoben: Interview {job}', 'Rescheduled: interview {job}', 'Flyttad: intervju {job}', 'Flyttet: intervju {job}', { job: b.job.title })
+        : T(l, 'Abgesagt: Interview {job}', 'Cancelled: interview {job}', 'Inställd: intervju {job}', 'Avlyst: intervju {job}', { job: b.job.title }),
+      html: `<p>${line}</p>`,
+      text: line,
     };
-    await sendInvite(ctx, b, { key: inv.recipient_key, email: inv.email, name: inv.email }, 'CANCEL', content,
-      { summary: `Interview ${b.job.title}`, description: comment, startMs }, 'interview_cancelled');
+    await sendInvite(ctx, b, { key: inv.recipient_key, email: inv.email, name: inv.email, lang: l }, 'CANCEL', content,
+      { summary: T(l, 'Interview {job}', 'Interview {job}', 'Intervju {job}', 'Intervju {job}', { job: b.job.title }), description: c, startMs }, 'interview_cancelled');
   }
 }
 
@@ -1391,13 +1552,14 @@ export async function withdraw(ctx: ServiceCtx, user: User, interviewId: string,
   const iv = b.interview;
   must(['pending_response', 'counter_proposed', 'scheduled'].includes(iv.status), 'Dieses Interview ist nicht mehr offen.', 'conflict');
   const text = String(reason ?? '').trim().slice(0, 500) || 'Vom Unternehmen zurückgezogen';
-  if (iv.status === 'scheduled') await cancelBookedMeeting(ctx, iv, text);
+  const given = String(reason ?? '').trim().slice(0, 500);
+  if (iv.status === 'scheduled') await cancelBookedMeeting(ctx, iv, given || ((l) => T(l, 'Vom Unternehmen zurückgezogen', 'Withdrawn by the company', 'Återkallad av företaget', 'Trukket tilbake av selskapet')));
   await ctx.db.from('interviews').update({
     status: 'cancelled', cancelled_at: new Date(ctx.now()).toISOString(), cancelled_by: user.id, cancellation_reason: text,
     response_token_expires_at: new Date(ctx.now()).toISOString(), client_token_hash: null,
   }).eq('id', iv.id);
   if (iv.status !== 'scheduled') {
-    const content = mails.candidateWithdrawn({ firstName: firstName(b.candidate.full_name), companyName: b.job.company_name, jobTitle: b.job.title, recruiterName: b.recruiter?.name ?? null });
+    const content = mails.candidateWithdrawn({ firstName: firstName(b.candidate.full_name), companyName: b.job.company_name, jobTitle: b.job.title, recruiterName: b.recruiter?.name ?? null, lang: await langOfCandidate(ctx, b) });
     await ctx.mail({ fromEmail: ctx.fromEmail, fromName: 'Matchunt', to: b.candidate.email, ...content }, { template: 'interview_withdrawn_candidate', meta: { interview_id: iv.id } });
   }
   await notify(ctx, b.submission.recruiter_id, 'interview_cancelled', `Interview-Anfrage zurückgezogen: ${b.candidate.full_name}`, text, iv.id);
@@ -1468,11 +1630,13 @@ export async function inviteColleague(ctx: ServiceCtx, user: User, body: any) {
   });
   dbFail(inviteErr, 'Die Einladung');
   const me = await personOf(ctx.db, user);
+  // Kollege ohne Konto: Profil zur Adresse, sonst die Sprache dessen, der einlädt
+  const lang = await langOfClient(ctx, { email }, user.id);
   const content = mails.teamInviteForInterview({
-    inviterName: me.name, orgName: org?.name ?? bundle.job.company_name, functionLabel, jobTitle: bundle.job.title, access,
-    inviteUrl: `${ctx.appUrl()}/invite/${token}`, decisionMaker,
+    inviterName: me.name, orgName: org?.name ?? bundle.job.company_name, functionLabel: mails.functionLabelIn(functionKey === 'andere' ? null : functionKey, functionLabel, lang), jobTitle: bundle.job.title, access,
+    inviteUrl: `${ctx.appUrl()}/invite/${token}`, decisionMaker, lang,
   });
-  const result = await ctx.mail({ fromEmail: ctx.fromEmail, fromName: `${me.name} über Matchunt`, to: email, replyTo: me.email || undefined, ...content }, { template: 'team_invite_interview', meta: { organization_id: orgId } });
+  const result = await ctx.mail({ fromEmail: ctx.fromEmail, fromName: viaMatchunt(me.name, lang), to: email, replyTo: me.email || undefined, ...content }, { template: 'team_invite_interview', meta: { organization_id: orgId } });
   return { attendee, emailSent: result.sent, note: result.sent ? null : 'Die Team-Einladung konnte nicht verschickt werden. Bitte später erneut versuchen.' };
 }
 
@@ -1564,12 +1728,14 @@ export async function interviewDetails(ctx: ServiceCtx, user: User, body: any) {
     scheduledAt: iv.scheduled_at ?? null,
     durationMinutes: iv.duration_minutes ?? 60,
     format: formatOf(iv),
+    tool: toolOf(iv),
     joinUrl: meeting.joinUrl ?? null,
     onsite: meeting.address ? { address: meeting.address, note: meeting.note ?? null, mapsUrl: mails.mapsUrl(meeting.address), contactName: meeting.contactName ?? null, contactPhone: meeting.contactPhone ?? null } : null,
     callPhone: iv.call_phone ?? null,
     feedback: iv.feedback ?? null,
     questionAnswer,
     inOutlook: iv.meeting_provider === 'client_calendar',
+    calendarName: calendarNameOf(iv),
     proposedSlots: slots(iv.proposed_slots),
     counterSlot: slots(iv.counter_slots)[0] ?? null,
     candidateMessage: iv.candidate_message ?? null,
@@ -1740,6 +1906,7 @@ async function tellRecruiterFeedback(ctx: ServiceCtx, b: InterviewBundle, way: m
   if (nErr) console.warn('[interview] Feedback-Benachrichtigung nicht gespeichert', nErr.code, nErr.message);
   if (b.recruiter?.email) {
     const content = mails.recruiterFeedback({
+      lang: await langOfRecruiter(ctx, b),
       recruiterFirstName: firstName(b.recruiter.name), candidateName: b.candidate.full_name, companyName: company,
       jobTitle: b.job.title, round, way, impression: impression || null, question, submissionId: b.submission.id,
       akteUrl: `${ctx.appUrl()}/recruiter/candidates/${b.candidate.id}`,
@@ -1788,6 +1955,7 @@ async function sendRecommendationReminders(ctx: ServiceCtx) {
     await ctx.db.from('interviews').update({ feedback: JSON.stringify({ ...fb, rec_reminded_at: new Date(ctx.now()).toISOString() }) }).eq('id', row.id);
     if (b.recruiter?.email) {
       const content = mails.recruiterRecommendationReminder({
+        lang: await langOfRecruiter(ctx, b),
         recruiterFirstName: firstName(b.recruiter.name), candidateName: b.candidate.full_name, companyName: recruiterCompanyLabel(b),
         jobTitle: b.job.title, submissionId: b.submission.id, akteUrl: `${ctx.appUrl()}/recruiter/candidates/${b.candidate.id}`,
       });
@@ -1819,19 +1987,22 @@ export async function setMeetingLink(ctx: ServiceCtx, user: User, body: any) {
   const candidateName = b.candidate.full_name;
   const meeting: mails.MeetingInfo = { ...meetingOf(b), joinUrl: url };
   const agendaUrl = `${ctx.appUrl()}/dashboard/interviews?interview=${iv.id}`;
-  const content = (name: string | null, company: string) => mails.linkAdded({ name, companyName: company, jobTitle: b.job.title, startIso, durationMinutes: duration, joinUrl: url });
+  const content = (name: string | null, company: string, lang: Lang) => mails.linkAdded({ name, companyName: company, jobTitle: b.job.title, startIso, durationMinutes: duration, joinUrl: url, lang });
 
-  await sendInvite(ctx, b, { key: 'candidate', email: b.candidate.email, name: candidateName }, 'REQUEST', content(firstName(candidateName), b.job.company_name),
-    { summary: `Interview: ${b.job.title} bei ${b.job.company_name}`, description: inviteDescription(meeting, ''), startMs }, 'interview_link_candidate');
+  const candLang = await langOfCandidate(ctx, b);
+  await sendInvite(ctx, b, { key: 'candidate', email: b.candidate.email, name: candidateName, lang: candLang }, 'REQUEST', content(firstName(candidateName), b.job.company_name, candLang),
+    { summary: icsText.candidateSummary(b, candLang), description: inviteDescription(meeting, '', candLang), startMs }, 'interview_link_candidate');
   if (b.recruiter?.email) {
-    await sendInvite(ctx, b, { key: 'recruiter', email: b.recruiter.email, name: b.recruiter.name }, 'REQUEST', content(firstName(b.recruiter.name), recruiterCompanyLabel(b)),
-      { summary: `Interview ${candidateName} · ${b.job.company_name}`, description: inviteDescription(meeting, `Kandidat: ${candidateName}\nStelle: ${b.job.title}`), startMs }, 'interview_link_recruiter');
+    const recLang = await langOfRecruiter(ctx, b);
+    await sendInvite(ctx, b, { key: 'recruiter', email: b.recruiter.email, name: b.recruiter.name, lang: recLang }, 'REQUEST', content(firstName(b.recruiter.name), recruiterCompanyLabel(b), recLang),
+      { summary: icsText.recruiterSummary(b, recLang), description: inviteDescription(meeting, icsText.recruiterExtra(b, recLang), recLang), startMs }, 'interview_link_recruiter');
   }
   // Im Outlook-Fall steht der Termin beim Kunden selbst; sonst bekommen alle die aktualisierte Einladung
   if (iv.meeting_provider !== 'client_calendar') {
     for (const a of b.attendees) {
-      await sendInvite(ctx, b, { key: `a-${a.id}`, email: a.email, name: a.name }, 'REQUEST', content(firstName(a.name), b.job.company_name),
-        { summary: `Interview: ${candidateName} · ${b.job.title}`, description: inviteDescription(meeting, `Lebenslauf und Leitfaden: ${agendaUrl}`), startMs }, 'interview_link_client');
+      const aLang = await langOfClient(ctx, a, organizerIdOf(b));
+      await sendInvite(ctx, b, { key: `a-${a.id}`, email: a.email, name: a.name, lang: aLang }, 'REQUEST', content(firstName(a.name), b.job.company_name, aLang),
+        { summary: icsText.clientSummary(b, aLang), description: inviteDescription(meeting, icsText.clientExtra(agendaUrl, aLang), aLang), startMs }, 'interview_link_client');
     }
   }
   return { ok: true };
@@ -1869,18 +2040,20 @@ export async function sendDayBeforeReminders(ctx: ServiceCtx) {
     const meeting = meetingOf(b);
     const recruiterRef = b.recruiter ? { name: b.recruiter.name, phone: b.recruiter.phone } : null;
     if (b.candidate.email) {
+      const candLang = await langOfCandidate(ctx, b);
       const content = mails.candidateReminder({
+        lang: candLang,
         firstName: firstName(b.candidate.full_name), companyName: b.job.company_name, jobTitle: b.job.title, startIso, durationMinutes: duration, round, meeting,
         interviewers: b.attendees.map((a: any) => ({ name: a.name, title: a.title ?? null })), recruiter: recruiterRef,
       });
-      await ctx.mail({ fromEmail: ctx.fromEmail, fromName: b.recruiter ? `${b.recruiter.name} über Matchunt` : 'Matchunt', to: b.candidate.email, replyTo: b.recruiter?.email ?? undefined, ...content },
+      await ctx.mail({ fromEmail: ctx.fromEmail, fromName: b.recruiter ? viaMatchunt(b.recruiter.name, candLang) : 'Matchunt', to: b.candidate.email, replyTo: b.recruiter?.email ?? undefined, ...content },
         { template: 'interview_reminder_candidate', meta: { interview_id: iv.id } });
     }
     const agendaUrl = `${ctx.appUrl()}/dashboard/interviews?interview=${iv.id}`;
     const clientSide = b.attendees.length ? b.attendees : await clientRecipients(ctx.db, b);
     for (const a of clientSide as any[]) {
       if (!a.email) continue;
-      const content = mails.clientReminder({ name: a.name ?? null, candidateName: b.candidate.full_name, jobTitle: b.job.title, startIso, durationMinutes: duration, round, meeting, agendaUrl });
+      const content = mails.clientReminder({ name: a.name ?? null, candidateName: b.candidate.full_name, jobTitle: b.job.title, startIso, durationMinutes: duration, round, meeting, agendaUrl, lang: await langOfClient(ctx, a, organizerIdOf(b)) });
       await ctx.mail({ fromEmail: ctx.fromEmail, fromName: 'Matchunt', to: a.email, ...content }, { template: 'interview_reminder_client', meta: { interview_id: iv.id } });
     }
     await notify(ctx, b.submission.recruiter_id, 'interview_reminder', `Morgen: ${round > 1 ? `${round}. Gespräch` : 'Interview'} mit ${b.candidate.full_name}`,

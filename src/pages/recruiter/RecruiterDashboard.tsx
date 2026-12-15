@@ -1,30 +1,27 @@
 import { useEffect, useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchRecruiterPlacements } from '@/lib/placementViews';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { CalendarConnectCard } from '@/components/interview/calendar/CalendarConnectCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { LigaDashboardCard } from '@/components/recruiter/liga/LigaDashboardCard';
 import { LigaAwardDialog } from '@/components/recruiter/liga/LigaAwardDialog';
 import {
   Briefcase,
-  Users,
-  FileText,
-  ArrowUpRight,
   Loader2,
-  Lock,
   CheckCircle,
-  MapPin,
   Phone,
   Check,
-  ChevronRight,
-  Calendar,
-  Euro,
-  Building2,
   Video,
+  CalendarDays,
+  CheckSquare,
   Compass,
+  Euro,
+  FileText,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { formatAnonymousCompany } from '@/lib/anonymousCompanyFormat';
@@ -38,25 +35,32 @@ import {
 
 import { usePageViewTracking } from '@/hooks/useEventTracking';
 import { RecruiterStartChecklist } from '@/components/recruiter/RecruiterStartChecklist';
+import { PendingButton, RecruiterWaitingBanner, pendingText } from '@/components/recruiter/RecruiterWaiting';
+import { useRecruiterPending } from '@/components/verification/RecruiterAccessGate';
 import { useMinutenTakt, useUnifiedTaskInbox, type UnifiedTaskItem } from '@/hooks/useUnifiedTaskInbox';
-import { buildGuide } from '@/components/recruiter/tasks/taskWindow';
+import { buildGuide, prepTexts } from '@/components/recruiter/tasks/taskWindow';
+import { dfLocale, loc } from '@/components/recruiter/tasks/sprache';
 import { dashboardRows, rowItem, splitJetzt, type JetztRow } from '@/components/recruiter/tasks/jetztRows';
-import { vorbereitenTexte, VORBEREITEN_TON } from '@/lib/kandidatVorbereiten';
 import { useRecruiterInterviewAgenda } from '@/hooks/useRecruiterInterviewAgenda';
+import { useRecruiterAnalytics } from '@/hooks/useRecruiterAnalytics';
 import { useActivityLogger } from '@/hooks/useCandidateActivityLog';
 import { HubSpotImportDialog } from '@/components/candidates/HubSpotImportDialog';
 import { CvUploadDialog } from '@/components/candidates/CvUploadDialog';
 import { KandidatAnlegenMenu } from '@/components/candidates/KandidatAnlegenMenu';
+import { LebenslaufAblage } from '@/components/candidates/LebenslaufAblage';
+import { ablageAnfragen, ablageMelden, lebenslaufWaehlen } from '@/lib/lebenslaufAblage';
 import { KandidatKurzDialog } from '@/components/candidates/KandidatKurzDialog';
 import { PerMailWeiterleitenDialog } from '@/components/candidates/PerMailWeiterleitenDialog';
 import { useRecruiterGuide } from '@/components/recruiter/guide/RecruiterGuide';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { format, isToday, isTomorrow } from 'date-fns';
-import { de } from 'date-fns/locale';
 import { isMissingColumnError } from '@/lib/intakeCapture';
-import { verdienstJeTag } from '@/lib/recruiterContracting';
+import { istContracting, verdienstJeTag } from '@/lib/recruiterContracting';
+import { KachelReiter } from '@/components/dashboard/bento/KachelTeile';
 import { Honorar } from '@/components/recruiter/Honorar';
+import { GeldZeilen } from '@/components/recruiter/verdienste/ErhaltenKachel';
+import { KonditionenHinweis } from '@/components/recruiter/verdienste/KonditionenHinweis';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -71,8 +75,8 @@ interface DashboardStats {
 }
 
 interface PipelineStage {
-  key: string;
-  label: string;
+  /** Anzeige über pipeline.stages.<key> */
+  key: 'submitted' | 'in_review' | 'interview' | 'offer';
   statuses: string[];
   color: string;
   count: number;
@@ -91,28 +95,25 @@ interface UpcomingInterview {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const getGreeting = (): string => {
+const greetingKey = (): 'morning' | 'day' | 'evening' => {
   const hour = new Date().getHours();
-  if (hour < 12) return 'Guten Morgen';
-  if (hour < 18) return 'Guten Tag';
-  return 'Guten Abend';
+  if (hour < 12) return 'morning';
+  if (hour < 18) return 'day';
+  return 'evening';
 };
 
 const getFirstName = (user: any): string => {
   const fullName = user?.user_metadata?.full_name || user?.email || '';
   if (fullName.includes('@')) return fullName.split('@')[0];
-  return fullName.split(' ')[0] || 'Recruiter';
+  return fullName.split(' ')[0] || '';
 };
 
 const formatEuro = (amount: number): string => {
-  if (amount >= 1000) {
-    return `€${Math.round(amount / 1000).toLocaleString('de-DE')}k`;
-  }
-  return `€${amount.toLocaleString('de-DE')}`;
+  return `${Math.round(amount).toLocaleString(loc())} €`;
 };
 
 const formatEuroFull = (amount: number): string => {
-  return `€${amount.toLocaleString('de-DE')}`;
+  return `${Math.round(amount).toLocaleString(loc())} €`;
 };
 
 const calculatePotentialEarning = (
@@ -128,16 +129,12 @@ const calculatePotentialEarning = (
   return Math.round(avgSalary * (feePercentage / 100));
 };
 
-const formatInterviewDate = (dateStr: string): string => {
-  const date = new Date(dateStr);
-  if (isToday(date)) return `Heute, ${format(date, 'HH:mm')} Uhr`;
-  if (isTomorrow(date)) return `Morgen, ${format(date, 'HH:mm')} Uhr`;
-  return format(date, "EEEE, dd. MMM · HH:mm 'Uhr'", { locale: de });
-};
-
+type T = (key: string, options?: Record<string, unknown>) => string;
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 export default function RecruiterDashboard() {
+  // recruiterTasks: Pillen und Kurzzeilen der Aufgaben (buildGuide, prepTexts)
+  const { t, i18n } = useTranslation(['recruiterDashboard', 'recruiterTasks']);
   const { user } = useAuth();
   const navigate = useNavigate();
   const [stats, setStats] = useState<DashboardStats>({
@@ -152,6 +149,7 @@ export default function RecruiterDashboard() {
   const [loading, setLoading] = useState(true);
   // Begleiteter Rundgang: startet beim ersten Besuch von selbst, oben im Kopf jederzeit neu.
   const guide = useRecruiterGuide();
+  const pending = useRecruiterPending();
   useEffect(() => { if (!loading) guide.offer(); }, [loading, guide]);
   const [recentJobs, setRecentJobs] = useState<any[]>([]);
   const [hubspotDialogOpen, setHubspotDialogOpen] = useState(false);
@@ -168,6 +166,17 @@ export default function RecruiterDashboard() {
   const takt = useMinutenTakt(taskItems.some(i => i.prep?.art === 'termin'));
   const { data: interviewAgenda } = useRecruiterInterviewAgenda();
   const { logActivity } = useActivityLogger();
+
+  // Reiter wie auf dem Kunden-Dashboard (23.11.2026): ein Reiter erscheint nur, wenn es dafür etwas gibt
+  const [stellenTab, setStellenTab] = useState<'all' | 'perm' | 'freelance'>('all');
+  const [terminTab, setTerminTab] = useState<'all' | 'today'>('all');
+  const stellenContracting = useMemo(() => recentJobs.filter(j => istContracting(j)), [recentJobs]);
+  const stellenFest = useMemo(() => recentJobs.filter(j => !istContracting(j)), [recentJobs]);
+  const stellenAktiv = stellenTab === 'freelance' && stellenContracting.length ? 'freelance' : stellenTab === 'perm' && stellenContracting.length ? 'perm' : 'all';
+  const stellenSicht = (stellenAktiv === 'freelance' ? stellenContracting : stellenAktiv === 'perm' ? stellenFest : recentJobs).slice(0, 4);
+
+  // Quote am Fuß der Interview-Karte: dieselbe Rechnung wie die Seite „Auswertung“, über 12 Monate
+  const { analytics: jahr } = useRecruiterAnalytics('365');
 
   // Anstehende Interviews aus der reveal-sicheren Agenda (inkl. unbestätigter Termine)
   const upcomingInterviews: UpcomingInterview[] = useMemo(() => {
@@ -186,6 +195,8 @@ export default function RecruiterDashboard() {
         submissionId: iv.submissionId,
       }));
   }, [interviewAgenda]);
+  const termineHeute = useMemo(() => upcomingInterviews.filter(iv => isToday(new Date(iv.date))), [upcomingInterviews]);
+  const terminAktiv = terminTab === 'today' && termineHeute.length ? 'today' : 'all';
 
   usePageViewTracking('recruiter_dashboard');
 
@@ -231,7 +242,7 @@ export default function RecruiterDashboard() {
         .select(spalten)
         .eq('status', 'published')
         .order('created_at', { ascending: false })
-        .limit(4);
+        .limit(40);
       // Contracting: Verdienst je Einsatztag (Migration 20260929100000). Vor
       // deren Ausrollen fehlen die Spalten -- dann wie bisher ohne.
       // Firmenlogo nach dem Reveal (Migration 20261019170000) -- vorher ohne.
@@ -285,7 +296,8 @@ export default function RecruiterDashboard() {
         .from('submissions')
         .select('id, status, job_id')
         .eq('recruiter_id', user.id)
-        .not('status', 'in', '("rejected","withdrawn","hired","client_rejected")');
+        // Besetzt (status „placed“) zählt nicht mehr als Pipeline, sondern oben als Geld aus der Besetzung (04.12.2026)
+        .not('status', 'in', '("rejected","withdrawn","hired","placed","client_rejected")');
 
       if (!submissions) return;
 
@@ -303,10 +315,10 @@ export default function RecruiterDashboard() {
       submissions.forEach((s: any) => { s.jobs = pipelineJobsById[s.job_id] ?? null; });
 
       const stages: PipelineStage[] = [
-        { key: 'submitted', label: 'Eingereicht', statuses: ['submitted', 'pending'], color: 'bg-amber-500', count: 0 },
-        { key: 'in_review', label: 'In Prüfung', statuses: ['in_review'], color: 'bg-blue-500', count: 0 },
-        { key: 'interview', label: 'Interview', statuses: ['interview'], color: 'bg-purple-500', count: 0 },
-        { key: 'offer', label: 'Angebot', statuses: ['offer'], color: 'bg-emerald-500', count: 0 },
+        { key: 'submitted', statuses: ['submitted', 'pending'], color: 'bg-foreground/75', count: 0 },
+        { key: 'in_review', statuses: ['in_review'], color: 'bg-foreground/75', count: 0 },
+        { key: 'interview', statuses: ['interview'], color: 'bg-foreground/75', count: 0 },
+        { key: 'offer', statuses: ['offer'], color: 'bg-foreground/75', count: 0 },
       ];
 
       // Conversion probabilities per stage (industry averages)
@@ -358,7 +370,7 @@ export default function RecruiterDashboard() {
   const handleMarkDone = async (item: UnifiedTaskItem) => {
     const { error } = await taskMarkDone(item.itemType, item.itemId);
     if (error) {
-      toast.error('Konnte nicht als erledigt markiert werden.');
+      toast.error(t('toast.markDoneFailed'));
       return;
     }
 
@@ -366,6 +378,7 @@ export default function RecruiterDashboard() {
       await logActivity(
         item.candidateId,
         'alert_actioned',
+        // Titel im Aktivitätslog: gespeichert, bleibt deutsch
         `Aufgabe erledigt: ${item.title}`,
         item.description || undefined,
         { item_type: item.itemType, task_category: item.taskCategory, priority: item.priority },
@@ -376,8 +389,8 @@ export default function RecruiterDashboard() {
 
     toast.success(
       item.itemType === 'derived'
-        ? 'Erledigt — kommt wieder, falls sich weiterhin nichts bewegt'
-        : 'Erledigt'
+        ? t('toast.doneDerived')
+        : t('toast.done')
     );
   };
 
@@ -407,10 +420,6 @@ export default function RecruiterDashboard() {
   const urgentCount = useMemo(() => jetztRows.filter(r => r.critical).length, [jetztRows]);
   const totalPendingAlerts = jetztRows.length;
 
-  const maxPipelineCount = useMemo(() => {
-    return Math.max(...pipelineStages.map(s => s.count), 1);
-  }, [pipelineStages]);
-
   // Neu dabei: noch keine Kandidaten und keine laufende Vorstellung. „Alles erledigt“ wäre dann irreführend.
   const isNewcomer = stats.myCandidates === 0 && stats.activeSubmissions === 0;
 
@@ -423,42 +432,42 @@ export default function RecruiterDashboard() {
 
     // Urgent tasks + interview today
     if (urgentCount > 0 && interviewToday) {
-      return `Du hast ${urgentCount} dringende Aufgaben und ein Interview heute um ${timeStr} Uhr.`;
+      return t('subtext.urgentInterviewToday', { count: urgentCount, time: timeStr });
     }
     // Urgent tasks + interview tomorrow
     if (urgentCount > 0 && interviewTomorrow) {
-      return `${urgentCount} dringende Aufgaben – und morgen steht ein Interview an.`;
+      return t('subtext.urgentInterviewTomorrow', { count: urgentCount });
     }
     // Urgent tasks, no interview soon
     if (urgentCount > 0) {
       return prepCount > 0
-        ? `${urgentCount} dringende Aufgaben, ${prepCount} ${prepCount === 1 ? 'Kandidat' : 'Kandidaten'} vor der Einreichung.`
-        : `${urgentCount} dringende Aufgaben warten auf dich.`;
+        ? t('subtext.urgentWithPrep', { count: urgentCount, candidates: t('subtext.candidates', { count: prepCount }) })
+        : t('subtext.urgent', { count: urgentCount });
     }
     // No urgent, but interview today
     if (interviewToday && nextInterview) {
-      return `Heute um ${timeStr} Uhr: Interview mit ${nextInterview.candidateName}. Viel Erfolg!`;
+      return t('subtext.interviewToday', { time: timeStr, name: nextInterview.candidateName });
     }
     // No urgent, interview tomorrow
     if (interviewTomorrow) {
-      return 'Morgen steht ein Interview an – alles vorbereitet?';
+      return t('subtext.interviewTomorrow');
     }
     // No urgent, interviews this week
     if (upcomingInterviews.length > 0) {
-      return `${upcomingInterviews.length} Interview${upcomingInterviews.length > 1 ? 's' : ''} geplant diese Woche.`;
+      return t('subtext.interviewsWeek', { count: upcomingInterviews.length });
     }
     // No interviews, tasks pending → konkrete Top-Aufgabe nennen
     if (totalPendingAlerts > 0) {
       const top = topRows[0];
       if (top?.kind === 'person') {
-        return `${totalPendingAlerts} Aufgaben offen — Top-Priorität: ${top.group.name} (${buildGuide(top.group.primary).pill}).`;
+        return t('subtext.tasksTop', { count: totalPendingAlerts, name: top.group.name, pill: buildGuide(top.group.primary).pill });
       }
-      return `${totalPendingAlerts} Aufgaben warten – pack sie an!`;
+      return t('subtext.tasks', { count: totalPendingAlerts });
     }
-    if (isNewcomer) return 'Schön, dass du da bist. Such dir eine passende Position und stell deinen ersten Kandidaten vor.';
+    if (isNewcomer) return t('subtext.newcomer');
     // All clear
-    return 'Alles erledigt – Zeit, neue Kandidaten einzureichen!';
-  }, [urgentCount, prepCount, upcomingInterviews, totalPendingAlerts, topRows, isNewcomer]);
+    return t('subtext.allDone');
+  }, [urgentCount, prepCount, upcomingInterviews, totalPendingAlerts, topRows, isNewcomer, t, i18n.language]);
 
   // ─── Render ─────────────────────────────────────────────────────────────
 
@@ -475,84 +484,89 @@ export default function RecruiterDashboard() {
   return (
     <DashboardLayout>
       <div className="space-y-5 max-w-5xl">
+        <RecruiterWaitingBanner />
         <RecruiterStartChecklist />
 
-        {/* ═══ HEADER ═══ */}
-        <Card className="border-border/30 shadow-sm" data-tour="dashboard.header">
-          <CardContent className="p-5">
+        {/* ═══ HEADER ═══ Lebenslauf hineinziehen (05.11.2026) */}
+        <LebenslaufAblage onFiles={(fs) => ablageMelden(ablageAnfragen(fs))}>
+        <Card data-tour="dashboard.header">
+          <CardContent className="p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h1 className="text-2xl font-bold tracking-tight">
-                  {getGreeting()}, {getFirstName(user)}
+                <h1 className="text-2xl font-semibold tracking-tight">
+                  {t(`greeting.${greetingKey()}`, { name: getFirstName(user) || t('greeting.fallbackName') })}
                 </h1>
                 <p className="text-sm text-muted-foreground mt-1">
                   {greetingSubtext}
+                  <span className="hidden md:inline"> {t('header.dropHint')}</span>
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" onClick={guide.start}>
-                  <Compass className="mr-1.5 h-3.5 w-3.5" />
-                  Rundgang
+              {/* Am Handy (16.11.2026, Marko: 2A): „Kandidaten anlegen“ breit, „Rundgang“ als Rahmenknopf
+                  daneben in derselben Zeile; auf sehr schmalen Handys bricht der Rundgang um. */}
+              <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
+                <Button variant="secondary" size="sm" className="rounded-full px-4" onClick={guide.start}>
+                  <Compass className="h-4 w-4" aria-hidden="true" />
+                  {t('header.tour')}
                 </Button>
-<KandidatAnlegenMenu
-                  onLebenslauf={() => setCvUploadDialogOpen(true)}
+{pending
+                  ? <PendingButton size="sm" label={pendingText('addCandidates')} className="order-first flex-1 sm:order-none sm:flex-none" />
+                  : <KandidatAnlegenMenu
+                  className="order-first flex-1 sm:order-none sm:flex-none"
+                  onLebenslauf={lebenslaufWaehlen}
                   onText={() => { setCvStartText(true); setCvUploadDialogOpen(true); }}
                   onOhneLebenslauf={() => setKurzOpen(true)}
                   onHubspot={() => setHubspotDialogOpen(true)}
                   onPerMail={() => setEmailDialogOpen(true)}
-                />
+                />}
               </div>
             </div>
           </CardContent>
         </Card>
+        </LebenslaufAblage>
 
-        <LigaDashboardCard />
+        {/* H1: Hinweis auf neue Konditionen, bis zugestimmt ist (nur mit Stichtag) */}
+        <KonditionenHinweis />
+
+        {/* Kalender verbinden (16.11.2026): dieselbe Leiste wie beim Kunden, mit du; weg, sobald verbunden oder ausgeblendet */}
+        <CalendarConnectCard variant="dashboard" fuer="headhunter" />
+        {/* Liga: auf dem Computer unten in der Seitenleiste, hier nur noch am Handy (16.11.2026) */}
+        <LigaDashboardCard className="md:hidden" />
         <LigaAwardDialog />
 
         {/* ═══ BENTO GRID: 2x2 ═══ */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
           {/* ─── CELL 1: Aufgaben (top-left) ─── */}
-          <Card className="border-border/30 shadow-sm">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <h2 className="font-semibold">Aufgaben</h2>
+          <Card data-tour="dashboard.tasks">
+            <CardContent className="p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <CheckSquare className="h-4 w-4 shrink-0 text-klick" aria-hidden="true" /><h2 className="text-[15px] font-semibold tracking-tight">{t('tasks.title')}</h2>
                   {totalPendingAlerts > 0 && (
                     <Badge variant="secondary" className="text-xs">
                       {totalPendingAlerts}
                     </Badge>
                   )}
-                  {urgentCount > 0 && (
-                    <Badge className="text-xs bg-destructive/10 text-destructive border-0">
-                      {urgentCount} dringend
-                    </Badge>
-                  )}
                 </div>
-                <Button
-                  variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground"
-                  onClick={() => navigate('/recruiter/influence')}
-                >
-                  Alle Aufgaben
-                  <ChevronRight className="h-3.5 w-3.5 ml-1" />
-                </Button>
+                {/* Am Handy nur der Pfeil: „Aufgaben“ steht ohnehin unten in der Leiste */}
+                <Link to="/recruiter/influence" aria-label={t('tasks.all')} className="shrink-0 text-sm text-klick hover:underline">
+                  <span className="hidden sm:inline">{t('tasks.all')} </span>›
+                </Link>
               </div>
 
               {totalPendingAlerts === 0 && isNewcomer ? (
                 <div className="text-center py-8">
                   <Briefcase className="mx-auto h-9 w-9 text-muted-foreground/40 mb-2" />
-                  <p className="font-medium text-sm">Noch keine Aufgaben</p>
-                  <p className="text-xs text-muted-foreground">Sie entstehen, sobald du Kandidaten vorstellst.</p>
-                  <Button variant="link" size="sm" className="mt-1 h-auto p-0 text-xs" asChild>
-                    <Link to="/recruiter/jobs">Offene Jobs ansehen</Link>
-                  </Button>
+                  <p className="font-medium text-sm">{t('tasks.emptyNewTitle')}</p>
+                  <p className="text-xs text-muted-foreground">{t('tasks.emptyNewText')}</p>
+                  <Link to="/recruiter/jobs" className="mt-1 inline-block text-xs text-klick hover:underline">{t('tasks.openJobs')} ›</Link>
                 </div>
               ) : totalPendingAlerts === 0 ? (
                 <div className="text-center py-8">
-                  <CheckCircle className="mx-auto h-9 w-9 text-emerald-500/40 mb-2" />
-                  <p className="font-medium text-sm">Alles erledigt</p>
-                  <p className="text-xs text-muted-foreground">Keine offenen Aufgaben</p>
+                  <CheckCircle className="mx-auto h-9 w-9 text-muted-foreground/40 mb-2" />
+                  <p className="font-medium text-sm">{t('tasks.doneTitle')}</p>
+                  <p className="text-xs text-muted-foreground">{t('tasks.doneText')}</p>
                 </div>
               ) : (
                 <div className="space-y-0.5">
@@ -566,14 +580,14 @@ export default function RecruiterDashboard() {
                     // Stellen desselben Kunden sind eine Zeile (28.10.2026)
                     const n = row.kind === 'bundle' ? [row.bundle, ...row.more].reduce((x, b) => x + b.items.length, 0) : 0;
                     const title = person ? person.name : row.kind === 'bundle'
-                      ? (row.more.length && row.bundle.companyName ? `${row.bundle.companyName} · ${row.more.length + 1} Stellen` : row.bundle.jobTitle || 'Stelle')
+                      ? (row.more.length && row.bundle.companyName ? t('tasks.bundleTitle', { company: row.bundle.companyName, count: row.more.length + 1 }) : row.bundle.jobTitle || t('tasks.job'))
                       : item.title;
                     const sub = item.prep
-                      ? [item.candidateRole, vorbereitenTexte(item.prep).kurz].filter(Boolean).join(' · ')
+                      ? [item.candidateRole, prepTexts(item.prep).kurz].filter(Boolean).join(' · ')
                       : person
                       ? `${item.jobTitle ?? ''}${item.companyName ? ` · ${item.companyName}` : ''}`
                       : row.kind === 'bundle'
-                        ? `${n} ${n === 1 ? 'Kandidat' : 'Kandidaten'} · ${row.bundle.erinnerung === 2 ? (row.bundle.kind === 'feedback' ? '2. Nachfrage' : '2. Erinnerung') : row.bundle.kind === 'feedback' ? `Kunde ohne Feedback seit ${row.bundle.days} Tagen` : `Kunde prüft seit ${row.bundle.days} Tagen`}`
+                        ? t(`tasks.bundle.${row.bundle.erinnerung === 2 ? (row.bundle.kind === 'feedback' ? 'secondAsk' : 'secondReminder') : row.bundle.kind === 'feedback' ? 'noFeedback' : 'inReview'}`, { count: n, days: row.bundle.days })
                         : '';
 
                     return (
@@ -584,22 +598,13 @@ export default function RecruiterDashboard() {
                         onClick={() => handleViewTask(row)}
                         onKeyDown={(e) => { if (e.key === 'Enter') handleViewTask(row); }}
                         className={cn(
-                          'flex items-center gap-3 rounded-lg px-2.5 py-2.5 transition-all cursor-pointer group',
-                          row.critical
-                            ? 'bg-destructive/[0.04] hover:bg-destructive/[0.08]'
-                            : 'hover:bg-accent/50'
+                          '-mx-2.5 flex items-center gap-3 rounded-lg px-2.5 py-2.5 transition-all cursor-pointer group',
+                          'hover:bg-accent/50'
                         )}
                       >
-                        <div className={cn(
-                          'w-1.5 h-1.5 rounded-full shrink-0',
-                          row.critical ? 'bg-destructive' : 'bg-muted-foreground/30'
-                        )} />
-
                         <div className="flex-1 min-w-0">
-                          {idx === 0 && <p className="text-[10px] font-semibold uppercase tracking-wide text-destructive">Als Nächstes</p>}
                           <div className="flex items-center gap-1.5">
-                            <span className="text-sm font-medium truncate">{title}</span>
-                            <Badge variant="secondary" className={cn('h-4 shrink-0 px-1.5 text-[10px] font-medium', item.prep && VORBEREITEN_TON[item.prep.art])}>{pill}</Badge>
+                            <span className={cn('text-sm truncate', idx === 0 ? 'font-semibold' : 'font-medium')}>{title}</span>
                             {person && person.others.length > 0 && (
                               <span className="text-[11px] text-muted-foreground shrink-0">+{person.others.length}</span>
                             )}
@@ -608,32 +613,34 @@ export default function RecruiterDashboard() {
                         </div>
 
                         {row.fee > 0 && (
-                          <span className="text-xs font-semibold text-emerald-600 shrink-0 tabular-nums">
+                          <span className="hidden text-xs text-muted-foreground shrink-0 tabular-nums sm:inline">
                             <Honorar>{formatEuro(row.fee)}</Honorar>
                           </span>
                         )}
 
-                        <div className="flex items-center gap-0.5 shrink-0">
+                        <span className="shrink-0 whitespace-nowrap text-xs text-klick">{pill} ›</span>
+
+                        <div className="flex items-center gap-0.5 shrink-0 empty:hidden">
                           {item.prep?.art === 'termin' && item.prep.termin?.joinUrl ? (
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <Button variant="ghost" size="sm" className="h-6 w-6 p-0" asChild>
-                                  <a href={item.prep.termin.joinUrl} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} aria-label="Beitreten"><Video className="h-3 w-3" /></a>
+                                <Button variant="ghost" size="sm" className="h-8 w-8 p-0 md:h-6 md:w-6" asChild>
+                                  <a href={item.prep.termin.joinUrl} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} aria-label={t('tasks.join')}><Video className="h-3 w-3" /></a>
                                 </Button>
                               </TooltipTrigger>
-                              <TooltipContent>Beitreten</TooltipContent>
+                              <TooltipContent>{t('tasks.join')}</TooltipContent>
                             </Tooltip>
                           ) : person && item.candidatePhone && (
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button
-                                  variant="ghost" size="sm" className="h-6 w-6 p-0"
+                                  variant="ghost" size="sm" className="h-8 w-8 p-0 md:h-6 md:w-6"
                                   onClick={(e) => { e.stopPropagation(); window.location.href = `tel:${item.candidatePhone}`; }}
                                 >
                                   <Phone className="h-3 w-3" />
                                 </Button>
                               </TooltipTrigger>
-                              <TooltipContent>Anrufen</TooltipContent>
+                              <TooltipContent>{t('tasks.call')}</TooltipContent>
                             </Tooltip>
                           )}
                           {item.itemType === 'task' ? (
@@ -641,195 +648,130 @@ export default function RecruiterDashboard() {
                               <TooltipTrigger asChild>
                                 <Button
                                   variant="ghost" size="sm"
-                                  className="h-6 w-6 p-0 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10"
+                                  className="h-8 w-8 p-0 md:h-6 md:w-6 text-muted-foreground hover:text-foreground"
                                   onClick={(e) => { e.stopPropagation(); handleMarkDone(item); }}
                                 >
                                   <Check className="h-3 w-3" />
                                 </Button>
                               </TooltipTrigger>
-                              <TooltipContent>Erledigt</TooltipContent>
+                              <TooltipContent>{t('tasks.done')}</TooltipContent>
                             </Tooltip>
-                          ) : (
-                            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
-                          )}
+                          ) : null}
                         </div>
                       </div>
                     );
                   })}
 
                   {totalPendingAlerts > 5 && (
-                    <Button
-                      variant="ghost" size="sm"
-                      className="w-full text-xs text-muted-foreground mt-1"
-                      onClick={() => navigate('/recruiter/influence')}
-                    >
-                      Alle {totalPendingAlerts} Aufgaben anzeigen
-                      <ChevronRight className="h-3.5 w-3.5 ml-1" />
-                    </Button>
+                    <Link to="/recruiter/influence" className="mt-1 block py-1.5 text-sm text-klick hover:underline">
+                      {t('tasks.showAll', { count: totalPendingAlerts })} ›
+                    </Link>
                   )}
                 </div>
               )}
             </CardContent>
           </Card>
 
-          {/* ─── CELL 2: Pipeline (top-right) ─── */}
-          <Card className="border-border/30 shadow-sm">
-            <CardContent className="p-5">
+          {/* ─── CELL 2: Dein Geld, darunter die Pipeline als vier Zahlen (23.11.2026, Marko) ─── */}
+          <Card data-tour="dashboard.pipeline">
+            <CardContent className="p-4 sm:p-5">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="font-semibold">Pipeline</h2>
-                <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground" asChild>
-                  <Link to="/recruiter/submissions">
-                    Details
-                    <ArrowUpRight className="ml-1 h-3 w-3" />
-                  </Link>
-                </Button>
+                <div className="flex min-w-0 items-center gap-2"><Euro className="h-4 w-4 shrink-0 text-klick" aria-hidden="true" /><h2 className="text-[15px] font-semibold tracking-tight">{t('overview.title')}</h2></div>
+                <Link to="/recruiter/earnings" className="text-sm text-klick hover:underline">{t('overview.earnings')} ›</Link>
               </div>
-
-              <div className="space-y-2.5 mb-4">
-                {pipelineStages.map((stage) => (
-                  <div key={stage.key} className="flex items-center gap-3">
-                    <span className="text-xs text-muted-foreground w-20 shrink-0">
-                      {stage.label}
-                    </span>
-                    <div className="flex-1 h-2.5 rounded-full bg-muted/50 overflow-hidden">
-                      <div
-                        className={cn('h-full rounded-full transition-all duration-500', stage.color)}
-                        style={{ width: `${Math.max((stage.count / maxPipelineCount) * 100, stage.count > 0 ? 12 : 0)}%` }}
-                      />
-                    </div>
-                    <span className="text-sm font-semibold w-6 text-right tabular-nums">
-                      {stage.count}
-                    </span>
-                  </div>
-                ))}
-                {prepCount > 0 && (
-                  <Link to="/recruiter/influence" className="flex items-center justify-between gap-3 border-t border-border/40 pt-2.5 text-xs text-muted-foreground hover:text-foreground">
-                    <span>Vor der Einreichung</span>
-                    <span className="w-6 text-right text-sm font-semibold tabular-nums text-foreground">{prepCount}</span>
-                  </Link>
-                )}
-              </div>
-
-              <div className="pt-3 border-t border-border/40 space-y-1.5">
+              <div className="divide-y text-sm">
+                <GeldZeilen />
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <div className="flex items-center justify-between text-sm cursor-help">
-                      <span className="text-muted-foreground">Erwartbar</span>
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-semibold text-emerald-600"><Honorar>{formatEuroFull(stats.pipelineRealCase)}</Honorar></span>
-                        <span className="text-[11px] text-muted-foreground">
-                          <Honorar>{`(${formatEuro(stats.pipelineWorstCase)} – ${formatEuro(stats.pipelineBestCase)})`}</Honorar>
-                        </span>
+                    <div className="cursor-help py-2.5 last:pb-0">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-muted-foreground">{t('overview.expected')}</span>
+                        <span className="font-semibold tabular-nums"><Honorar>{formatEuroFull(stats.pipelineRealCase)}</Honorar></span>
                       </div>
+                      <p className="mt-0.5 text-right text-xs text-muted-foreground">
+                        <Honorar>{t('pipeline.range', { min: Math.round(stats.pipelineWorstCase).toLocaleString(loc()), max: formatEuro(stats.pipelineBestCase) })}</Honorar>
+                      </p>
                     </div>
                   </TooltipTrigger>
                   <TooltipContent side="bottom" className="max-w-[220px] text-xs">
-                    Gewichtet nach Pipeline-Stage: Eingereicht 10%, In Prüfung 20%, Interview 40%, Angebot 75%
+                    {t('pipeline.expectedHint')}
                   </TooltipContent>
                 </Tooltip>
-                {stats.earnings > 0 && (
-                  <div className="flex items-center justify-between text-sm pt-1 border-t border-border/30">
-                    <span className="text-muted-foreground">Verdient</span>
-                    <span className="font-semibold"><Honorar>{formatEuroFull(stats.earnings)}</Honorar></span>
-                  </div>
-                )}
               </div>
 
-              {/* Interviews inside Pipeline cell */}
-              {upcomingInterviews.length > 0 && (
-                <div className="mt-4 pt-3 border-t border-border/40">
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="text-xs font-medium text-muted-foreground">ANSTEHENDE INTERVIEWS</p>
-                    <Link
-                      to="/recruiter/interviews"
-                      className="text-xs text-muted-foreground hover:text-primary flex items-center gap-0.5"
-                    >
-                      Alle
-                      <ArrowUpRight className="h-3 w-3" />
-                    </Link>
-                  </div>
-                  <div className="space-y-2">
-                    {upcomingInterviews.map((interview, i) => (
-                      <div
-                        key={i}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => navigate(`/recruiter/submissions/${interview.submissionId}`)}
-                        onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/recruiter/submissions/${interview.submissionId}`); }}
-                        className="flex gap-2.5 p-2 rounded-md bg-muted/30 hover:bg-muted/50 cursor-pointer transition-colors"
-                      >
-                        <Video className="h-3.5 w-3.5 text-purple-500 mt-0.5 shrink-0" />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-medium flex items-center gap-1.5">
-                            {formatInterviewDate(interview.date)}
-                            {!interview.confirmed && (
-                              <Badge variant="outline" className="text-[9px] h-4 px-1 border-amber-500/50 text-amber-600 dark:text-amber-400">
-                                unbestätigt
-                              </Badge>
-                            )}
-                          </p>
-                          <p className="text-xs text-muted-foreground truncate">
-                            {interview.candidateName} · {interview.jobTitle}
-                          </p>
-                        </div>
-                        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0 mt-0.5" />
-                      </div>
-                    ))}
-                  </div>
+              <div className="mt-4 border-t pt-4">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex min-w-0 items-center gap-2"><FileText className="h-4 w-4 shrink-0 text-klick" aria-hidden="true" /><h2 className="text-[15px] font-semibold tracking-tight">{t('pipeline.title')}</h2></div>
+                  <Link to="/recruiter/submissions" className="text-sm text-klick hover:underline">{t('pipeline.details')} ›</Link>
                 </div>
-              )}
+                <div className="grid grid-cols-4 gap-2">
+                  {pipelineStages.map((stage) => (
+                    <div key={stage.key} className="min-w-0">
+                      <p className={cn('text-xl font-semibold tracking-tight tabular-nums', stage.count === 0 && 'text-muted-foreground/50')}>{stage.count}</p>
+                      <p className="truncate text-xs text-muted-foreground">{t(`pipeline.stages.${stage.key}`)}</p>
+                    </div>
+                  ))}
+                </div>
+                {prepCount > 0 && (
+                  <Link to="/recruiter/influence" className="mt-3 block text-xs text-klick hover:underline">
+                    {t('pipeline.beforeSubmission')}: {prepCount} ›
+                  </Link>
+                )}
+              </div>
             </CardContent>
           </Card>
 
           {/* ─── CELL 3: Top Jobs (bottom-left) ─── */}
-          <Card className="border-border/30 shadow-sm" data-tour="dashboard.topJobs">
-            <CardContent className="p-5">
+          <Card data-tour="dashboard.topJobs">
+            <CardContent className="p-4 sm:p-5">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="font-semibold">Top Jobs</h2>
-                <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground" asChild>
-                  <Link to="/recruiter/jobs">
-                    Alle {stats.openJobs} Jobs
-                    <ArrowUpRight className="ml-1 h-3 w-3" />
-                  </Link>
-                </Button>
+                <div className="flex min-w-0 items-center gap-2"><Briefcase className="h-4 w-4 shrink-0 text-klick" aria-hidden="true" /><h2 className="text-[15px] font-semibold tracking-tight">{t('topJobs.title')}</h2></div>
+                <Link to="/recruiter/jobs" className="text-sm text-klick hover:underline">{t('topJobs.all', { count: stats.openJobs })} ›</Link>
               </div>
 
+              {recentJobs.length > 0 && (
+                <KachelReiter<'all' | 'perm' | 'freelance'>
+                  items={[
+                    { key: 'all', label: t('topJobs.tabAll', { count: Math.max(stats.openJobs, recentJobs.length) }) },
+                    ...(stellenContracting.length && stellenFest.length ? [
+                      { key: 'perm' as const, label: t('topJobs.tabPerm', { count: stellenFest.length }) },
+                      { key: 'freelance' as const, label: t('topJobs.tabFreelance', { count: stellenContracting.length }) },
+                    ] : []),
+                  ]}
+                  value={stellenAktiv}
+                  onChange={setStellenTab}
+                />
+              )}
               {recentJobs.length === 0 ? (
                 <div className="text-center py-8">
                   <Briefcase className="mx-auto h-9 w-9 text-muted-foreground/30 mb-2" />
-                  <p className="text-xs text-muted-foreground">Keine Jobs verfügbar</p>
+                  <p className="text-xs text-muted-foreground">{t('topJobs.none')}</p>
                 </div>
               ) : (
                 <div className="space-y-1.5">
-                  {recentJobs.map((job) => {
+                  {stellenSicht.map((job) => {
                     const earning = calculatePotentialEarning(job.salary_min, job.salary_max, job.recruiter_fee_percentage);
 
                     return (
                       <Link
                         key={job.id}
                         to={`/recruiter/jobs/${job.id}`}
-                        className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-accent/50 transition-all group"
+                        className="-mx-2.5 flex items-center gap-3 p-2.5 rounded-lg hover:bg-accent/50 transition-all group"
                       >
-                        {revealedJobIds.has(job.id) || job.company_name ? (
+                        {/* Kein Platzhalter (23.11.2026): ein Bild nur, wenn die Firma offengelegt ist und ein echtes Logo hat */}
+                        {revealedJobIds.has(job.id) && job.company_logo_url && (
                           <FirmenLogo url={job.company_logo_url} name={job.company_name} size={32} />
-                        ) : (
-                          <div className="h-8 w-8 rounded-md bg-muted/60 flex items-center justify-center shrink-0">
-                            <Lock className="h-3.5 w-3.5 text-muted-foreground/50" />
-                          </div>
                         )}
 
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate group-hover:text-primary transition-colors">
+                          <p className="text-sm font-medium truncate">
                             {job.title}
                           </p>
                           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                             {revealedJobIds.has(job.id) ? (
                               <span className="truncate">{job.company_name}</span>
                             ) : (
-                              <span className="flex items-center gap-0.5 truncate">
-                                <Lock className="h-2.5 w-2.5" />
-                                {job.industry || 'Unternehmen'}
-                              </span>
+                              <span className="truncate">{job.industry || t('topJobs.company')}</span>
                             )}
                             <span className="text-border">·</span>
                             <span className="truncate">{job.location}</span>
@@ -837,10 +779,10 @@ export default function RecruiterDashboard() {
                         </div>
 
                         <div className="text-right shrink-0">
-                          <p className="text-xs font-semibold text-emerald-600">
-                            <Honorar>{verdienstJeTag(job) ?? (earning ? formatEuro(earning) : `${job.recruiter_fee_percentage}%`)}</Honorar>
+                          <p className="text-xs font-medium tabular-nums">
+                            <Honorar>{verdienstJeTag(job)?.replace('–', ` ${t('topJobs.to')} `) ?? (earning ? formatEuro(earning) : `${job.recruiter_fee_percentage} %`)}</Honorar>
                           </p>
-                          {verdienstJeTag(job) && <p className="text-[10px] text-muted-foreground">je Einsatztag</p>}
+                          {verdienstJeTag(job) && <p className="text-[10px] text-muted-foreground">{t('topJobs.perDay')}</p>}
                         </div>
                       </Link>
                     );
@@ -850,76 +792,70 @@ export default function RecruiterDashboard() {
             </CardContent>
           </Card>
 
-          {/* ─── CELL 4: Quick Stats & Actions (bottom-right) ─── */}
-          <Card className="border-border/30 shadow-sm">
-            <CardContent className="p-5">
-              <h2 className="font-semibold mb-3">Übersicht</h2>
-
-              <div className="grid grid-cols-2 gap-3 mb-4">
-                <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Briefcase className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-xs text-muted-foreground">Offene Jobs</span>
-                  </div>
-                  <p className="text-xl font-bold">{stats.openJobs}</p>
-                </div>
-                <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Users className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-xs text-muted-foreground">Kandidaten</span>
-                  </div>
-                  <p className="text-xl font-bold">{stats.myCandidates}</p>
-                </div>
-                <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
-                  <div className="flex items-center gap-2 mb-1">
-                    <FileText className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-xs text-muted-foreground">In Pipeline</span>
-                  </div>
-                  <p className="text-xl font-bold">{stats.activeSubmissions}</p>
-                </div>
-                <div className="p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/20">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Euro className="h-3.5 w-3.5 text-emerald-600" />
-                    <span className="text-xs text-emerald-600">Verdient</span>
-                  </div>
-                  <p className="text-xl font-bold text-emerald-600"><Honorar>{formatEuroFull(stats.earnings)}</Honorar></p>
-                </div>
+          {/* ─── CELL 4: Anstehende Interviews als Kalenderblatt, am Fuß die Woche (23.11.2026, Marko) ─── */}
+          <Card className="flex flex-col">
+            <CardContent className="flex flex-1 flex-col p-4 sm:p-5">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex min-w-0 items-center gap-2"><CalendarDays className="h-4 w-4 shrink-0 text-klick" aria-hidden="true" /><h2 className="text-[15px] font-semibold tracking-tight">{t('pipeline.upcoming')}</h2></div>
+                <Link to="/recruiter/interviews" className="text-sm text-klick hover:underline">{t('pipeline.all')} ›</Link>
               </div>
+              <KachelReiter<'all' | 'today'>
+                items={[
+                  { key: 'all', label: t('pipeline.tabAll', { count: upcomingInterviews.length }) },
+                  ...(termineHeute.length ? [{ key: 'today' as const, label: t('pipeline.tabToday', { count: termineHeute.length }) }] : []),
+                ]}
+                value={terminAktiv}
+                onChange={setTerminTab}
+              />
+              {upcomingInterviews.length === 0 ? (
+                <p className="py-6 text-center text-xs text-muted-foreground">{t('pipeline.noInterviews')}</p>
+              ) : (
+                <div className="space-y-0.5">
+                  {(terminAktiv === 'today' ? termineHeute : upcomingInterviews).map((interview, i) => {
+                    const tag = new Date(interview.date);
+                    return (
+                      <div
+                        key={i}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => navigate(`/recruiter/submissions/${interview.submissionId}`)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/recruiter/submissions/${interview.submissionId}`); }}
+                        className="-mx-2.5 flex items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-accent/50 cursor-pointer transition-colors"
+                      >
+                        <div className="w-11 shrink-0 overflow-hidden rounded-lg border text-center" aria-hidden="true">
+                          <p className="bg-secondary text-[11px] leading-[18px] text-muted-foreground">{format(tag, 'EEEEEE', { locale: dfLocale() })}</p>
+                          <p className="text-base font-semibold leading-7 tabular-nums">{format(tag, 'd')}</p>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium truncate">{interview.candidateName}</p>
+                          <p className="text-xs text-muted-foreground truncate mt-0.5">
+                            <span className="sr-only">{format(tag, t('date.dayPattern'), { locale: dfLocale() })}, </span>
+                            {t('date.timeOnly', { time: format(tag, 'HH:mm') })} · {interview.confirmed ? interview.jobTitle : t('pipeline.unconfirmed')}
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-xs text-klick">{t('pipeline.open')} ›</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
-              <div className="space-y-2">
-                <Button
-                  variant="outline" size="sm"
-                  className="w-full justify-start text-sm"
-                  asChild
-                >
-                  <Link to="/recruiter/jobs">
-                    <Briefcase className="mr-2 h-3.5 w-3.5" />
-                    Offene Jobs durchsuchen
-                    <ArrowUpRight className="ml-auto h-3.5 w-3.5 text-muted-foreground" />
-                  </Link>
-                </Button>
-                <Button
-                  variant="outline" size="sm"
-                  className="w-full justify-start text-sm"
-                  asChild
-                >
-                  <Link to="/recruiter/candidates">
-                    <Users className="mr-2 h-3.5 w-3.5" />
-                    Meine Kandidaten
-                    <ArrowUpRight className="ml-auto h-3.5 w-3.5 text-muted-foreground" />
-                  </Link>
-                </Button>
-                <Button
-                  variant="outline" size="sm"
-                  className="w-full justify-start text-sm"
-                  asChild
-                >
-                  <Link to="/recruiter/earnings">
-                    <Euro className="mr-2 h-3.5 w-3.5" />
-                    Verdienste & Auszahlungen
-                    <ArrowUpRight className="ml-auto h-3.5 w-3.5 text-muted-foreground" />
-                  </Link>
-                </Button>
+              {/* Fuß (23.11.2026, Marko): eine Quote und ein Satz, führt zur Auswertung */}
+              <div className="mt-auto pt-3">
+                <Link to="/recruiter/analytics" className="flex items-center gap-4 border-t pt-3">
+                  {!jahr || jahr.submitted === 0 ? (
+                    <p className="min-w-0 flex-1 text-sm text-muted-foreground">{t('analytics.none')}</p>
+                  ) : (
+                    <>
+                      <p className="shrink-0 text-2xl font-semibold tracking-tight tabular-nums">{jahr.inviteRate != null ? `${jahr.inviteRate} %` : jahr.submitted}</p>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm">{jahr.inviteRate != null ? t('analytics.sentence') : t('analytics.few')}</p>
+                        {jahr.inviteRate != null && <p className="text-xs text-muted-foreground">{t('analytics.sub', { interviews: jahr.interviews, submitted: jahr.submitted })}</p>}
+                      </div>
+                    </>
+                  )}
+                  <span className="shrink-0 text-sm text-klick">{t('analytics.link')} ›</span>
+                </Link>
               </div>
             </CardContent>
           </Card>
@@ -932,7 +868,7 @@ export default function RecruiterDashboard() {
           onOpenChange={(o) => { setCvUploadDialogOpen(o); if (!o) setCvStartText(false); }}
           startWithText={cvStartText}
           onCandidateCreated={(id) => {
-            toast.success('Kandidat erfolgreich angelegt');
+            toast.success(t('toast.candidateCreated'));
             navigate(`/recruiter/candidates/${id}`);
           }}
         />
@@ -940,7 +876,7 @@ export default function RecruiterDashboard() {
           open={hubspotDialogOpen}
           onOpenChange={setHubspotDialogOpen}
           onImportComplete={() => {
-            toast.success('Kandidaten erfolgreich importiert');
+            toast.success(t('toast.imported'));
           }}
         />
 

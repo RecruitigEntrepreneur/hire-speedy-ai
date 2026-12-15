@@ -128,6 +128,8 @@ serve(async (req) => {
         open_slots: kappen(payload.open_slots, 60),
         known: payload.known ?? {},
         asked_followups: kappen(payload.asked_followups, MAX_ANSWERS),
+        // Sprache der Person: Nachfragen und Vorschlaege kommen in ihr zurueck.
+        lang: typeof body?.lang === 'string' ? body.lang.slice(0, 10) : undefined,
       };
     } else if (op === 'parse_text') {
       const text = String(payload.jobText ?? '').slice(0, MAX_TEXT_CHARS);
@@ -199,7 +201,9 @@ serve(async (req) => {
         return fail('internal_error', 'Die Datei konnte nicht abgelegt werden.');
       }
       pdfPath = path;
-      forward = { pdfPath: path };
+      // format 'aufnahme': woertlicher Text, dann derselbe Leser wie bei
+      // eingefuegtem Text (parse-job-pdf, 13.11.2026).
+      forward = { pdfPath: path, format: 'aufnahme' };
     }
 
     // ---- Weiterreichen ----------------------------------------------------

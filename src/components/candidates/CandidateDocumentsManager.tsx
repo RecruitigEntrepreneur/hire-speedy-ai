@@ -18,21 +18,24 @@ import {
 } from 'lucide-react';
 import { useCandidateDocuments, CandidateDocument } from '@/hooks/useCandidateDocuments';
 import { format } from 'date-fns';
-import { de } from 'date-fns/locale';
+import { useTranslation } from 'react-i18next';
+import { dateFnsLocale } from '@/lib/candidateDateLocale';
 
 interface CandidateDocumentsManagerProps {
   candidateId: string;
 }
 
-const documentTypeLabels: Record<CandidateDocument['document_type'], { label: string; icon: typeof FileText }> = {
-  cv: { label: 'Lebenslauf', icon: FileText },
-  cv_anonymized: { label: 'Anonymisierter CV', icon: FileText },
-  certificate: { label: 'Zertifikat', icon: Award },
-  portfolio: { label: 'Portfolio', icon: Briefcase },
-  reference: { label: 'Referenz', icon: File },
+// Beschriftung über candidateDetail:documents.types.<typ>
+const documentTypeLabels: Record<CandidateDocument['document_type'], { icon: typeof FileText }> = {
+  cv: { icon: FileText },
+  cv_anonymized: { icon: FileText },
+  certificate: { icon: Award },
+  portfolio: { icon: Briefcase },
+  reference: { icon: File },
 };
 
 export function CandidateDocumentsManager({ candidateId }: CandidateDocumentsManagerProps) {
+  const { t, i18n } = useTranslation('candidateDetail');
   const {
     documents,
     loading,
@@ -65,7 +68,7 @@ export function CandidateDocumentsManager({ candidateId }: CandidateDocumentsMan
   };
 
   const formatFileSize = (bytes: number | null) => {
-    if (!bytes) return 'Unbekannt';
+    if (!bytes) return t('common.unknown');
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -77,7 +80,7 @@ export function CandidateDocumentsManager({ candidateId }: CandidateDocumentsMan
     return (
       <Card>
         <CardContent className="py-8 text-center text-muted-foreground">
-          Dokumente werden geladen...
+          {t('documents.loading')}
         </CardContent>
       </Card>
     );
@@ -86,21 +89,17 @@ export function CandidateDocumentsManager({ candidateId }: CandidateDocumentsMan
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="flex items-center justify-between text-sm">
-          <span className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-primary" />
-            Dokumente
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
+        <CardTitle className="flex items-center justify-between text-[15px] font-semibold tracking-tight">
+          {t('documents.title')}
+          {/* Apple-Stil (24.11.2026): „Hochladen ›“ als blauer Link */}
+          <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
-            className="h-7 text-xs"
+            className="text-sm font-medium text-klick hover:underline disabled:opacity-50"
           >
-            <Upload className="h-3 w-3 mr-1" />
-            {uploading ? 'Laden...' : 'Hochladen'}
-          </Button>
+            {uploading ? t('common.loading') : `${t('documents.upload')} ›`}
+          </button>
         </CardTitle>
         <Input
           ref={fileInputRef}
@@ -130,43 +129,45 @@ export function CandidateDocumentsManager({ candidateId }: CandidateDocumentsMan
                   <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
                     <div className="flex items-center gap-3">
                       <Icon className="h-4 w-4 text-muted-foreground" />
-                      <span className="font-medium">{documentTypeLabels[type].label}</span>
-                      <Badge variant="secondary" className="text-xs">
-                        {typeDocs.length} Version{typeDocs.length !== 1 ? 'en' : ''}
+                      <span className="font-medium">{t(`documents.types.${type}`)}</span>
+                      <Badge variant="secondary" className="rounded-full text-xs font-normal text-muted-foreground">
+                        {t('documents.versions', { count: typeDocs.length })}
                       </Badge>
                     </div>
                     <ChevronDown className={`h-4 w-4 transition-transform ${expandedTypes.includes(type) ? 'rotate-180' : ''}`} />
                   </div>
                 </CollapsibleTrigger>
                 <CollapsibleContent>
-                  <div className="mt-2 space-y-2 pl-7">
+                  <div className="mt-2 space-y-2 sm:pl-7">
                     {typeDocs.map(doc => (
                       <div
                         key={doc.id}
-                        className={`flex items-center justify-between p-3 rounded-lg border ${
-                          doc.is_current ? 'border-primary/30 bg-primary/5' : 'border-border'
+                        className={`flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border sm:flex-nowrap ${
+                          doc.is_current ? 'border-border bg-background' : 'border-border'
                         }`}
                       >
-                        <div className="flex items-center gap-3">
-                          <File className="h-4 w-4 text-muted-foreground" />
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-medium">{doc.file_name}</span>
+                        {/* Am Handy (16.11.2026): langer Dateiname bricht um, Knöpfe rutschen notfalls darunter.
+                            Vorher machte diese Zeile die Seite 551 px breit, das Handy verkleinerte alles. */}
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          <File className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
+                              <span className="break-all text-sm font-medium">{doc.file_name}</span>
                               {doc.is_current && (
-                                <Badge variant="default" className="text-xs">Aktuell</Badge>
+                                <Badge variant="secondary" className="rounded-full text-xs font-normal text-muted-foreground">{t('common.current')}</Badge>
                               )}
-                              <Badge variant="outline" className="text-xs">v{doc.version}</Badge>
+                              <Badge variant="outline" className="rounded-full border-transparent text-xs font-normal text-muted-foreground">v{doc.version}</Badge>
                             </div>
                             <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
                               <span>{formatFileSize(doc.file_size)}</span>
                               <span className="flex items-center gap-1">
                                 <Clock className="h-3 w-3" />
-                                {format(new Date(doc.created_at), 'dd.MM.yyyy HH:mm', { locale: de })}
+                                {format(new Date(doc.created_at), 'P p', { locale: dateFnsLocale(i18n.language) })}
                               </span>
                             </div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-1">
+                        <div className="ml-auto flex shrink-0 items-center gap-1">
                           <Button
                             variant="ghost"
                             size="icon"
@@ -206,7 +207,7 @@ export function CandidateDocumentsManager({ candidateId }: CandidateDocumentsMan
         {documents.length === 0 && (
           <div className="text-center py-8 text-muted-foreground">
             <FileText className="h-12 w-12 mx-auto mb-3 opacity-30" />
-            <p>Noch keine Dokumente hochgeladen</p>
+            <p>{t('documents.empty')}</p>
           </div>
         )}
       </CardContent>

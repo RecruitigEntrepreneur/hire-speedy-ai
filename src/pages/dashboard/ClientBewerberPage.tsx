@@ -127,8 +127,8 @@ export default function ClientBewerberPage() {
           <p className="text-muted-foreground text-sm">{subtitle}</p>
         </div>
 
-        {/* Reiter: laufende Bewerbungen | Abgelehnt und Beendet (abgesetzt) */}
-        <div className="flex flex-wrap items-center gap-1">
+        {/* Reiter: laufende Bewerbungen | Abgelehnt und Beendet (abgesetzt); am Handy eine Zeile zum Wischen */}
+        <div className="handy-wischen flex flex-wrap items-center gap-1">
           {PIPELINE_TABS.filter((tab) => tab.key !== 'pruefung' || listTabCounts.pruefung > 0 || filters.listTab === 'pruefung').map((tab) => {
             const count = tab.key === null ? activeCount : listTabCounts[tab.key];
             const isActive = filters.listTab === tab.key;
@@ -137,18 +137,19 @@ export default function ClientBewerberPage() {
                 key={tab.key ?? 'alle'}
                 onClick={() => updateFilter('listTab', tab.key)}
                 className={cn(
-                  'px-3 py-1.5 rounded-md text-sm font-medium transition-colors',
+                  // Apple-Stil (22.11.2026): ruhige graue Pille für den aktiven Reiter, die anderen ohne Fläche
+                  'h-8 px-3.5 rounded-full text-sm font-medium transition-colors',
                   isActive
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-muted/50 text-muted-foreground hover:bg-muted'
+                    ? 'bg-secondary text-foreground'
+                    : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
                 )}
               >
                 {t(tab.labelKey)}
                 {count > 0 && (
                   <span
                     className={cn(
-                      'ml-1.5 px-1.5 py-0.5 rounded-full text-xs',
-                      isActive ? 'bg-primary-foreground/20' : 'bg-background'
+                      'ml-1.5 text-xs font-normal',
+                      isActive ? 'text-foreground' : 'text-muted-foreground'
                     )}
                   >
                     {count}
@@ -169,14 +170,14 @@ export default function ClientBewerberPage() {
                 key={tab.key}
                 onClick={() => updateFilter('listTab', tab.key)}
                 className={cn(
-                  'px-3 py-1.5 rounded-md text-sm font-medium transition-colors inline-flex items-center gap-1.5',
-                  isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground/80 hover:bg-muted'
+                  'h-8 px-3.5 rounded-full text-sm font-medium transition-colors inline-flex items-center gap-1.5',
+                  isActive ? 'bg-secondary text-foreground' : 'text-muted-foreground/80 hover:bg-secondary/60 hover:text-foreground'
                 )}
               >
                 <Icon className="h-3.5 w-3.5" />
                 {t(tab.labelKey)}
                 {count > 0 && (
-                  <span className={cn('px-1.5 py-0.5 rounded-full text-xs', isActive ? 'bg-primary-foreground/20' : 'bg-background')}>
+                  <span className={cn('text-xs font-normal', isActive ? 'text-foreground' : 'text-muted-foreground')}>
                     {count}
                   </span>
                 )}
@@ -188,7 +189,7 @@ export default function ClientBewerberPage() {
         {/* Filters */}
         <div className="flex flex-wrap items-center gap-3">
           {/* Search */}
-          <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <div className="relative min-w-[200px] max-w-sm flex-1 max-sm:min-w-0 max-sm:max-w-none max-sm:basis-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder={t('bewerber.filter.search')}
@@ -203,7 +204,7 @@ export default function ClientBewerberPage() {
             value={filters.jobId || 'all'}
             onValueChange={(v) => updateFilter('jobId', v === 'all' ? null : v)}
           >
-            <SelectTrigger className="w-[200px]">
+            <SelectTrigger className="w-[200px] max-sm:w-[calc(50%-0.375rem)]">
               <SelectValue placeholder={t('bewerber.filter.all_jobs')} />
             </SelectTrigger>
             <SelectContent>
@@ -221,7 +222,7 @@ export default function ClientBewerberPage() {
             value={filters.sort}
             onValueChange={(v) => updateFilter('sort', v as BewerberSortOption)}
           >
-            <SelectTrigger className="w-[170px]">
+            <SelectTrigger className="w-[170px] max-sm:w-[calc(50%-0.375rem)]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

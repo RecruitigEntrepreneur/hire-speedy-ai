@@ -1,22 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Loader2, RotateCcw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { CandidateSubmitForm } from '@/components/recruiter/CandidateSubmitForm';
+import { VorstellenFenster } from '@/components/recruiter/vorstellen/VorstellenFenster';
 import { AnonymousExposeDialog } from '@/components/recruiter/AnonymousExposeDialog';
 import { JobCandidateProcessCards, type JobSubmission } from '@/components/recruiter/JobCandidateProcessCards';
 import { RecruiterJobWorkspace, type WorkspaceJob } from '@/components/recruiter/RecruiterJobWorkspace';
-import { getRecruiterCriteria } from '@/lib/recruiterBriefing';
 import { ActivateJobDialog, useActivationGate } from '@/components/recruiter/ActivateJobDialog';
 import { EndSearchDialog, JobPausedBadge, SearchHeroAction, SearchHeroStatus, SearchMobileAction, SearchQuestionDialog, useMySearch } from '@/components/recruiter/search/SearchHero';
 import { CandidateJobStrip } from '@/components/recruiter/search/CandidateJobStrip';
 import { useCandidateForJob } from '@/hooks/useCandidateForJob';
 import { useToast } from '@/hooks/use-toast';
+import { PendingButton, pendingText } from '@/components/recruiter/RecruiterWaiting';
+import { useRecruiterPending } from '@/components/verification/RecruiterAccessGate';
 import { endJobSearch, errorText, fmtDayShort } from '@/lib/jobSearch';
+import { useTranslation } from 'react-i18next';
 
 type RecruiterJob = WorkspaceJob & { company_revealed?: boolean; paused_at?: string | null; pause_until?: string | null };
 type Submission = JobSubmission & { company_revealed: boolean; full_access_granted: boolean };
@@ -24,6 +25,7 @@ type Submission = JobSubmission & { company_revealed: boolean; full_access_grant
 export default function JobDetail() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const { t } = useTranslation('recruiterJobDetail');
   const [job, setJob] = useState<RecruiterJob | null>(null);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [loading, setLoading] = useState(true);
@@ -39,6 +41,7 @@ export default function JobDetail() {
   const [showEnd, setShowEnd] = useState(false);
   const [ending, setEnding] = useState(false);
   const { toast } = useToast();
+  const pending = useRecruiterPending();
   const reload = useCallback(() => setRevision(value => value + 1), []);
   const gate = useActivationGate();
   const search = useMySearch(id, revision);
@@ -48,31 +51,35 @@ export default function JobDetail() {
   const forCtx = useCandidateForJob(fuer, id, revision);
   const forCandidate = forCtx.usable ? forCtx.candidate : null;
   const jobPaused = !!job?.paused_at;
+  // Rundgang (19.11.2026): Die Bühne zeigt „Ich suche aktiv“ gleich offen, sobald die Stelle geladen ist.
+  const tourOpen = (useLocation().state as { tour?: string } | null)?.tour;
+  useEffect(() => { if (tourOpen === 'activate' && job) setActivateMode('search'); }, [tourOpen, job?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Einreichen nur mit laufender Suche, nicht während einer Pause und erst nach der Kundenfrage
   const openSubmit = useCallback(() => {
+    if (pending) { toast({ title: pendingText('notYet'), description: pendingText('hint') }); return; }
     if (jobPaused) {
-      toast({ title: job?.pause_until ? `Pausiert bis ${fmtDayShort(job.pause_until)}` : 'Stelle pausiert', description: 'Der Kunde hat die Suche angehalten. Bis dahin kannst du nicht einreichen.' });
+      toast({ title: job?.pause_until ? t('page.pausedUntil', { date: fmtDayShort(job.pause_until) }) : t('page.paused'), description: t('page.pausedText') });
       return;
     }
     if (search.row?.status === 'paused') {
-      toast({ title: 'Deine Suche ruht', description: 'Matchunt prüft deine Angabe „Stelle schon direkt“.' });
+      toast({ title: t('page.searchRests'), description: t('page.searchRestsText') });
       return;
     }
     if (!search.searching && !(id && gate.isActivated(id))) { setActivateMode('submit'); return; }
     if (search.openQuestion) { setSubmitAfterQuestion(true); setShowQuestion(true); return; }
     setShowSubmit(true);
-  }, [id, gate, search.row, search.searching, search.openQuestion, jobPaused, job?.pause_until, toast]);
+  }, [pending, id, gate, search.row, search.searching, search.openQuestion, jobPaused, job?.pause_until, toast, t]);
   const endSearch = async () => {
     if (!id) return;
     setEnding(true);
     try {
       await endJobSearch(id);
-      toast({ title: 'Suche beendet' });
+      toast({ title: t('page.searchEnded') });
       setShowEnd(false);
       gate.refetch();
       void search.reload();
     } catch (err) {
-      toast({ title: 'Beenden hat nicht geklappt', description: errorText(err), variant: 'destructive' });
+      toast({ title: t('page.endFailed'), description: errorText(err), variant: 'destructive' });
     } finally {
       setEnding(false);
     }
@@ -105,17 +112,18 @@ export default function JobDetail() {
         setSubmissions((submissionsResult.data ?? []) as Submission[]);
       } catch (cause) {
         console.error('Job briefing could not be loaded:', cause);
-        if (!cancelled) setError('Das Mandat konnte nicht vollständig geladen werden. Bitte versuche es erneut.');
+        if (!cancelled) setError(t('page.loadError'));
       } finally {
         if (!cancelled) setLoading(false);
       }
     };
     void load();
     return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, user?.id, revision]);
 
-  if (loading) return <DashboardLayout fluid><div role="status" className="flex min-h-64 items-center justify-center gap-3 text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" />Mandatsbriefing wird geladen …</div></DashboardLayout>;
-  if (error || !job) return <DashboardLayout fluid><div className="mx-auto max-w-lg space-y-5 py-16 text-center"><h1 className="text-xl font-semibold">Mandat nicht verfügbar</h1><p role="alert" className="text-sm text-muted-foreground">{error || 'Die Stelle ist nicht veröffentlicht oder für deinen Zugang nicht verfügbar.'}</p><div className="flex flex-wrap justify-center gap-3"><Button variant="outline" onClick={reload}><RotateCcw />Erneut laden</Button><Button variant="ghost" asChild><Link to="/recruiter/jobs"><ArrowLeft />Zurück zu Jobs</Link></Button></div></div></DashboardLayout>;
+  if (loading) return <DashboardLayout fluid><div role="status" className="flex min-h-64 items-center justify-center gap-3 text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" />{t('page.loading')}</div></DashboardLayout>;
+  if (error || !job) return <DashboardLayout fluid><div className="mx-auto max-w-lg space-y-5 py-16 text-center"><h1 className="text-xl font-semibold">{t('page.unavailable')}</h1><p role="alert" className="text-sm text-muted-foreground">{error || t('page.unavailableText')}</p><div className="flex flex-wrap justify-center gap-3"><Button variant="outline" onClick={reload}><RotateCcw />{t('page.reload')}</Button><Button variant="ghost" asChild><Link to="/recruiter/jobs"><ArrowLeft />{t('page.backToJobs')}</Link></Button></div></div></DashboardLayout>;
 
   const companyRevealed = job.company_revealed === true || submissions.some(submission => submission.company_revealed);
   const fullAccess = submissions.some(submission => submission.full_access_granted);
@@ -125,22 +133,15 @@ export default function JobDetail() {
     {/* Bereich für den Rundgang (Kopf, Reiter, Aktionen); „contents“ lässt das Layout unberührt. */}
     <div data-tour-scope="job" className="contents">
       {fuer && <CandidateJobStrip ctx={forCtx} candidateId={fuer} />}
-      <RecruiterJobWorkspace key={job.id} job={job} companyRevealed={companyRevealed} fullAccess={fullAccess} submissionCount={submissions.length} onSubmit={openSubmit} onExpose={() => setShowExpose(true)} candidates={<JobCandidateProcessCards submissions={submissions} onOpenSubmitForm={openSubmit} />}
+      <RecruiterJobWorkspace key={job.id} job={job} companyRevealed={companyRevealed} fullAccess={fullAccess} submissionCount={submissions.length} onSubmit={openSubmit} onExpose={() => { if (pending) toast({ title: pendingText('notYet'), description: pendingText('hint') }); else setShowExpose(true); }} candidates={<JobCandidateProcessCards submissions={submissions} onOpenSubmitForm={openSubmit} />}
         headerBadge={jobPaused ? <JobPausedBadge until={job.pause_until} /> : null}
-        heroAction={<SearchHeroAction search={search} jobPaused={jobPaused} pausedUntil={job.pause_until} onStart={forCandidate ? openSubmit : startSearch} onSubmit={openSubmit} candidateName={forCandidate?.firstName} />}
+        heroAction={pending ? <PendingButton size="lg" label={pendingText('search')} /> : <SearchHeroAction search={search} jobPaused={jobPaused} pausedUntil={job.pause_until} onStart={forCandidate ? openSubmit : startSearch} onSubmit={openSubmit} candidateName={forCandidate?.firstName} />}
         heroStatus={<SearchHeroStatus search={search} jobPaused={jobPaused} pausedUntil={job.pause_until} companyName={companyName} capacity={{ used: gate.activeCount, limit: gate.maxSlots }} onAnswer={() => { setSubmitAfterQuestion(false); setShowQuestion(true); }} onEnd={() => setShowEnd(true)} />}
         kannPosten={search.searching && !jobPaused}
-        mobileAction={<SearchMobileAction search={search} jobPaused={jobPaused} pausedUntil={job.pause_until} onStart={forCandidate ? openSubmit : startSearch} onSubmit={openSubmit} candidateName={forCandidate?.firstName} />} />
+        mobileAction={pending ? <PendingButton className="flex-1" label={pendingText('search')} /> : <SearchMobileAction search={search} jobPaused={jobPaused} pausedUntil={job.pause_until} onStart={forCandidate ? openSubmit : startSearch} onSubmit={openSubmit} candidateName={forCandidate?.firstName} />} />
     </div>
-    <Dialog open={showSubmit} onOpenChange={setShowSubmit}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{forCandidate ? forCandidate.firstName : 'Kandidat'} bei „{job.title}“ vorstellen</DialogTitle>
-          <DialogDescription>{forCandidate ? 'Kandidat aus deiner Stellenwahl, schon ausgewählt.' : 'Zur Auswahl stehen nur Kandidaten, die laut Matching zu dieser Stelle passen.'}</DialogDescription>
-        </DialogHeader>
-        <CandidateSubmitForm initialCandidateId={forCandidate?.id} jobId={job.id} jobTitle={job.title} job={job as unknown as Record<string, unknown>} mustHaves={getRecruiterCriteria(job).required} onSuccess={() => { setShowSubmit(false); reload(); }} />
-      </DialogContent>
-    </Dialog>
+    <VorstellenFenster open={showSubmit} onOpenChange={setShowSubmit} job={job as unknown as Record<string, unknown> & { id: string; title: string }}
+      candidate={forCandidate ? { id: forCandidate.id, name: forCandidate.full_name } : null} onSubmitted={() => reload()} />
     <AnonymousExposeDialog open={showExpose} onOpenChange={setShowExpose} jobId={job.id} />
     <ActivateJobDialog job={activateMode ? (job as unknown as Record<string, unknown> & { id: string; title: string }) : null} gate={gate} forSubmission={activateMode === 'submit'}
       onClose={() => {

@@ -9,6 +9,8 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
+import i18n from '@/i18n';
 import { useCandidateDossier } from '@/hooks/useCandidateDossier';
 import { useCandidateTags } from '@/hooks/useCandidateTags';
 import { useCandidateActivityLog } from '@/hooks/useCandidateActivityLog';
@@ -24,7 +26,8 @@ import { CandidateActionBar } from '@/components/candidates/CandidateActionBar';
 import { CandidateMainContent } from '@/components/candidates/CandidateMainContent';
 import { CandidateEditSheet, EditFocus } from '@/components/candidates/dossier/CandidateEditSheet';
 import { CandidateInterviewDialog } from '@/components/candidates/dossier/CandidateInterviewDialog';
-import { DossierFactsCard, DossierReadinessCard } from '@/components/candidates/dossier/DossierCards';
+import { PoolKnopf, PoolZeile } from '@/components/candidates/pool/PoolFenster';
+import { DossierFactsCard, DossierReadinessKasten } from '@/components/candidates/dossier/DossierCards';
 import { SubmitToJobDialog } from '@/components/candidates/dossier/SubmitToJobDialog';
 import { CaptureDialog } from '@/components/candidates/dossier/CaptureDialog';
 import { InterviewEntryCard } from '@/components/candidates/dossier/InterviewEntryCard';
@@ -33,16 +36,15 @@ import { interviewWasOpen } from '@/lib/interviewViews';
 import { TerminHerkunft } from '@/components/recruiter/termin/TerminHerkunft';
 import { LebenslaufAnfragenFenster } from '@/components/recruiter/termin/LebenslaufAnfragenFenster';
 import { useLebenslaufAnfrage } from '@/components/recruiter/termin/useLebenslaufAnfrage';
+import { vorname } from '@/lib/vorstellen';
 
 function getStatusLabel(status: string): string {
-  const labels: Record<string, string> = {
-    new: 'Neu', contacted: 'Kontaktiert', interview: 'Interview',
-    offer: 'Angebot', placed: 'Platziert', rejected: 'Absage',
-  };
-  return labels[status] || status;
+  const known = ['new', 'contacted', 'interview', 'offer', 'placed', 'rejected'];
+  return known.includes(status) ? i18n.t(`recruiterCandidates:detail.status.${status}`) : status;
 }
 
 export default function RecruiterCandidateDetail() {
+  const { t } = useTranslation('recruiterCandidates');
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -136,7 +138,7 @@ export default function RecruiterCandidateDetail() {
         .eq('recruiter_id', user.id)
         .single();
       if (error || !data) {
-        toast.error('Kandidat nicht gefunden');
+        toast.error(t('detail.notFound'));
         navigate('/recruiter/candidates');
         return;
       }
@@ -192,7 +194,7 @@ export default function RecruiterCandidateDetail() {
     if (!candidate) return;
     await logActivity(candidate.id, activityType as any, title, description);
     setAddActivityOpen(false);
-    toast.success('Aktivität hinzugefügt');
+    toast.success(t('detail.activityAdded'));
   };
 
   const handleViewExpose = () => { if (candidate) window.open(`/expose/${candidate.id}`, '_blank'); };
@@ -201,6 +203,16 @@ export default function RecruiterCandidateDetail() {
   // Aus dem Aufgaben-Fenster: ?interview=live|import|quick öffnet das Interview, ?einreichen=<Stelle>|alle das Einreichen
   const interviewWunsch = searchParams.get('interview');
   const einreichenWunsch = searchParams.get('einreichen');
+  // Aus der Glocke (15.11.2026): Lebenslauf über die Terminseite, Auslesen hat nicht geklappt → Akte zum Ergänzen
+  const akteWunsch = searchParams.get('akte');
+  useEffect(() => {
+    if (akteWunsch !== 'bearbeiten' || !candidate) return;
+    openEdit();
+    const next = new URLSearchParams(searchParams);
+    next.delete('akte');
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [akteWunsch, candidate?.id]);
   useEffect(() => {
     if ((!interviewWunsch && !einreichenWunsch) || !candidate || dossier.loading) return;
     if (interviewWunsch === 'live') setInterviewSliderOpen(true);
@@ -230,10 +242,10 @@ export default function RecruiterCandidateDetail() {
     return (
       <DashboardLayout>
         <div className="flex flex-col items-center justify-center h-64 gap-4">
-          <p className="text-muted-foreground">Kandidat nicht gefunden</p>
+          <p className="text-muted-foreground">{t('detail.notFound')}</p>
           <Button onClick={() => navigate('/recruiter/candidates')}>
             <ArrowLeft className="h-4 w-4 mr-2" />
-            Zurück zur Übersicht
+            {t('detail.backToList')}
           </Button>
         </div>
       </DashboardLayout>
@@ -247,9 +259,9 @@ export default function RecruiterCandidateDetail() {
           <div className="flex items-center gap-4">
             <Button variant="ghost" onClick={() => setShowFullInterview(false)}>
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Zurück
+              {t('detail.back')}
             </Button>
-            <h1 className="text-2xl font-bold">Interview mit {candidate.full_name}</h1>
+            <h1 className="text-2xl font-bold">{t('detail.interviewWith', { name: candidate.full_name })}</h1>
           </div>
           <CandidateInterviewTab candidate={candidate} onNotesUpdated={() => refetchActivities()} />
         </div>
@@ -270,6 +282,20 @@ export default function RecruiterCandidateDetail() {
             onCvUpload={() => setCvUploadOpen(true)}
             onStartInterview={handleStartInterview}
             onLebenslaufAnfragen={!dossier.loading && !dossier.cv && !lebenslaufAnfrage ? () => setLebenslaufAnfragenOpen(true) : undefined}
+            poolSlot={<PoolZeile kandidat={{ id: candidate.id, name: candidate.full_name, rolle: candidate.job_title, phone: candidate.phone, email: candidate.email }} />}
+            poolButtonSlot={<PoolKnopf kandidat={{ id: candidate.id, name: candidate.full_name, rolle: candidate.job_title, phone: candidate.phone, email: candidate.email }} />}
+            readinessSlot={dossier.loading ? undefined : (
+              <DossierReadinessKasten
+                readiness={dossier.readiness}
+                firstName={vorname(candidate.full_name)}
+                onEdit={openEdit}
+                onUploadCv={() => setCvUploadOpen(true)}
+                onStartInterview={handleStartInterview}
+                onCompleteAndSubmit={() => { setSubmitAfterInterview(true); handleStartInterview(); }}
+                onViewExpose={handleViewExpose}
+                onSubmit={() => setSubmitOpen(true)}
+              />
+            )}
           />
 
         {/* Aufgaben-Fenster: öffnet sich über ?aufgabe= (Dashboard, Aufgaben-Block im Profilkopf) */}
@@ -325,7 +351,7 @@ export default function RecruiterCandidateDetail() {
               <div className="space-y-6">
                 <InterviewEntryCard
                   candidateId={candidate.id}
-                  vorname={candidate.full_name.split(' ')[0] || candidate.full_name}
+                  vorname={vorname(candidate.full_name)}
                   email={candidate.email ?? null}
                   hasInterview={!!dossier.form.interview_date || dossier.form.interview_status === 'completed'}
                   completed={interviewCompleted(dossier.form)}
@@ -339,21 +365,11 @@ export default function RecruiterCandidateDetail() {
                   onLebenslaufAnfragen={() => setLebenslaufAnfragenOpen(true)}
                   onUploadCv={() => setCvUploadOpen(true)}
                 />
-                <DossierReadinessCard
-                  readiness={dossier.readiness}
-                  firstName={candidate.full_name.split(' ')[0] || candidate.full_name}
-                  cv={dossier.cv}
-                  onEdit={openEdit}
-                  onUploadCv={() => setCvUploadOpen(true)}
-                  onStartInterview={handleStartInterview}
-                  onCompleteAndSubmit={() => { setSubmitAfterInterview(true); handleStartInterview(); }}
-                  onViewExpose={handleViewExpose}
-                  onSubmit={() => setSubmitOpen(true)}
-                />
-                <DossierFactsCard form={dossier.form} onEdit={openEdit} />
+                {/* „Bereit zum Einreichen“ steht als kleiner Kasten oben rechts im Kopf (24.11.2026) */}
               </div>
             )
           }
+          factsSlot={dossier.loading ? undefined : <DossierFactsCard form={dossier.form} onEdit={openEdit} />}
         />
       </div>
 
@@ -363,13 +379,14 @@ export default function RecruiterCandidateDetail() {
         onSubmitToJob={() => setSubmitOpen(true)}
         exposeReady={readiness?.isReady}
         currentStatus={currentStatus}
+        submitQuiet={!dossier.loading && !(dossier.form.interview_date || dossier.form.interview_status === 'completed')}
       />
 
       <AddActivityDialog open={addActivityOpen} onOpenChange={setAddActivityOpen} onSubmit={handleAddActivity} />
       <LebenslaufAnfragenFenster
         open={lebenslaufAnfragenOpen}
         onOpenChange={setLebenslaufAnfragenOpen}
-        candidate={{ id: candidate.id, vorname: candidate.full_name.split(' ')[0] || candidate.full_name, email: candidate.email ?? null }}
+        candidate={{ id: candidate.id, vorname: vorname(candidate.full_name), email: candidate.email ?? null }}
       />
       <CvUploadDialog
         open={cvUploadOpen}
@@ -396,9 +413,13 @@ export default function RecruiterCandidateDetail() {
         initialJobId={submitJobId}
         candidateId={candidate.id}
         candidateName={candidate.full_name}
+        // „Interview fortsetzen“ im Vorstellen: Interview öffnen, danach geht das Vorstellen bei derselben Stelle weiter.
+        onOpenInterview={(_, jobId) => { setSubmitOpen(false); setSubmitJobId(jobId); setSubmitAfterInterview(true); setInterviewSliderOpen(true); }}
         onSubmitted={() => {
           queryClient.invalidateQueries({ queryKey: ['candidate-submissions-header', id] });
           queryClient.invalidateQueries({ queryKey: ['candidate-active-processes', id] });
+          // Karte „Offene Stellen, die vielleicht passen“: „Vorgestellt“ sofort zeigen.
+          queryClient.invalidateQueries({ queryKey: ['offene-stellen-vorgestellt', id] });
           refetchActivities();
         }}
       />

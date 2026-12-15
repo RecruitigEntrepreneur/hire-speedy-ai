@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+import { useTranslation } from 'react-i18next';
+import { M3Kopf } from './m3';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { isFreemailAddress, isPlausibleEmail } from '@/lib/domain';
-import { Info, Building2, User, ArrowRight, Check, Loader2 } from 'lucide-react';
+import { Info, Building2, User, ArrowRight, Check, Loader2, UserRound } from 'lucide-react';
 import { isFailure, type GuestDraft } from '@/hooks/useGuestIntake';
 import {
-  FIRMA_LABEL, fehlendeFirmenangaben, hatRechtsform,
+  fehlendeFirmenangaben, hatRechtsform,
 } from '../../../../supabase/functions/_shared/firma-pflicht';
 
 /**
@@ -38,14 +39,26 @@ interface Props {
   onNext: () => void;
   /** Impressum-Leser: Firmierung, Anschrift, Register von der Firmendomain. */
   onEnrich?: (domain?: string) => Promise<Anreicherung | { reason: string; message: string }>;
+  /** Seit 26.11.2026 wird die Adresse am Anfang bestätigt: dann steht hier nur noch „bestätigt“. */
+  verifiedEmail?: string | null;
 }
 
 const REQUIRED = ['contact_name', 'contact_email', 'company_name'] as const;
-const LABEL: Record<string, string> = {
-  contact_name: 'Name', contact_email: 'E-Mail', company_name: 'Firmenname', ...FIRMA_LABEL,
-};
 
-export function ContactStep({ draft, freemailBlocked, onChange, onNext, onEnrich }: Props) {
+/** Sind Kontakt und Firmendaten so weit, dass der Schritt „Kontakt“ weitergehen würde? */
+export function kontaktVollstaendig(draft: Record<string, unknown> | object): boolean {
+  const werte = Object.fromEntries(
+    Object.entries(draft as Record<string, unknown>).map(([k, v]) => [k, v == null ? '' : String(v)]),
+  ) as Record<string, string>;
+  if (REQUIRED.some((k) => !String(werte[k] ?? '').trim())) return false;
+  return fehlendeFirmenangaben(werte).length === 0;
+}
+
+/** „Wie sind Sie auf uns gekommen?“ – freiwillig, ein Klick (24.11.2026). Gleiche Liste wie in intake-draft. */
+const HERKUNFT = ['linkedin', 'google', 'empfehlung', 'nachricht', 'veranstaltung', 'ki', 'sonstiges'] as const;
+
+export function ContactStep({ draft, freemailBlocked, onChange, onNext, onEnrich, verifiedEmail }: Props) {
+  const { t } = useTranslation('clientFunnel');
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   /**
@@ -83,6 +96,15 @@ export function ContactStep({ draft, freemailBlocked, onChange, onNext, onEnrich
   const update = (key: string, value: string) => {
     setValues((v) => ({ ...v, [key]: value }));
     onChange({ [key]: value });
+  };
+
+  // Herkunft: ein Klick wählt, ein zweiter Klick nimmt die Wahl zurück.
+  const [herkunft, setHerkunft] = useState(draft.herkunft ?? '');
+  const [herkunftVon, setHerkunftVon] = useState(draft.herkunft_von ?? '');
+  const waehleHerkunft = (wert: string) => {
+    const neu = herkunft === wert ? '' : wert;
+    setHerkunft(neu);
+    onChange({ herkunft: neu || null });
   };
 
   const email = values.contact_email ?? '';
@@ -158,7 +180,7 @@ export function ContactStep({ draft, freemailBlocked, onChange, onNext, onEnrich
     return (
       <div className={opts.span ? 'sm:col-span-2' : undefined}>
         <Label htmlFor={key} className="text-xs text-muted-foreground">
-          {label} {opts.required && <span className="text-destructive">*</span>}
+          {label} {opts.required && <span className="text-muted-foreground">*</span>}
         </Label>
         <Input
           id={key}
@@ -167,7 +189,7 @@ export function ContactStep({ draft, freemailBlocked, onChange, onNext, onEnrich
           placeholder={opts.placeholder}
           onChange={(e) => update(key, e.target.value)}
           onBlur={() => setTouched((t) => ({ ...t, [key]: true }))}
-          className="mt-1"
+          className="mt-1.5 h-11"
           aria-invalid={showError || undefined}
         />
         {opts.hint && <p className="mt-1 text-[11px] text-muted-foreground">{opts.hint}</p>}
@@ -176,25 +198,18 @@ export function ContactStep({ draft, freemailBlocked, onChange, onNext, onEnrich
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      <div>
-        <h2 className="text-xl font-bold tracking-tight">Wer sind Sie, und für wen suchen wir?</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Diese Angaben brauchen wir, um Ihnen zu antworten und die Vereinbarung auszustellen.
-        </p>
-      </div>
+    /* Stil M3 (26.11.2026): Kopf mittig, zwei Gruppen ohne Karten, graue Felder, Weiter über die volle Breite. */
+    <div className="space-y-6">
+      <M3Kopf icon={UserRound} titel={t('contact.title')} lead={t('contact.lead')} />
 
-      <Card>
-        <CardContent className="space-y-4 p-5">
-          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            <User className="h-3.5 w-3.5" /> Ansprechpartner
-          </p>
+      <section className="space-y-4">
+          <p className="text-[15px] font-semibold tracking-tight">{t('contact.person')}</p>
           <div className="grid gap-4 sm:grid-cols-2">
-            {field('contact_name', 'Name', { required: true, placeholder: 'Vor- und Nachname' })}
-            {field('contact_role', 'Funktion', { placeholder: 'z. B. Geschäftsführung, HR-Leitung' })}
+            {field('contact_name', t('contact.name'), { required: true, placeholder: t('common.namePlaceholder') })}
+            {field('contact_role', t('contact.role'), { placeholder: t('contact.rolePlaceholder') })}
             <div className="sm:col-span-2">
               <Label htmlFor="contact_email" className="text-xs text-muted-foreground">
-                Geschäftliche E-Mail-Adresse <span className="text-destructive">*</span>
+                {t('common.businessEmail')} <span className="text-muted-foreground">*</span>
               </Label>
               <Input
                 id="contact_email"
@@ -202,65 +217,65 @@ export function ContactStep({ draft, freemailBlocked, onChange, onNext, onEnrich
                 inputMode="email"
                 autoComplete="email"
                 value={email}
-                placeholder="name@ihrunternehmen.de"
+                placeholder={t('common.emailPlaceholder')}
                 onChange={(e) => update('contact_email', e.target.value)}
                 onBlur={nachEmail}
-                className="mt-1"
+                className="mt-1.5 h-11"
                 aria-invalid={emailInvalid || freemailRejected || undefined}
               />
               {emailInvalid && (
-                <p className="mt-1 text-[11px] text-destructive">Diese Adresse sieht nicht vollständig aus.</p>
+                <p className="mt-1 text-[11px] text-destructive">{t('contact.emailInvalid')}</p>
               )}
               {freemailRejected && (
                 <p className="mt-1 text-[11px] text-destructive">
-                  Bitte eine geschäftliche Adresse — über eine private können wir das Unternehmen nicht zuordnen.
+                  {t('contact.freemailRejected')}
                 </p>
               )}
               {freemail && !freemailRejected && (
                 <p className="mt-1 text-[11px] text-muted-foreground">
-                  Eine Firmenadresse hilft uns, Ihr Unternehmen eindeutig zuzuordnen.
+                  {t('contact.freemailHint')}
                 </p>
               )}
-              {!emailInvalid && !freemail && (
+              {verifiedEmail && email.trim().toLowerCase() === verifiedEmail.trim().toLowerCase() ? (
+                <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground">
+                  <Check className="h-3 w-3" /> {t('verify.confirmedTitle')}
+                </p>
+              ) : !emailInvalid && !freemail && (
                 <p className="mt-1 text-[11px] text-muted-foreground">
-                  Wir senden gleich einen sechsstelligen Code an diese Adresse.
+                  {t('contact.codeHint')}
                 </p>
               )}
             </div>
-            {field('contact_phone', 'Telefon', { placeholder: 'für Rückfragen, optional' })}
+            {field('contact_phone', t('contact.phone'), { placeholder: t('contact.phonePlaceholder') })}
           </div>
-        </CardContent>
-      </Card>
+      </section>
 
-      <Card>
-        <CardContent className="space-y-4 p-5">
-          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            <Building2 className="h-3.5 w-3.5" /> Unternehmen
-          </p>
+      <section className="space-y-4 border-t pt-6">
+          <p className="text-[15px] font-semibold tracking-tight">{t('contact.company')}</p>
           <div className="grid gap-4 sm:grid-cols-2">
-            {field('company_name', 'Firmenname', {
-              required: true, placeholder: 'wie er im Alltag verwendet wird',
-              hint: rechtsformImNamen ? 'Rechtsform erkannt — gilt als vollständige Firmierung.' : undefined,
+            {field('company_name', t('contact.companyName'), {
+              required: true, placeholder: t('contact.companyNamePlaceholder'),
+              hint: rechtsformImNamen ? t('contact.legalFormDetected') : undefined,
             })}
-            {field('company_legal_name', 'Vollständige Firmierung', {
+            {field('company_legal_name', t('contact.legalName'), {
               required: !rechtsformImNamen,
-              placeholder: rechtsformImNamen ? String(values.company_name) : 'z. B. Muster GmbH',
-              hint: 'Steht so auf der Vereinbarung.',
+              placeholder: rechtsformImNamen ? String(values.company_name) : t('contact.legalNamePlaceholder'),
+              hint: t('contact.legalNameHint'),
             })}
-            {field('company_website', 'Website', {
-              placeholder: 'https://…',
-              hint: domain && values.company_website === domain ? 'Aus Ihrer E-Mail-Adresse.' : undefined,
+            {field('company_website', t('contact.website'), {
+              placeholder: t('contact.websitePlaceholder'),
+              hint: domain && values.company_website === domain ? t('contact.websiteFromEmail') : undefined,
             })}
-            {field('company_industry', 'Branche', { placeholder: 'z. B. Maschinenbau' })}
+            {field('company_industry', t('contact.industry'), { placeholder: t('contact.industryPlaceholder') })}
 
             {impressum.stand === 'laeuft' && (
               <p className="flex items-center gap-2 text-xs text-muted-foreground sm:col-span-2">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Wir suchen die Anschrift im Impressum von {domain} …
+                <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('contact.imprintSearching', { domain })}
               </p>
             )}
             {impressum.stand === 'gefunden' && (
-              <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/5 p-3 text-sm sm:col-span-2">
-                <p className="text-xs text-emerald-600">Gefunden im Impressum von {domain}</p>
+              <div className="rounded-[14px] bg-secondary p-4 text-sm sm:col-span-2">
+                <p className="text-xs text-muted-foreground">{t('contact.imprintFound', { domain })}</p>
                 {impressum.daten.legal_name && <p className="mt-1 font-medium">{impressum.daten.legal_name}</p>}
                 <p className="text-muted-foreground">
                   {[impressum.daten.street, [impressum.daten.postal_code, impressum.daten.city].filter(Boolean).join(' ')]
@@ -268,53 +283,83 @@ export function ContactStep({ draft, freemailBlocked, onChange, onNext, onEnrich
                 </p>
                 {(impressum.daten.registration_number || impressum.daten.vat_id) && (
                   <p className="text-xs text-muted-foreground">
-                    {[impressum.daten.registration_number, impressum.daten.vat_id ? `USt-IdNr. ${impressum.daten.vat_id}` : '']
+                    {[impressum.daten.registration_number, impressum.daten.vat_id ? t('contact.vatWithId', { id: impressum.daten.vat_id }) : '']
                       .filter(Boolean).join(' · ')}
                   </p>
                 )}
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <Button type="button" size="sm" variant="outline" className="gap-1.5 border-emerald-500/40 text-emerald-700 dark:text-emerald-400"
-                    onClick={() => impressum.stand === 'gefunden' && uebernehmen(impressum.daten)}>
-                    <Check className="h-3.5 w-3.5" /> Stimmt, übernehmen
+                <div className="mt-2 flex flex-wrap items-center gap-4">
+                  <Button type="button" size="sm" onClick={() => impressum.stand === 'gefunden' && uebernehmen(impressum.daten)}>
+                    {t('contact.imprintAccept')}
                   </Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setImpressum({ stand: 'aus' })}>
-                    Selbst eintragen
-                  </Button>
+                  <button type="button" className="text-sm text-klick hover:underline" onClick={() => setImpressum({ stand: 'aus' })}>
+                    {t('contact.imprintManual')} ›
+                  </button>
                 </div>
               </div>
             )}
             {impressum.stand === 'nichts' && anschriftLeer && (
               <p className="text-xs text-muted-foreground sm:col-span-2">
-                Wir konnten die Anschrift nicht automatisch finden. Bitte kurz eintragen.
+                {t('contact.imprintNotFound')}
               </p>
             )}
 
-            {field('company_street', 'Straße und Hausnummer', { required: true, span: true, placeholder: 'für die Vereinbarung nötig' })}
-            {field('company_postal_code', 'PLZ', { required: true })}
-            {field('company_city', 'Ort', { required: true })}
-            {field('company_vat_id', 'USt-IdNr.', { placeholder: 'optional' })}
-            {field('company_registration_number', 'Handelsregister', { placeholder: 'optional' })}
+            {field('company_street', t('contact.street'), { required: true, span: true, placeholder: t('contact.streetPlaceholder') })}
+            {field('company_postal_code', t('contact.postalCode'), { required: true })}
+            {field('company_city', t('contact.city'), { required: true })}
+            {field('company_vat_id', t('contact.vatId'), { placeholder: t('common.optional') })}
+            {field('company_registration_number', t('contact.registration'), { placeholder: t('common.optional') })}
           </div>
-        </CardContent>
-      </Card>
+      </section>
 
-      <Alert>
-        <Info className="h-4 w-4" />
-        <AlertDescription className="text-xs">
-          Wir geben Ihren Firmennamen nicht an die Recruiter weiter. Sie sehen ein anonymes Profil
-          Ihres Unternehmens; Ihre Identität wird erst zum vereinbarten Zeitpunkt freigegeben.
-        </AlertDescription>
-      </Alert>
+      <section className="space-y-3 border-t pt-6">
+          <p className="text-[15px] font-semibold tracking-tight">
+            {t('contact.source.title')}{' '}
+            <span className="text-xs font-normal text-muted-foreground">{t('contact.source.optional')}</span>
+          </p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('contact.source.title')}>
+            {HERKUNFT.map((wert) => {
+              const an = herkunft === wert;
+              return (
+                <button
+                  key={wert}
+                  type="button"
+                  aria-pressed={an}
+                  onClick={() => waehleHerkunft(wert)}
+                  className={
+                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors ' +
+                    (an ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-muted')
+                  }
+                >
+                  {an && <Check className="h-3.5 w-3.5" />}
+                  {t(`contact.source.options.${wert}`)}
+                </button>
+              );
+            })}
+          </div>
+          {herkunft === 'empfehlung' && (
+            <div>
+              <Label htmlFor="herkunft_von" className="text-xs text-muted-foreground">{t('contact.source.fromWhom')}</Label>
+              <Input
+                id="herkunft_von"
+                value={herkunftVon}
+                maxLength={120}
+                placeholder={t('contact.source.fromWhomPlaceholder')}
+                onChange={(e) => { setHerkunftVon(e.target.value); onChange({ herkunft_von: e.target.value }); }}
+                className="mt-1"
+              />
+            </div>
+          )}
+      </section>
 
-      <div className="flex items-center justify-end gap-3">
+      <p className="text-center text-xs leading-relaxed text-muted-foreground">{t('contact.anonymityNote')}</p>
+
+      <div className="space-y-2.5 text-center">
         {missing.length > 0 && (
-          <span className="text-xs text-muted-foreground">
-            Es fehlt noch: {missing.map((k) => LABEL[k] ?? k).join(', ')}
-          </span>
+          <p className="text-xs text-muted-foreground">
+            {t('common.missing', { fields: missing.map((k) => t(`fieldLabel.${k}`, { defaultValue: k })).join(', ') })}
+          </p>
         )}
-        <Button onClick={onNext} disabled={!canProceed} className="gap-2">
-          Weiter <ArrowRight className="h-4 w-4" />
-        </Button>
+        <Button size="lg" className="w-full rounded-full" onClick={onNext} disabled={!canProceed}>{t('common.next')}</Button>
       </div>
     </div>
   );

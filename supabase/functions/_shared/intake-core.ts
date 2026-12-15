@@ -9,6 +9,7 @@
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { hashToken } from './tokens.ts';
 import { isMissingRelation } from './http.ts';
+import { normLang } from './i18n.ts';
 
 export const serviceClient = (): SupabaseClient =>
   createClient(
@@ -125,11 +126,13 @@ export async function issueDraftToken(
     note?: string | null;
     createdBy?: string | null;
     days?: number;
+    /** 'beschreiben': eingeladene Kollegin, nur die Stelle (Migration 20261126140000). */
+    rolle?: 'voll' | 'beschreiben';
   },
-): Promise<{ token: string } | { error: string }> {
+): Promise<{ token: string; id?: string } | { error: string }> {
   const { generateToken } = await import('./tokens.ts');
   const token = generateToken();
-  const { error } = await supabase.from('intake_draft_tokens').insert({
+  const { data, error } = await supabase.from('intake_draft_tokens').insert({
     draft_id: args.draftId,
     token_hash: await hashToken(token),
     origin: args.origin,
@@ -138,12 +141,13 @@ export async function issueDraftToken(
     note: args.note ?? null,
     created_by: args.createdBy ?? null,
     expires_at: inDays(args.days ?? TOKEN_DAYS),
-  });
+    ...(args.rolle === 'beschreiben' ? { rolle: 'beschreiben' } : {}),
+  }).select('id').maybeSingle();
   if (error) {
     console.error('[intake-core] Token nicht ausgegeben:', error.message);
     return { error: error.message };
   }
-  return { token };
+  return { token, id: data?.id };
 }
 
 /**
@@ -286,6 +290,8 @@ export function publicDraft(d: DraftRow, contract?: ContractState | null) {
     contract: contract ?? null,
     id: d.id,
     contract_type: d.contract_type,
+    // Sprache, die der Kunde gewählt hat (null = keine Angabe, Deutsch).
+    language: normLang(d.language),
     built: d.built ?? null,
     answers: d.answers ?? null,
     dyn: d.dyn ?? null,
@@ -312,6 +318,9 @@ export function publicDraft(d: DraftRow, contract?: ContractState | null) {
     company_size: d.company_size ?? null,
     company_industry: d.company_industry ?? null,
     billing_email: d.billing_email ?? null,
+    // Herkunft der Anfrage (24.11.2026); die Kampagnen-Quelle bleibt intern.
+    herkunft: d.herkunft ?? null,
+    herkunft_von: d.herkunft_von ?? null,
     states: {
       capture: d.capture_state,
       identity: d.identity_state,
@@ -337,6 +346,8 @@ export function publicLink(l: LinkRow, ownerName: string | null) {
     link_type: l.link_type,
     label: l.label,
     owner_name: ownerName,
+    // Sprache, in der der Link begrüßt (null = automatisch, der Browser entscheidet).
+    language: normLang(l.language),
     allow_freemail: l.link_type === 'public' ? l.allow_freemail === true : true,
     prefill: {
       company_name: prefill.company_name ?? null,

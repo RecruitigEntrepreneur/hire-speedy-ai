@@ -1,5 +1,7 @@
+import type { Op } from '../../supabase/functions/_shared/aufnahme-ops';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import i18n, { currentLanguage } from '@/i18n';
 
 /**
  * Datenzugriff der login-freien Jobaufnahme.
@@ -8,13 +10,21 @@ import { supabase } from '@/integrations/supabase/client';
  * anon-Policy auf intake_links/intake_drafts. Das ausgelieferte Bundle enthält
  * den anon-Key; ein clientseitiger Filter schützt nichts.
  *
- * Der Entwurfs-Token liegt in localStorage, damit ein Reload oder ein
- * versehentlich geschlossener Tab die Arbeit nicht verliert. Er steht nie in
- * der URL-Query — dort landet er in Browserverläufen, Referrer-Headern und
- * Server-Logs.
+ * Der Entwurfs-Token liegt in sessionStorage: Ein Reload verliert nichts, ein
+ * neuer Tab oder der nächste Besucher am selben Rechner beginnt frisch. Wer
+ * später weitermachen will, nimmt „Später fortsetzen“ (Link per Mail, dann Code).
+ * Er steht nie in der URL-Query — dort landet er in Browserverläufen,
+ * Referrer-Headern und Server-Logs.
  */
 
 const STORAGE_PREFIX = 'matchunt.intake.';
+/** Marke aus der Code-Bestätigung: Nur dieser Browser darf sich beim Absenden anmelden (client-session-ticket.ts). */
+const ticketKey = (draftToken: string | null) => `${STORAGE_PREFIX}ticket.${(draftToken ?? '').slice(0, 16)}`;
+
+/** Fehlertexte, die im Frontend entstehen (clientFunnel: errors.*). Was der Server
+ *  als Text liefert, bleibt wie es kommt: er übersetzt anhand von `lang`. */
+const errorText = (key: 'generic' | 'notDeployed' | 'connection' | 'unknownLink' | 'fileUnreadable') =>
+  i18n.t(`clientFunnel:errors.${key}`);
 
 export type FailureReason =
   | 'invalid_request' | 'not_found' | 'expired' | 'revoked' | 'exhausted'
@@ -85,6 +95,8 @@ export interface IntakeLinkInfo {
   owner_name: string | null;
   allow_freemail: boolean;
   prefill: Record<string, string | null>;
+  /** Sprache der Einladung (z. B. 'sv'). Vorauswahl, solange die Person nicht selbst gewählt hat. */
+  language?: string | null;
 }
 
 export interface GuestDraft {
@@ -116,6 +128,9 @@ export interface GuestDraft {
   company_size: string | null;
   company_industry: string | null;
   billing_email: string | null;
+  /** Antwort auf „Wie sind Sie auf uns gekommen?“ (freiwillig; ältere Functions liefern das Feld nicht). */
+  herkunft?: string | null;
+  herkunft_von?: string | null;
   states: {
     capture: 'started' | 'in_progress' | 'complete';
     identity: 'anonymous' | 'contact_provided' | 'email_verified';
@@ -145,10 +160,12 @@ export interface GuestDraft {
 }
 
 /** Ein einzelner Aufruf. Fehler kommen als Wert zurück, nicht als Exception —
- *  ein abgelaufener Link ist kein Programmfehler, sondern ein Zustand. */
+ *  ein abgelaufener Link ist kein Programmfehler, sondern ein Zustand.
+ *  Jeder Aufruf trägt die aktuelle Sprache (`lang`), damit der Server Meldungen
+ *  und Mails in der Sprache des Kunden schreiben kann. */
 async function call<T>(fn: string, body: Record<string, unknown>): Promise<T | IntakeFailure> {
   try {
-    const { data, error } = await supabase.functions.invoke(fn, { body });
+    const { data, error } = await supabase.functions.invoke(fn, { body: { ...body, lang: currentLanguage() } });
 
     // supabase-js verpackt 4xx/5xx in error und legt den Rumpf in
     // error.context — ohne das Auslesen wäre jede Absage "Edge Function
@@ -159,7 +176,7 @@ async function call<T>(fn: string, body: Record<string, unknown>): Promise<T | I
         try {
           const payload = await ctx.json();
           if (payload?.reason) {
-            return { reason: payload.reason, message: payload.message ?? 'Es ist ein Fehler aufgetreten.', missing: payload.missing };
+            return { reason: payload.reason, message: payload.message ?? errorText('generic'), missing: payload.missing };
           }
         } catch { /* Rumpf nicht lesbar — unten der Sammelfall */ }
       }
@@ -172,11 +189,10 @@ async function call<T>(fn: string, body: Record<string, unknown>): Promise<T | I
       if ((error as { name?: string })?.name === 'FunctionsFetchError') {
         return {
           reason: 'not_deployed',
-          message:
-            'Die Jobaufnahme ist gerade nicht erreichbar. Bitte melden Sie sich kurz bei Ihrem Ansprechpartner — wir kümmern uns sofort darum.',
+          message: errorText('notDeployed'),
         };
       }
-      return { reason: 'internal_error', message: 'Verbindung zum Server fehlgeschlagen. Bitte erneut versuchen.' };
+      return { reason: 'internal_error', message: errorText('connection') };
     }
 
     if (data && typeof data === 'object' && 'reason' in (data as any)) {
@@ -184,7 +200,7 @@ async function call<T>(fn: string, body: Record<string, unknown>): Promise<T | I
     }
     return data as T;
   } catch {
-    return { reason: 'internal_error', message: 'Verbindung zum Server fehlgeschlagen. Bitte erneut versuchen.' };
+    return { reason: 'internal_error', message: errorText('connection') };
   }
 }
 
@@ -208,12 +224,35 @@ function anonymousId(): string {
 
 const tokenKey = (linkToken: string) => `${STORAGE_PREFIX}draft.${linkToken.slice(0, 12)}`;
 
+// Nur dieser Tab (27.11.2026, Marko: „jeder Besucher bekommt immer einen frischen Link“). Neuladen behält den Stand,
+// ein neuer Tab oder der nächste Besucher am selben Rechner beginnt eine neue Anfrage.
 const readStored = (key: string): string | null => {
-  try { return localStorage.getItem(key); } catch { return null; }
+  try { return sessionStorage.getItem(key); } catch { return null; }
 };
 const writeStored = (key: string, value: string) => {
-  try { localStorage.setItem(key, value); } catch { /* privates Fenster */ }
+  try { sessionStorage.setItem(key, value); } catch { /* privates Fenster */ }
 };
+// Bis 27.11.2026 lagen Entwurf und Marke im Speicher des ganzen Browsers. Einmal wegräumen, damit niemand
+// mehr in einer fremden Anfrage landet.
+try {
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const key = localStorage.key(i);
+    if (key && (key.startsWith(`${STORAGE_PREFIX}draft.`) || key.startsWith(`${STORAGE_PREFIX}ticket.`))) localStorage.removeItem(key);
+  }
+} catch { /* ohne Speicher nichts zu räumen */ }
+
+/** Mitarbeit an einer Aufnahme (26.11.2026): wer bin ich, wen habe ich eingeladen, der Echtzeit-Kanal. */
+export interface Mitarbeit {
+  ich: { rolle: 'voll' | 'beschreiben'; name: string | null; email: string | null; kuerzel: string; bestaetigt: boolean; zurueckgegeben: boolean };
+  helfer: { id: string; name: string; email: string; kuerzel: string; eingeladen_am: string; bestaetigt: boolean; zurueckgegeben_am: string | null; zuletzt: string | null }[];
+  einladender: { name: string | null; kuerzel: string } | null;
+  live: string;
+}
+
+/** Liefert beim Speichern die Änderungen je Antwort (gleichzeitiges Arbeiten). */
+export type OpsQuelle = () => { ops: Op[] };
+/** Bekommt den Serverstand nach dem Speichern oder Neuladen, samt der eigenen gesendeten Änderungen. */
+export type NachStand = (draft: GuestDraft, eigeneOps: Op[]) => void;
 
 export interface GuestIntakeState {
   status: 'loading' | 'ready' | 'failed';
@@ -227,6 +266,7 @@ export interface GuestIntakeState {
   saving: boolean;
   saveError: string | null;
   lastSavedAt: Date | null;
+  mitarbeit: Mitarbeit | null;
 }
 
 /**
@@ -237,7 +277,7 @@ export function useGuestIntake(linkToken?: string, resumeToken?: string) {
   const [state, setState] = useState<GuestIntakeState>({
     status: 'loading', failure: null, link: null, packages: null,
     draft: null, draftToken: null, locked: false,
-    saving: false, saveError: null, lastSavedAt: null,
+    saving: false, saveError: null, lastSavedAt: null, mitarbeit: null,
   });
 
   const tokenRef = useRef<string | null>(null);
@@ -259,7 +299,7 @@ export function useGuestIntake(linkToken?: string, resumeToken?: string) {
       const existing = resumeToken ?? (linkToken ? readStored(tokenKey(linkToken)) : null);
 
       if (existing) {
-        const res = await call<{ draft: GuestDraft; link: IntakeLinkInfo | null; packages: PackageSummary[] | null; locked: boolean }>(
+        const res = await call<{ draft: GuestDraft; link: IntakeLinkInfo | null; packages: PackageSummary[] | null; locked: boolean; mitarbeit?: Mitarbeit }>(
           'intake-draft', { draft_token: existing, action: 'get' },
         );
         if (!isFailure(res)) {
@@ -268,6 +308,7 @@ export function useGuestIntake(linkToken?: string, resumeToken?: string) {
           setState((s) => ({
             ...s, status: 'ready', failure: null,
             draft: res.draft, link: res.link, packages: res.packages, draftToken: existing, locked: res.locked,
+            mitarbeit: res.mitarbeit ?? null,
           }));
           return;
         }
@@ -282,7 +323,7 @@ export function useGuestIntake(linkToken?: string, resumeToken?: string) {
       if (!linkToken) {
         setState((s) => ({
           ...s, status: 'failed',
-          failure: { reason: 'not_found', message: 'Dieser Zugriffslink ist unbekannt.' },
+          failure: { reason: 'not_found', message: errorText('unknownLink') },
         }));
         return;
       }
@@ -309,18 +350,40 @@ export function useGuestIntake(linkToken?: string, resumeToken?: string) {
   const pending = useRef<Record<string, unknown>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlight = useRef(false);
+  // Gleichzeitiges Arbeiten (26.11.2026): Die Stelle geht als Änderungen je Antwort raus.
+  const opsQuelle = useRef<OpsQuelle | null>(null);
+  const nachStand = useRef<NachStand | null>(null);
+  const opsOffen = useRef(false);
+  const nachholen = useRef(false);
+  const verbinde = useCallback((quelle: OpsQuelle | null, nach: NachStand | null) => {
+    opsQuelle.current = quelle;
+    nachStand.current = nach;
+  }, []);
+
+  const holeStand = useCallback(async () => {
+    if (!tokenRef.current) return;
+    if (inFlight.current) { nachholen.current = true; return; }
+    const res = await call<{ draft: GuestDraft; locked: boolean; mitarbeit?: Mitarbeit }>(
+      'intake-draft', { draft_token: tokenRef.current, action: 'get' });
+    if (isFailure(res)) return;
+    if (inFlight.current) { nachholen.current = true; return; }
+    nachStand.current?.(res.draft, []);
+    setState((s) => ({ ...s, draft: res.draft, locked: res.locked, mitarbeit: res.mitarbeit ?? s.mitarbeit }));
+  }, []);
 
   const flush = useCallback(async () => {
     if (!tokenRef.current || inFlight.current) return;
     const patch = pending.current;
-    if (Object.keys(patch).length === 0) return;
+    const ops = opsOffen.current && opsQuelle.current ? opsQuelle.current().ops : [];
+    if (Object.keys(patch).length === 0 && ops.length === 0) { opsOffen.current = false; return; }
 
     pending.current = {};
+    opsOffen.current = false;
     inFlight.current = true;
     setState((s) => ({ ...s, saving: true }));
 
-    const res = await call<{ draft: GuestDraft; packages: PackageSummary[] | null; locked: boolean }>(
-      'intake-draft', { draft_token: tokenRef.current, action: 'patch', patch },
+    const res = await call<{ draft: GuestDraft; packages: PackageSummary[] | null; locked: boolean; mitarbeit?: Mitarbeit }>(
+      'intake-draft', { draft_token: tokenRef.current, action: 'patch', patch, ...(ops.length ? { ops } : {}) },
     );
     inFlight.current = false;
 
@@ -329,20 +392,26 @@ export function useGuestIntake(linkToken?: string, resumeToken?: string) {
       // Die Eingaben bleiben in der Warteschlange und gehen beim nächsten
       // Versuch mit.
       pending.current = { ...patch, ...pending.current };
+      if (ops.length) opsOffen.current = true;
       setState((s) => ({ ...s, saving: false, saveError: res.message }));
       return;
     }
 
+    nachStand.current?.(res.draft, ops);
     setState((s) => ({
       ...s, saving: false, saveError: null, lastSavedAt: new Date(),
       draft: res.draft, packages: res.packages ?? s.packages, locked: res.locked,
+      mitarbeit: res.mitarbeit ?? s.mitarbeit,
     }));
-  }, []);
+    if (nachholen.current) { nachholen.current = false; void holeStand(); }
+    if (Object.keys(pending.current).length || opsOffen.current) void flush();
+  }, [holeStand]);
 
   /** Sammelt Änderungen und schreibt sie gebündelt — 1,2 s nach der letzten
    *  Eingabe. Sofort schreiben hieße ein Aufruf je Tastenanschlag. */
-  const save = useCallback((patch: Record<string, unknown>, immediate = false) => {
+  const save = useCallback((patch: Record<string, unknown>, immediate = false, mitOps = false) => {
     pending.current = { ...pending.current, ...patch };
+    if (mitOps) opsOffen.current = true;
     if (timer.current) clearTimeout(timer.current);
     if (immediate) void flush();
     else timer.current = setTimeout(() => { void flush(); }, 1200);
@@ -370,13 +439,33 @@ export function useGuestIntake(linkToken?: string, resumeToken?: string) {
 
   const confirmCode = useCallback(
     async (code: string) => {
-      const res = await withToken<{ verified: boolean; known_company: { name: string } | null; draft: GuestDraft | null }>(
+      const res = await withToken<{ verified: boolean; known_company: { name: string } | null; draft: GuestDraft | null; session_ticket?: string | null; mitarbeit?: Mitarbeit | null }>(
         'intake-verify-email', { action: 'confirm', code });
-      if (!isFailure(res) && res.draft) setState((s) => ({ ...s, draft: res.draft! }));
+      if (!isFailure(res) && res.draft) setState((s) => ({ ...s, draft: res.draft!, mitarbeit: res.mitarbeit ?? s.mitarbeit }));
+      if (!isFailure(res) && res.session_ticket) {
+        writeStored(ticketKey(tokenRef.current), res.session_ticket);
+      }
       return res;
     },
     [],
   );
+
+  /**
+   * Anmelden, bevor der Vertrag aufgeht (Entscheidung 30.10.2026): So landet der Kunde
+   * danach im Dashboard, auch wenn er das Fenster schließt. Nie eine andere Sitzung
+   * überschreiben, etwa wenn Matchunt in diesem Browser als Admin angemeldet ist.
+   * false heißt: Der Zugang kommt per Mail.
+   */
+  const openSession = useCallback(async (contactEmail: string | null | undefined): Promise<boolean> => {
+    const { data } = await supabase.auth.getSession();
+    if (data.session) return !!contactEmail && data.session.user.email?.toLowerCase() === contactEmail.toLowerCase();
+    const ticket = readStored(ticketKey(tokenRef.current));
+    if (!ticket) return false; // ohne Marke (anderer Tab, privates Fenster): Der Zugang kommt per Mail.
+    const res = await withToken<{ session: { access_token: string; refresh_token: string } | null }>('client-login', { action: 'draft-session', ticket });
+    if (isFailure(res) || !res.session) return false;
+    const { error } = await supabase.auth.setSession(res.session);
+    return !error;
+  }, []);
 
   const loadPackages = useCallback(
     () => withToken<IntakePackageOffer>('intake-packages', { action: 'get' }),
@@ -478,12 +567,30 @@ export function useGuestIntake(linkToken?: string, resumeToken?: string) {
   );
 
   const forward = useCallback(
-    (toEmail: string, toName: string, message: string) =>
-      withToken<{ ok: boolean; message: string }>('intake-forward', {
-        to_email: toEmail, to_name: toName, message,
-      }),
+    async (toEmail: string, toName: string, message: string, rolle?: 'beschreiben') => {
+      const res = await withToken<{ ok: boolean; message: string; mitarbeit?: Mitarbeit }>('intake-forward', {
+        to_email: toEmail, to_name: toName, message, ...(rolle ? { rolle } : {}),
+      });
+      if (!isFailure(res) && res.mitarbeit) setState((s) => ({ ...s, mitarbeit: res.mitarbeit! }));
+      return res;
+    },
     [],
   );
+
+  /** Einladung an eine Kollegin zurückziehen (nur wer die Aufnahme verantwortet). */
+  const zurueckziehen = useCallback(async (tokenId: string) => {
+    const res = await withToken<{ ok: boolean; mitarbeit?: Mitarbeit }>('intake-forward', { action: 'zurueckziehen', token_id: tokenId });
+    if (!isFailure(res) && res.mitarbeit) setState((s) => ({ ...s, mitarbeit: res.mitarbeit! }));
+    return res;
+  }, []);
+
+  /** Die eingeladene Kollegin ist fertig: zurück an den Einladenden. */
+  const zurueckgeben = useCallback(async () => {
+    await flush();
+    const res = await withToken<{ ok: boolean; mitarbeit?: Mitarbeit }>('intake-forward', { action: 'zurueckgeben' });
+    if (!isFailure(res) && res.mitarbeit) setState((s) => ({ ...s, mitarbeit: res.mitarbeit! }));
+    return res;
+  }, [flush]);
 
   const askAi = useCallback(
     async (payload: Record<string, unknown>) => {
@@ -562,7 +669,7 @@ export function useGuestIntake(linkToken?: string, resumeToken?: string) {
     }).catch(() => null);
 
     if (!base64) {
-      return { reason: 'invalid_request', message: 'Die Datei konnte nicht gelesen werden.' } as IntakeFailure;
+      return { reason: 'invalid_request', message: errorText('fileUnreadable') } as IntakeFailure;
     }
     return withToken<{ success?: boolean; data?: any }>('intake-ai', {
       op: 'parse_pdf', payload: { file_base64: base64, file_name: file.name.slice(0, 120) },
@@ -600,7 +707,7 @@ export function useGuestIntake(linkToken?: string, resumeToken?: string) {
     return res;
   }, []);
 
-  return { state, save, flush, sendCode, confirmCode, loadPackages, selectPackage, sendContract, checkSignature, submit, forward, askAi, parseText, parseUrl, parsePdf, enrichCompany, recheckCompany, refreshDraft };
+  return { state, save, flush, sendCode, confirmCode, openSession, loadPackages, selectPackage, sendContract, checkSignature, submit, forward, askAi, parseText, parseUrl, parsePdf, enrichCompany, recheckCompany, refreshDraft, verbinde, holeStand, zurueckziehen, zurueckgeben };
 }
 
 /** „Später fortsetzen" per Mail — braucht keinen Entwurfs-Token. */

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { interviewApi } from '@/lib/interviewScheduling';
+import { fmtRange, interviewApi } from '@/lib/interviewScheduling';
+import { fmtTime, fmtWeekdayDayMonth } from '@/lib/localeFormat';
 
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from '@/components/ui/button';
@@ -12,7 +14,7 @@ import { InterviewCalendarView } from '@/components/interview/InterviewCalendarV
 import { FeedbackDialog } from '@/components/interview/window/FeedbackDialog';
 import { NextInterviewHero } from '@/components/interview/agenda/NextInterviewHero';
 import { AgendaRow } from '@/components/interview/agenda/AgendaRow';
-import { ActionChips, type AgendaFocus } from '@/components/interview/agenda/ActionChips';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { CounterProposalDialog } from '@/components/interview/agenda/CounterProposalDialog';
 import { CancelInterviewDialog } from '@/components/interview/agenda/CancelInterviewDialog';
 import { InterviewWindow, type WindowTab, type WindowVariant } from '@/components/interview/window/InterviewWindow';
@@ -22,11 +24,13 @@ import { useInterviewKeyboardShortcuts } from '@/hooks/useInterviewKeyboardShort
 import { usePageViewTracking } from '@/hooks/useEventTracking';
 import { toast } from 'sonner';
 import {
-  CalendarDays, ChevronDown, LayoutGrid, List, Loader2, MapPin, Phone, RefreshCw, Search, Video, X,
+  CalendarDays, ChevronDown, ChevronRight, LayoutGrid, List, Loader2, RefreshCw, Search, X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type MeetingTypeFilter = 'all' | 'video' | 'phone' | 'onsite';
+/** Reiter der Agenda (Apple-Stil, 23.11.2026): statt langer Abschnitte untereinander. */
+type Reiter = 'counter' | 'feedback' | 'awaiting' | 'upcoming' | 'past';
 
 /** Adapter für den Kalender (Bestandskomponente), der das alte
  *  Interview-Shape mit submission.candidate erwarten – Name ist hier bereits
@@ -48,6 +52,7 @@ const toLegacyShape = (iv: AgendaInterview) => ({
 });
 
 export default function ClientInterviews() {
+  const { t } = useTranslation(['clientInterviews', 'interviews']);
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
@@ -56,10 +61,10 @@ export default function ClientInterviews() {
   usePageViewTracking('client_interviews');
 
   const [viewMode, setViewMode] = useState<'agenda' | 'calendar'>('agenda');
-  const [focus, setFocus] = useState<AgendaFocus>(null);
+  const [tab, setTab] = useState<Reiter | null>(null);
+  const [heroIdx, setHeroIdx] = useState(0);
   const [meetingTypeFilter, setMeetingTypeFilter] = useState<MeetingTypeFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [showPast, setShowPast] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [feedbackFor, setFeedbackFor] = useState<AgendaInterview | null>(null);
@@ -89,9 +94,9 @@ export default function ClientInterviews() {
     const q = searchQuery.trim().toLowerCase();
     return (iv: AgendaInterview) => {
       if (meetingTypeFilter !== 'all') {
-        const t = iv.meetingType;
-        const isVideo = t === 'video' || t === 'teams' || t === 'meet';
-        if (meetingTypeFilter === 'video' ? !isVideo : t !== meetingTypeFilter) return false;
+        const type = iv.meetingType;
+        const isVideo = type === 'video' || type === 'teams' || type === 'meet';
+        if (meetingTypeFilter === 'video' ? !isVideo : type !== meetingTypeFilter) return false;
       }
       if (q) {
         const hay = `${iv.candidateName} ${iv.jobTitle} ${iv.candidateRole || ''}`.toLowerCase();
@@ -152,11 +157,11 @@ export default function ClientInterviews() {
     setConfirmingId(iv.id);
     try {
       await interviewApi.confirmAlternative(iv.id);
-      toast.success('Termin steht. Die Einladungen sind unterwegs.');
+      toast.success(t('page.confirmed'));
       setWindowFor(null);
       queryClient.invalidateQueries({ queryKey: ['client-interview-agenda'] });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Der Termin konnte nicht bestätigt werden.');
+      toast.error(e instanceof Error ? e.message : t('page.confirmFailed'));
     } finally {
       setConfirmingId(null);
     }
@@ -179,6 +184,8 @@ export default function ClientInterviews() {
     }
   };
 
+  // Benachrichtigungen an den Headhunter werden gespeichert und in dessen Glocke gelesen;
+  // seine Sprache ist hier nicht bekannt, deshalb bleiben Titel und Text deutsch.
   const handleRemind = async (iv: AgendaInterview) => {
     try {
       await notifyRecruiter(
@@ -187,10 +194,10 @@ export default function ClientInterviews() {
         'Kunde bittet um Erinnerung',
         `Der Kandidat ${iv.candidateName} hat auf die Interview-Anfrage für "${iv.jobTitle}" seit ${Math.floor(iv.waitingHours / 24) || iv.waitingHours} ${iv.waitingHours >= 48 ? 'Tagen' : 'Stunden'} nicht geantwortet. Bitte nachfassen.`,
       );
-      toast.success('Der Recruiter wurde gebeten, beim Kandidaten nachzufassen.');
+      toast.success(t('page.reminded'));
     } catch (e) {
       console.error('Erinnern-Fehler:', e);
-      toast.error('Erinnerung konnte nicht gesendet werden.');
+      toast.error(t('page.remindFailed'));
     }
   };
 
@@ -207,11 +214,11 @@ export default function ClientInterviews() {
       .eq('id', iv.id);
     setProcessing(false);
     if (e) {
-      toast.error('No-Show konnte nicht gemeldet werden.');
+      toast.error(t('page.noShowFailed'));
       return;
     }
     await notifyRecruiter(iv, 'interview_no_show', 'No-Show gemeldet', `Der Kandidat ist zum Interview für "${iv.jobTitle}" nicht erschienen.`);
-    toast.success('No-Show gemeldet.');
+    toast.success(t('page.noShowDone'));
     refetch();
   };
 
@@ -221,56 +228,76 @@ export default function ClientInterviews() {
     return (
       <DashboardLayout>
         <div className="flex flex-col items-center justify-center gap-3 py-16">
-          <p className="text-muted-foreground">Interviews konnten nicht geladen werden.</p>
+          <p className="text-muted-foreground">{t('page.loadError')}</p>
           <Button variant="outline" onClick={() => refetch()}>
-            <RefreshCw className="mr-2 h-4 w-4" /> Erneut versuchen
+            <RefreshCw className="mr-2 h-4 w-4" /> {t('page.retry')}
           </Button>
         </div>
       </DashboardLayout>
     );
   }
 
-  const sectionVisible = (key: Exclude<AgendaFocus, null>) => focus === null || focus === key;
+  // ---- „Als Nächstes“ und Reiter ---------------------------------------
+  const upcoming = agendaDays.flatMap((d) => d.items);
+  // Ohne bestätigten Termin steht oben der nächste Schritt des Kunden: erst angefragte andere Zeiten,
+  // dann fällige Feedbacks, die ältesten zuerst.
+  const heroListe = data?.nextUp ? [] : [
+    ...(data?.counterProposals ?? []).map((iv) => ({ iv, art: 'counter' as const })),
+    ...[...(data?.feedbackDue ?? [])].sort((a, b) => (a.scheduledAt ?? '').localeCompare(b.scheduledAt ?? '')).map((iv) => ({ iv, art: 'feedback' as const })),
+  ];
+  const hero = heroListe.length ? heroListe[Math.min(heroIdx, heroListe.length - 1)] : null;
+  const ohneHero = (liste: AgendaInterview[]) => liste.filter((iv) => iv.id !== hero?.iv.id);
+  const listen: Record<Reiter, AgendaInterview[]> = {
+    counter: ohneHero(counter), feedback: ohneHero(feedbackDue), awaiting, upcoming, past,
+  };
+  const reiterListe = ([
+    { key: 'counter', label: t('page.yourTurn') },
+    { key: 'feedback', label: t('page.feedbackDue') },
+    { key: 'awaiting', label: t('page.awaiting') },
+    { key: 'upcoming', label: t('page.upcoming') },
+    { key: 'past', label: t('page.pastTab') },
+  ] as { key: Reiter; label: string }[]).filter((r) => listen[r.key].length > 0 || r.key === 'upcoming');
+  const aktiv: Reiter = tab && reiterListe.some((r) => r.key === tab) ? tab : reiterListe.find((r) => listen[r.key].length > 0)?.key ?? 'upcoming';
+  const nameOf = (iv: AgendaInterview) => (!iv.identityUnlocked && iv.candidateRole ? iv.candidateRole : iv.candidateName);
+  const zahlen = [
+    (data?.counterProposals.length || 0) > 0 && t('page.sumCounter', { count: data!.counterProposals.length }),
+    (data?.feedbackDue.length || 0) > 0 && t('page.sumFeedback', { count: data!.feedbackDue.length }),
+    (data?.awaitingCandidate.length || 0) > 0 && t('page.sumAwaiting', { count: data!.awaitingCandidate.length }),
+  ].filter(Boolean).join(' · ');
+  const artLabel: Record<MeetingTypeFilter, string> = {
+    all: t('page.allTypes'), video: t('page.filter.video'), phone: t('interviews:meeting.phone'), onsite: t('interviews:meeting.onsite'),
+  };
 
   return (
     <DashboardLayout>
-      <div className="space-y-5">
-        {/* Header */}
+      <div className="mx-auto max-w-4xl space-y-5">
+        {/* Kopf: ein Satz mit den Zahlen, rechts Art des Termins und Ansicht */}
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
-            <h1 className="text-2xl font-bold">Interviews</h1>
-            <p className="text-sm text-muted-foreground">Chronologisch — was heute zählt, steht oben.</p>
+            <h1 className="text-2xl font-bold">{t('page.title')}</h1>
+            <p className="text-sm text-muted-foreground">{zahlen || t('page.subtitle')}</p>
           </div>
-          <div className="flex items-center gap-1 rounded-lg border p-1">
-            <Button
-              variant={viewMode === 'agenda' ? 'secondary' : 'ghost'}
-              size="sm"
-              className="gap-1.5"
-              onClick={() => setViewMode('agenda')}
-            >
-              <List className="h-4 w-4" /> Agenda
-            </Button>
-            <Button
-              variant={viewMode === 'calendar' ? 'secondary' : 'ghost'}
-              size="sm"
-              className="gap-1.5"
-              onClick={() => setViewMode('calendar')}
-            >
-              <LayoutGrid className="h-4 w-4" /> Kalender
-            </Button>
+          <div className="flex items-center gap-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-1.5 text-xs">{artLabel[meetingTypeFilter]}<ChevronDown className="h-3.5 w-3.5" /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                {(['all', 'video', 'phone', 'onsite'] as MeetingTypeFilter[]).map((k) => (
+                  <DropdownMenuItem key={k} className={cn('cursor-pointer', meetingTypeFilter === k && 'font-medium')} onClick={() => setMeetingTypeFilter(k)}>{artLabel[k]}</DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <div className="flex items-center gap-0.5 rounded-full bg-secondary p-1">
+              {([['agenda', List, t('page.agenda')], ['calendar', LayoutGrid, t('page.calendar')]] as const).map(([k, Icon, label]) => (
+                <button key={k} type="button" aria-pressed={viewMode === k} onClick={() => setViewMode(k)}
+                  className={cn('inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors', viewMode === k ? 'bg-background text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+                  <Icon className="h-3.5 w-3.5" /> {label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-
-        {/* Dringlichkeits-Chips */}
-        <ActionChips
-          counts={{
-            counter: data?.counterProposals.length || 0,
-            feedback: data?.feedbackDue.length || 0,
-            awaiting: data?.awaitingCandidate.length || 0,
-          }}
-          focus={focus}
-          onFocusChange={setFocus}
-        />
 
         {isLoading ? (
           <div className="space-y-3">
@@ -280,73 +307,88 @@ export default function ClientInterviews() {
             ))}
           </div>
         ) : !hasAny ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed py-16 text-center">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-xl border bg-card py-16 text-center">
             <CalendarDays className="h-8 w-8 text-muted-foreground/50" />
-            <p className="font-medium">Noch keine Interviews</p>
+            <p className="font-medium">{t('page.empty')}</p>
             <p className="max-w-sm text-sm text-muted-foreground">
-              Interviews entstehen aus Bewerbungen: Kandidaten prüfen und direkt eine Interview-Anfrage senden.
+              {t('page.emptyLead')}
             </p>
             <Button variant="outline" size="sm" className="mt-2" onClick={() => navigate('/dashboard/candidates')}>
-              Zu den Bewerbungen
+              {t('page.toApplications')}
             </Button>
           </div>
         ) : (
           <>
-            {/* Als Nächstes */}
-            {focus === null && viewMode === 'agenda' && data?.nextUp && (
-              <NextInterviewHero interview={data.nextUp} onOpen={(iv) => openWindow(iv)} onOpenGuide={handleOpenGuide} onEdit={(iv) => openWindow(iv, 'reschedule')} />
+            {/* Oben: der nächste bestätigte Termin, sonst der nächste Schritt des Kunden */}
+            {viewMode === 'agenda' && data?.nextUp && (
+              // data-tour: Ziel des Kunden-Rundgangs (lib/clientGuide.ts)
+              <div data-tour="interviews.next"><NextInterviewHero interview={data.nextUp} onOpen={(iv) => openWindow(iv)} onOpenGuide={handleOpenGuide} onEdit={(iv) => openWindow(iv, 'reschedule')} /></div>
+            )}
+            {viewMode === 'agenda' && hero && (
+              <div className="rounded-[20px] border bg-card p-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-[15px] font-semibold tracking-tight">{t('page.next')}</h2>
+                  <span className="text-xs text-muted-foreground">{t('page.position', { n: Math.min(heroIdx, heroListe.length - 1) + 1, total: heroListe.length })}</span>
+                </div>
+                <p className="mt-4 text-xl font-semibold leading-snug tracking-tight">
+                  {hero.art === 'feedback' ? t('row.giveFeedback') : t('page.yourTurn')}: {nameOf(hero.iv)}
+                </p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {hero.art === 'feedback'
+                    ? [hero.iv.scheduledAt ? t('page.heroWas', { when: `${fmtWeekdayDayMonth(new Date(hero.iv.scheduledAt))}, ${fmtTime(hero.iv.scheduledAt)}` }) : null, hero.iv.jobTitle].filter(Boolean).join(' · ')
+                    : [hero.iv.counterSlots[0]?.datetime ? t('row.asksFor', { time: fmtRange(hero.iv.counterSlots[0].datetime, hero.iv.durationMinutes) }) : t('row.asksOther'), hero.iv.jobTitle].join(' · ')}
+                </p>
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    <Button className="px-5" onClick={() => (hero.art === 'feedback' ? setFeedbackFor(hero.iv) : openTermin('counter')(hero.iv))}>
+                      {hero.art === 'feedback' ? t('row.giveFeedback') : t('row.viewRequest')}
+                    </Button>
+                    {heroListe.length > 1 && <Button variant="secondary" className="px-5" onClick={() => setHeroIdx((x) => (x + 1) % heroListe.length)}>{t('page.later')}</Button>}
+                  </div>
+                  {heroListe.length > 1 && (
+                    <div className="flex items-center gap-1.5">
+                      <Button variant="secondary" size="icon" className="h-8 w-8" aria-label={t('page.prev')} onClick={() => setHeroIdx((x) => (x - 1 + heroListe.length) % heroListe.length)}><ChevronRight className="h-4 w-4 rotate-180" /></Button>
+                      <Button variant="secondary" size="icon" className="h-8 w-8" aria-label={t('page.nextStep')} onClick={() => setHeroIdx((x) => (x + 1) % heroListe.length)}><ChevronRight className="h-4 w-4" /></Button>
+                    </div>
+                  )}
+                </div>
+              </div>
             )}
 
-            {/* Filterleiste */}
+            {/* Reiter links, Suche rechts */}
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-1 rounded-lg border p-1">
-                {(
-                  [
-                    { key: 'all', label: 'Alle', icon: null },
-                    { key: 'video', label: 'Video', icon: Video },
-                    { key: 'phone', label: 'Telefon', icon: Phone },
-                    { key: 'onsite', label: 'Vor Ort', icon: MapPin },
-                  ] as const
-                ).map(({ key, label, icon: Icon }) => (
-                  <Button
-                    key={key}
-                    variant={meetingTypeFilter === key ? 'secondary' : 'ghost'}
-                    size="sm"
-                    className="h-7 gap-1.5 text-xs"
-                    onClick={() => setMeetingTypeFilter(key)}
-                  >
-                    {Icon && <Icon className="h-3.5 w-3.5" />}
-                    {label}
-                  </Button>
-                ))}
+              {viewMode === 'agenda' ? (
+                <div role="tablist" className="flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {reiterListe.map((r) => (
+                    <button key={r.key} type="button" role="tab" aria-selected={aktiv === r.key} onClick={() => setTab(r.key)}
+                      className={cn('h-8 shrink-0 whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors', aktiv === r.key ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground')}>
+                      {r.label} <span className="font-normal">{listen[r.key].length}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : <span />}
+              <div className="flex items-center gap-2">
                 {hasActiveFilters && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 gap-1 text-xs text-muted-foreground"
-                    onClick={() => {
-                      setMeetingTypeFilter('all');
-                      setSearchQuery('');
-                    }}
-                  >
-                    <X className="h-3 w-3" /> Zurücksetzen
-                  </Button>
+                  <button type="button" className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-muted-foreground hover:text-foreground"
+                    onClick={() => { setMeetingTypeFilter('all'); setSearchQuery(''); }}>
+                    <X className="h-3 w-3" /> {t('page.reset')}
+                  </button>
                 )}
-              </div>
-              <div className="relative w-full sm:w-64">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  ref={searchInputRef}
-                  placeholder="Kandidat oder Position …"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-9 pl-9"
-                />
+                <div className="relative w-full sm:w-56">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    ref={searchInputRef}
+                    placeholder={t('page.searchPh')}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="h-9 pl-9"
+                  />
+                </div>
               </div>
             </div>
 
             {viewMode === 'calendar' ? (
-              <div className="rounded-xl border p-4">
+              <div className="rounded-xl border bg-card p-4">
                 <InterviewCalendarView
                   interviews={[...agendaDays.flatMap((d) => d.items), ...feedbackDue, ...past]
                     .filter((iv) => iv.scheduledAt)
@@ -357,128 +399,30 @@ export default function ClientInterviews() {
                   }}
                 />
               </div>
+            ) : listen[aktiv].length === 0 ? (
+              <p className="rounded-xl border bg-card px-4 py-8 text-center text-sm text-muted-foreground">
+                {aktiv === 'upcoming' ? (hasActiveFilters ? t('page.noConfirmedFilter') : t('page.noConfirmed')) : t('page.noneForFilter')}
+              </p>
             ) : (
-              <div className="space-y-6">
-                {/* Sie sind am Zug: Kandidat fragt eine andere Zeit an */}
-                {sectionVisible('counter') && counter.length > 0 && (
-                  <section>
-                    <h2 className="mb-1 px-2.5 text-sm font-semibold">
-                      Sie sind am Zug <span className="font-normal text-muted-foreground">· {counter.length}</span>
-                    </h2>
-                    <div className="space-y-0.5">
-                      {counter.map((iv) => (
-                        <AgendaRow
-                          key={iv.id}
-                          iv={iv}
-                          variant="counter"
-                          onDetails={openTermin('counter')}
-                          onRespondCounter={setCounterFor}
-                          onConfirmAlternative={handleConfirmAlternative}
-                          confirming={confirmingId === iv.id}
-                          onNewRequest={openNewRequest}
-                          onCancel={setCancelFor}
-                          onOpenGuide={handleOpenGuide}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {/* Agenda */}
-                {focus === null && (
-                  <section>
-                    {agendaDays.length === 0 ? (
-                      <p className="px-2.5 py-4 text-sm text-muted-foreground">
-                        Keine bestätigten Termine{hasActiveFilters ? ' für diesen Filter' : ''}.
-                      </p>
-                    ) : (
-                      agendaDays.map((day) => (
-                        <div key={day.key} className="mb-2">
-                          <p className="mb-0.5 px-2.5 pt-2 text-xs text-muted-foreground">{day.label}</p>
-                          <div className="space-y-0.5">
-                            {day.items.map((iv) => (
-                              <AgendaRow
-                                key={iv.id}
-                                iv={iv}
-                                variant="agenda"
-                                onDetails={openTermin('agenda')}
-                                onNewRequest={openNewRequest}
-                                onCancel={setCancelFor}
-                                onOpenGuide={handleOpenGuide}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </section>
-                )}
-
-                {/* Wartet auf den Kandidaten */}
-                {sectionVisible('awaiting') && awaiting.length > 0 && (
-                  <section>
-                    <h2 className="mb-1 px-2.5 text-sm font-semibold">
-                      Wartet auf den Kandidaten{' '}
-                      <span className="font-normal text-muted-foreground">· {awaiting.length}</span>
-                    </h2>
-                    <div className="space-y-0.5">
-                      {awaiting.map((iv) => (
-                        <AgendaRow
-                          key={iv.id}
-                          iv={iv}
-                          variant="awaiting"
-                          onDetails={openTermin('awaiting')}
-                          onNewRequest={openNewRequest}
-                          onCancel={setCancelFor}
-                          onRemind={handleRemind}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {/* Feedback fällig */}
-                {sectionVisible('feedback') && feedbackDue.length > 0 && (
-                  <section>
-                    <h2 className="mb-1 px-2.5 text-sm font-semibold">
-                      Feedback fällig <span className="font-normal text-muted-foreground">· {feedbackDue.length}</span>
-                    </h2>
-                    <div className="space-y-0.5">
-                      {feedbackDue.map((iv) => (
-                        <AgendaRow
-                          key={iv.id}
-                          iv={iv}
-                          variant="feedback"
-                          onDetails={openTermin('feedback')}
-                          onFeedback={setFeedbackFor}
-                          onNoShow={handleNoShow}
-                          onOpenGuide={handleOpenGuide}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {/* Vergangen */}
-                {focus === null && past.length > 0 && (
-                  <section>
-                    <button
-                      onClick={() => setShowPast((s) => !s)}
-                      className="flex items-center gap-1.5 px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                      aria-expanded={showPast}
-                    >
-                      <ChevronDown className={cn('h-4 w-4 transition-transform', !showPast && '-rotate-90')} />
-                      Vergangen · {past.length}
-                    </button>
-                    {showPast && (
-                      <div className="mt-1 space-y-0.5">
-                        {past.map((iv) => (
-                          <AgendaRow key={iv.id} iv={iv} variant="past" onDetails={openTermin('past')} onFeedback={setFeedbackFor} />
-                        ))}
-                      </div>
-                    )}
-                  </section>
-                )}
+              <div className="grid gap-2 sm:grid-cols-2">
+                {listen[aktiv].map((iv) => (
+                  <AgendaRow
+                    key={iv.id}
+                    karte
+                    iv={iv}
+                    variant={aktiv === 'upcoming' ? 'agenda' : aktiv}
+                    onDetails={openTermin(aktiv === 'upcoming' ? 'agenda' : aktiv)}
+                    onRespondCounter={aktiv === 'counter' ? setCounterFor : undefined}
+                    onConfirmAlternative={aktiv === 'counter' ? handleConfirmAlternative : undefined}
+                    confirming={confirmingId === iv.id}
+                    onNewRequest={aktiv === 'counter' || aktiv === 'upcoming' || aktiv === 'awaiting' ? openNewRequest : undefined}
+                    onCancel={aktiv === 'counter' || aktiv === 'upcoming' || aktiv === 'awaiting' ? setCancelFor : undefined}
+                    onRemind={aktiv === 'awaiting' ? handleRemind : undefined}
+                    onFeedback={aktiv === 'feedback' || aktiv === 'past' ? setFeedbackFor : undefined}
+                    onNoShow={aktiv === 'feedback' ? handleNoShow : undefined}
+                    onOpenGuide={aktiv === 'counter' || aktiv === 'upcoming' || aktiv === 'feedback' ? handleOpenGuide : undefined}
+                  />
+                ))}
               </div>
             )}
           </>
@@ -486,7 +430,7 @@ export default function ClientInterviews() {
 
         {processing && (
           <div className="fixed bottom-4 right-4 flex items-center gap-2 rounded-lg border bg-background px-3 py-2 text-sm shadow-lg">
-            <Loader2 className="h-4 w-4 animate-spin text-primary" /> Wird gespeichert …
+            <Loader2 className="h-4 w-4 animate-spin text-primary" /> {t('page.saving')}
           </div>
         )}
       </div>

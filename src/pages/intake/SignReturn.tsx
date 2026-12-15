@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CheckCircle2, TriangleAlert, XCircle } from 'lucide-react';
 
 /**
@@ -27,27 +28,16 @@ const AUSGANG: Record<string, Ausgang> = {
   decline: 'abgelehnt',
 };
 
-const TEXTE: Record<Ausgang, { titel: string; text: string }> = {
-  unterschrieben: {
-    titel: 'Unterschrift eingegangen',
-    text: 'Vielen Dank. Matchunt zeichnet gegen — danach starten wir die Suche. '
-        + 'Sie können dieses Fenster schließen.',
-  },
-  abgelehnt: {
-    titel: 'Sie haben die Unterschrift abgelehnt',
-    text: 'Der Vertrag ist damit nicht zustande gekommen und die Suche startet nicht. '
-        + 'Ihre Aufnahme bleibt gespeichert — melden Sie sich, wenn Sie etwas ändern möchten.',
-  },
-  abgebrochen: {
-    titel: 'Noch nicht unterschrieben',
-    text: 'Der Signaturvorgang wurde beendet, ohne dass eine Unterschrift zustande kam — '
-        + 'meist, weil das Fenster zu lange offen stand. Ihre Aufnahme ist gespeichert, '
-        + 'nichts ist verloren. Sie bekommen einen neuen Link; solange gilt kein Vertrag '
-        + 'und die Suche startet nicht.',
-  },
+/** Die Texte stehen in den Sprachdateien (clientFunnel: signReturn.*). */
+const TEXTE: Record<Ausgang, 'signed' | 'declined' | 'aborted'> = {
+  unterschrieben: 'signed',
+  abgelehnt: 'declined',
+  abgebrochen: 'aborted',
 };
 
-export default function SignReturn() {
+/** Headhunter unterschreiben auf /recruiter/unterschrift-fertig: gleiche Seite, du-Form (signReturnDu.*). Im Rahmen ist sie kaum zu sehen. */
+export default function SignReturn({ du = false }: { du?: boolean }) {
+  const { t } = useTranslation('clientFunnel');
   const event = useMemo(
     () => new URLSearchParams(window.location.search).get('event') ?? '',
     [],
@@ -66,18 +56,22 @@ export default function SignReturn() {
     }
   }, [event]);
 
-  const { titel, text } = TEXTE[ausgang];
+  const gruppe = du ? 'signReturnDu' : 'signReturn';
+  const titel = t(`${gruppe}.${TEXTE[ausgang]}Title`);
+  const text = t(`${gruppe}.${TEXTE[ausgang]}Text`);
   const Symbol = ausgang === 'unterschrieben' ? CheckCircle2
                : ausgang === 'abgelehnt' ? XCircle : TriangleAlert;
-  const farbe = ausgang === 'unterschrieben' ? 'text-emerald-600'
-              : ausgang === 'abgelehnt' ? 'text-destructive' : 'text-amber-600';
+  // Grün nur, wenn wirklich unterschrieben ist; Ablehnung und Abbruch ruhig grau (26.11.2026).
+  const farbe = ausgang === 'unterschrieben' ? 'text-emerald-600' : 'text-foreground';
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-sm text-center">
-        <Symbol className={`mx-auto mb-3 h-8 w-8 ${farbe}`} />
-        <h1 className="text-lg font-semibold">{titel}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{text}</p>
+        <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-secondary">
+          <Symbol className={`h-[22px] w-[22px] ${farbe}`} />
+        </span>
+        <h1 className="text-[22px] font-semibold leading-tight tracking-tight">{titel}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
       </div>
     </div>
   );

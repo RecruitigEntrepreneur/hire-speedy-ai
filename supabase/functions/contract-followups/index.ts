@@ -7,6 +7,7 @@ import { fail, json, preflight } from '../_shared/http.ts';
 import { serviceClient } from '../_shared/intake-core.ts';
 import { defaultCtx, interviewFailure } from '../_shared/interview-service.ts';
 import { contractCtx, runFollowups } from '../_shared/contract-service.ts';
+import { loadBillingSettings } from '../_shared/billing-config.ts';
 
 const CRON_TOKEN_NAME = 'contract-followups';
 
@@ -15,6 +16,7 @@ serve(async (req) => {
   if (pre) return pre;
   try {
     const db = serviceClient();
+    await loadBillingSettings(db);
     const token = req.headers.get('x-cron-token');
     if (!token) return fail('not_allowed', 'Nur für den täglichen Lauf.');
     const { data: valid, error } = await db.rpc('cron_token_valid', { _name: CRON_TOKEN_NAME, _token: token });

@@ -34,6 +34,8 @@ export interface AiCall {
   /** Werkzeugaufruf erzwingen -- fuer strukturierte Ausgaben. */
   tool?: { name: string; description?: string; parameters: unknown };
   signal?: AbortSignal;
+  /** Wofür (für Nutzung & Verhalten › Technik), z. B. „Matching“. Nur der Name, nie Inhalte. */
+  zweck?: string;
 }
 
 export interface AiResult {
@@ -98,18 +100,50 @@ export class AiError extends Error {
   }
 }
 
+/**
+ * Messung je Aufruf (Etappe F, 01.12.2026): Zweck, Modell, Dauer, Tokens, Erfolg in public.ki_aufrufe.
+ * Nie Eingaben oder Antworten. Darf den Aufruf nie aufhalten oder scheitern lassen.
+ */
+function messen(eintrag: { zweck?: string; modell: string; anbieter: string; dauer_ms: number; tokens_ein?: number | null; tokens_aus?: number | null; ok: boolean; fehler?: string | null }) {
+  const url = Deno.env.get('SUPABASE_URL');
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !key) return;
+  const zeile = {
+    zweck: (eintrag.zweck ?? 'ohne Angabe').slice(0, 60), modell: eintrag.modell.slice(0, 80), anbieter: eintrag.anbieter,
+    dauer_ms: Math.round(eintrag.dauer_ms), tokens_ein: eintrag.tokens_ein ?? null, tokens_aus: eintrag.tokens_aus ?? null,
+    ok: eintrag.ok, fehler: eintrag.fehler ? eintrag.fehler.slice(0, 200) : null,
+  };
+  fetch(`${url}/rest/v1/ki_aufrufe`, {
+    method: 'POST',
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify(zeile),
+  }).catch(() => undefined);
+}
+
 export async function aiChat(call: AiCall): Promise<AiResult> {
+  const start = performance.now();
   const p = provider();
+  const model = call.model ?? envModel() ?? DEFAULT_MODEL;
+  try {
+    const ergebnis = await aiChatOhneMessung(call, p, model);
+    messen({ zweck: call.zweck, modell: model, anbieter: p, dauer_ms: performance.now() - start, tokens_ein: ergebnis.usage?.ein, tokens_aus: ergebnis.usage?.aus, ok: true });
+    return ergebnis.result;
+  } catch (e) {
+    messen({ zweck: call.zweck, modell: model, anbieter: p, dauer_ms: performance.now() - start, ok: false, fehler: e instanceof AiError ? `${e.status ?? ''} ${e.message}` : 'Fehler' });
+    throw e;
+  }
+}
+
+async function aiChatOhneMessung(call: AiCall, p: AiProvider, model: string): Promise<{ result: AiResult; usage: { ein?: number; aus?: number } | null }> {
   const { url, key, keyName } = endpoint(p);
   if (!key) {
     // Beim Namen nennen: "AI gateway error" hat uns heute eine Stunde gekostet.
     throw new AiError(`${keyName} ist nicht gesetzt (Anbieter: ${p}).`);
   }
 
-  // Reihenfolge: was die Function ausdruecklich waehlt, schlaegt die
+  // Reihenfolge (in aiChat): was die Function ausdruecklich waehlt, schlaegt die
   // Umgebung; die Umgebung schlaegt die Vorgabe. Eine Function, die bewusst
   // ein bestimmtes Modell braucht, wird durch ein Experiment nicht umgebogen.
-  const model = call.model ?? envModel() ?? DEFAULT_MODEL;
   const messages = [
     ...(call.system ? [{ role: 'system', content: call.system }] : []),
     {
@@ -182,9 +216,12 @@ export async function aiChat(call: AiCall): Promise<AiResult> {
   }
 
   return {
-    content: message?.content ?? null,
-    toolArguments,
-    provider: p,
-    model,
+    result: {
+      content: message?.content ?? null,
+      toolArguments,
+      provider: p,
+      model,
+    },
+    usage: data?.usage ? { ein: Number(data.usage.prompt_tokens) || undefined, aus: Number(data.usage.completion_tokens) || undefined } : null,
   };
 }

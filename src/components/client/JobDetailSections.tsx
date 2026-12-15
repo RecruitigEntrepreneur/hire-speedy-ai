@@ -5,7 +5,7 @@ import {
   AlertTriangle,
   ArrowRight,
   CalendarClock,
-  Eye,
+  ChevronRight,
   Info,
   Lock,
   Pause,
@@ -44,12 +44,11 @@ import { InviteMemberDialog } from '@/components/organization/InviteMemberDialog
 import { useTeamData } from '@/hooks/useTeamData';
 import type { AgendaInterview } from '@/hooks/useClientInterviewAgenda';
 import { cn } from '@/lib/utils';
+import { fmtDayMonth, fmtTime, fmtWeekdayDayMonth } from '@/lib/localeFormat';
 
-const fmtTermin = (iso: string) =>
-  `${new Date(iso).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })}, ${new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`;
+const fmtTermin = (iso: string) => `${fmtWeekdayDayMonth(iso)}, ${fmtTime(iso)}`;
 
-const fmtTag = (iso: string) =>
-  new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+const fmtTag = (iso: string) => fmtDayMonth(iso);
 
 export interface JobAgendaSlice {
   feedbackDue: AgendaInterview[];
@@ -60,7 +59,7 @@ export interface JobAgendaSlice {
 
 // Termine & Feedback: vergangene Interviews ohne Feedback zuerst (die häufigste
 // Blockade), dann der nächste Termin — reine Navigation zu den sicheren Flows.
-export function JobTermineCard({ agenda }: { agenda: JobAgendaSlice }) {
+export function JobTermineCard({ agenda, empty }: { agenda: JobAgendaSlice; empty?: { title: string; text: string } }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
@@ -102,23 +101,39 @@ export function JobTermineCard({ agenda }: { agenda: JobAgendaSlice }) {
     });
   }
 
-  if (rows.length === 0) return null;
+  // Ohne Termine: nur auf Wunsch eine ruhige Karte, die erklärt, wie ein Interview zustande kommt.
+  if (rows.length === 0) {
+    if (!empty) return null;
+    return (
+      <div className="rounded-xl border bg-card p-5">
+        <div className="mb-1 flex items-center justify-between">
+          <p className="text-[15px] font-semibold tracking-tight">{t('jobdetail.termine.title')}</p>
+          <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs font-normal text-muted-foreground" onClick={() => navigate('/dashboard/interviews')}>
+            {t('jobdetail.termine.all')}
+            <ChevronRight className="h-3 w-3" />
+          </Button>
+        </div>
+        <p className="text-sm">{empty.title}</p>
+        <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{empty.text}</p>
+      </div>
+    );
+  }
   const more = agenda.upcoming.length - 1;
 
   return (
-    <div className="rounded-xl border bg-card p-4">
+    <div className="rounded-xl border bg-card p-5">
       <div className="mb-1 flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="text-[15px] font-semibold tracking-tight">
           {t('jobdetail.termine.title')}
         </p>
         <Button
           variant="ghost"
           size="sm"
-          className="h-8 gap-1 px-2 text-xs text-primary"
+          className="h-8 gap-1 px-2 text-xs font-normal text-muted-foreground"
           onClick={() => navigate('/dashboard/interviews')}
         >
           {t('jobdetail.termine.all')}
-          <ArrowRight className="h-3 w-3" />
+          <ChevronRight className="h-3 w-3" />
         </Button>
       </div>
       <div>
@@ -211,7 +226,7 @@ export function JobKonditionen({
               </td>
               <td className="py-1">
                 {t('jobdetail.konditionen.fee_value', { pct: feePercentage })}
-                <Badge variant="outline" className="ml-2 text-[10px] font-normal text-muted-foreground">
+                <Badge variant="outline" className="ml-2 border-transparent bg-secondary text-[10px] font-normal text-muted-foreground">
                   {t('jobdetail.konditionen.fee_hint')}
                 </Badge>
               </td>
@@ -227,8 +242,7 @@ export function JobKonditionen({
       </table>
 
       <div className="rounded-lg bg-muted/40 p-3">
-        <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+        <p className="mb-1 text-xs font-semibold text-muted-foreground">
           {t('jobdetail.konditionen.preview_title')}
         </p>
         <p className="text-sm italic text-muted-foreground">

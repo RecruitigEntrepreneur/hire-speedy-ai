@@ -263,6 +263,27 @@ export async function deleteEvent(token: string, eventId: string) {
   await graph(token, `/me/events/${encodeURIComponent(eventId)}`, { method: 'DELETE' });
 }
 
+/** Termin im Kalender, wie ihn der Demo-Abgleich braucht. */
+export interface KalenderEintrag { id: string; startMs: number; subject: string }
+
+/**
+ * Termine im eigenen Kalender zwischen from und to. Über calendarView, weil /me/events/{id} auch Termine findet,
+ * die in „Gelöschte Elemente“ liegen; gelöschte fehlen hier (Demo-Abgleich, 30.11.2026).
+ */
+export async function eventsBetween(token: string, fromMs: number, toMs: number): Promise<KalenderEintrag[]> {
+  const liste: KalenderEintrag[] = [];
+  const iso = (ms: number) => new Date(ms).toISOString();
+  let url: string | null = `/me/calendarView?startDateTime=${encodeURIComponent(iso(fromMs))}&endDateTime=${encodeURIComponent(iso(toMs))}&$select=id,subject,start&$top=200`;
+  for (let seite = 0; url && seite < 10; seite++) {
+    const data = await graph(token, url);
+    for (const e of (data?.value ?? []) as Array<{ id?: string; subject?: string; start?: { dateTime: string } }>) {
+      if (e.id) liste.push({ id: String(e.id), startMs: e.start ? parseUtc(e.start) : NaN, subject: String(e.subject ?? '') });
+    }
+    url = typeof data?.['@odata.nextLink'] === 'string' ? data['@odata.nextLink'] : null;
+  }
+  return liste;
+}
+
 export async function cancelEvent(token: string, eventId: string, comment: string) {
   await graph(token, `/me/events/${encodeURIComponent(eventId)}/cancel`, { method: 'POST', body: JSON.stringify({ comment }) });
 }

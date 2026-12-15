@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { CircleCheck, FileText, Loader2, Send, ShieldCheck, TriangleAlert, Users } from 'lucide-react';
-import { CONSENT_TEXT } from './consentText';
+import { cn } from '@/lib/utils';
+import { M3Hinweis, M3Kopf, M3Liste, M3Zeile } from './m3';
+import { CircleCheck, CircleHelp, ClipboardCheck, FileText, Loader2, TriangleAlert } from 'lucide-react';
 import { isFailure, type GuestDraft, type PackageSummary } from '@/hooks/useGuestIntake';
-import { FIRMA_LABEL, fehlendeFirmenangaben, firmierungAus } from '../../../../supabase/functions/_shared/firma-pflicht';
+import { fehlendeFirmenangaben, firmierungAus } from '../../../../supabase/functions/_shared/firma-pflicht';
 import {
   CONTRACTING_BUDGET_HINWEIS, CONTRACTING_EINLEITUNG, CONTRACTING_OHNE_BUDGET, CONTRACTING_PUNKTE,
   CONTRACTING_SCHLUSS, CONTRACTING_ZUSTIMMUNG, budgetZeile,
@@ -35,7 +35,8 @@ interface Props {
   contracting?: { dayRateMin: number | null; dayRateMax: number | null } | null;
   summary: { label: string; value: string }[];
   openQuestions: number;
-  onSubmit: (signerName: string) => Promise<any>;
+  /** `signer`: wer den Vertrag unterschreibt. Steht hier, damit es danach ohne Zwischenseite weitergeht. */
+  onSubmit: (signerName: string, signer: { self: boolean; name?: string; email?: string }) => Promise<any>;
   onForward: () => void;
   onBack: () => void;
   /** Firmenangaben ergänzen und sofort neu prüfen. */
@@ -45,9 +46,18 @@ interface Props {
 }
 
 export function SummaryStep({ draft, packages, framework, contracting, summary, openQuestions, onSubmit, onForward, onBack, onRecheckCompany, onRefreshDraft }: Props) {
+  const { t } = useTranslation('clientFunnel');
+  // Wortlaut der Zustimmung in der Sprache des Kunden; deutsch zeichengleich mit consentText.ts.
+  const consentLines = [t('summary.consent1'), t('summary.consent2'), t('summary.consent3')];
   const chosenPackage = packages?.find((p) => p.key === draft.selected_package_key) ?? null;
   const [signer, setSigner] = useState(draft.contact_name ?? '');
   const [consent, setConsent] = useState(false);
+  // Klick auf den Button ohne Haken: Block hervorheben statt stumm grau bleiben.
+  const [mahnen, setMahnen] = useState(false);
+  const consentRef = useRef<HTMLLabelElement>(null);
+  const [selbst, setSelbst] = useState(true);
+  const [andererName, setAndererName] = useState('');
+  const [andereMail, setAndereMail] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
@@ -56,7 +66,7 @@ export function SummaryStep({ draft, packages, framework, contracting, summary, 
     setBusy(true);
     setError(null);
     setMissing([]);
-    const res = await onSubmit(signer.trim());
+    const res = await onSubmit(signer.trim(), selbst ? { self: true } : { self: false, name: andererName.trim(), email: andereMail.trim() });
     setBusy(false);
     if (isFailure(res)) {
       setError(res.message);
@@ -110,113 +120,97 @@ export function SummaryStep({ draft, packages, framework, contracting, summary, 
   };
   const ustFalsch = kritisch.includes('company_vat_id');
 
-  const canSubmit = consent && signer.trim().length >= 3 && !busy && !firmaOffen && !firmaLaeuft;
+  // Ohne Rahmenvertrag folgt die Unterschrift. Steht er schon, wird die Position nur beauftragt.
+  const fragtUnterzeichner = !framework;
+  const andererOk = selbst || !fragtUnterzeichner || (andererName.trim().length >= 3 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(andereMail.trim()));
+  // Ohne Haken bleibt der Button klickbar und zeigt auf die Bestätigung.
+  const bereitOhneHaken = signer.trim().length >= 3 && andererOk && !busy && !firmaOffen && !firmaLaeuft;
+  const canSubmit = consent && bereitOhneHaken;
+  const absenden = () => {
+    if (!consent) {
+      setMahnen(true);
+      consentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      consentRef.current?.querySelector<HTMLButtonElement>('button[role="checkbox"]')?.focus({ preventScroll: true });
+      return;
+    }
+    void submit();
+  };
 
+  // Stil M3 (26.11.2026): Kopf mittig, graue Liste, graue Hinweise, Wahl als graue Zeilen,
+  // „Beauftragung anfragen“ blau über die volle Breite, Weiterleiten als Link darunter.
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      <div>
-        <h2 className="text-xl font-bold tracking-tight">{contracting ? 'Prüfen und anfragen' : 'Prüfen und beauftragen'}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Das ist der Stand, den unsere Recruiter bekommen — ohne Ihren Firmennamen.
-        </p>
-      </div>
+    <div className="space-y-5">
+      <M3Kopf icon={ClipboardCheck} titel={contracting ? t('summary.titleRequest') : t('summary.titleOrder')} lead={t('summary.lead')} />
 
-      <Card>
-        <CardContent className="p-5">
-          <dl className="space-y-2.5 text-sm">
-            {summary.map((row) => (
-              <div key={row.label} className="flex flex-col gap-0.5 sm:flex-row sm:gap-3">
-                <dt className="w-44 shrink-0 text-muted-foreground">{row.label}</dt>
-                <dd className="font-medium">{row.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </CardContent>
-      </Card>
+      <M3Liste zeilen={summary.map((row) => [row.label, <span className="font-medium">{row.value}</span>])} />
 
       {firmaLaeuft && !firmaOffen && (
-        <Alert>
-          <Loader2 className="h-4 w-4 animate-spin" />
-          <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-            Wir prüfen gerade Ihre Firmenangaben — das dauert meist nur wenige Sekunden.
-            {versuche.current >= 15 && onRecheckCompany && (
-              <button type="button" onClick={neuPruefen} className="underline underline-offset-2">Jetzt prüfen</button>
-            )}
-          </AlertDescription>
-        </Alert>
+        <M3Hinweis icon={Dreht}>
+          {t('summary.companyChecking')}
+          {versuche.current >= 15 && onRecheckCompany && (
+            <> <button type="button" onClick={neuPruefen} className="font-medium text-klick hover:underline">{t('summary.checkNow')}</button></>
+          )}
+        </M3Hinweis>
       )}
 
       {firmaOffen && (
-        <Card className="border-amber-500/50 bg-amber-500/5">
-          <CardContent className="space-y-3 p-5">
-            <div>
-              <p className="text-sm font-semibold">Für die Vereinbarung fehlt noch etwas zu Ihrer Firma</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Ohne vollständige Firmierung und Anschrift können wir keinen Vertrag ausstellen.
-                Ergänzen Sie die Angaben hier, dann geht es gleich weiter.
-              </p>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {([
-                ['company_legal_name', 'Vollständige Firmierung', true],
-                ['company_street', 'Straße und Hausnummer', true],
-                ['company_postal_code', 'PLZ', false],
-                ['company_city', 'Ort', false],
-              ] as const).map(([key, label, span]) => (
-                <div key={key} className={span ? 'sm:col-span-2' : undefined}>
-                  <Label htmlFor={`firma-${key}`} className="text-xs text-muted-foreground">
-                    {label} <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    id={`firma-${key}`}
-                    value={firma[key]}
-                    onChange={(e) => setFirma((f) => ({ ...f, [key]: e.target.value }))}
-                    aria-invalid={(!firma[key].trim() || kritisch.includes(key)) || undefined}
-                    className="mt-1 bg-background"
-                  />
-                </div>
-              ))}
-              <div className="sm:col-span-2">
-                <Label htmlFor="firma-company_vat_id" className="text-xs text-muted-foreground">USt-IdNr. (optional)</Label>
+        <div className="space-y-3 rounded-[14px] bg-secondary p-4">
+          <div>
+            <p className="text-sm font-semibold">{t('summary.companyMissingTitle')}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t('summary.companyMissingText')}</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {([
+              ['company_legal_name', t('contact.legalName'), true],
+              ['company_street', t('contact.street'), true],
+              ['company_postal_code', t('contact.postalCode'), false],
+              ['company_city', t('contact.city'), false],
+            ] as const).map(([key, label, span]) => (
+              <div key={key} className={span ? 'sm:col-span-2' : undefined}>
+                <Label htmlFor={`firma-${key}`} className="text-xs text-muted-foreground">
+                  {label} <span className="text-muted-foreground">*</span>
+                </Label>
                 <Input
-                  id="firma-company_vat_id"
-                  value={firma.company_vat_id}
-                  onChange={(e) => setFirma((f) => ({ ...f, company_vat_id: e.target.value }))}
-                  aria-invalid={ustFalsch || undefined}
-                  placeholder="z. B. DE123456789"
-                  className="mt-1 bg-background"
+                  id={`firma-${key}`}
+                  value={firma[key]}
+                  onChange={(e) => setFirma((f) => ({ ...f, [key]: e.target.value }))}
+                  aria-invalid={(!firma[key].trim() || kritisch.includes(key)) || undefined}
+                  className="mk3-feld-hell mt-1.5 h-11"
                 />
-                {ustFalsch && (
-                  <p className="mt-1 text-[11px] text-destructive">
-                    Die USt-IdNr. passt nicht zum üblichen Format. Korrigieren Sie sie oder lassen Sie das Feld leer.
-                  </p>
-                )}
               </div>
+            ))}
+            <div className="sm:col-span-2">
+              <Label htmlFor="firma-company_vat_id" className="text-xs text-muted-foreground">{t('summary.vatOptional')}</Label>
+              <Input
+                id="firma-company_vat_id"
+                value={firma.company_vat_id}
+                onChange={(e) => setFirma((f) => ({ ...f, company_vat_id: e.target.value }))}
+                aria-invalid={ustFalsch || undefined}
+                placeholder={t('summary.vatPlaceholder')}
+                className="mk3-feld-hell mt-1.5 h-11"
+              />
+              {ustFalsch && <p className="mt-1 text-[11px] font-medium">{t('summary.vatInvalid')}</p>}
             </div>
-            {kritisch.filter((k) => k !== 'company_vat_id').length > 0 && (
-              <p className="text-xs text-destructive">
-                Es fehlt noch: {kritisch.filter((k) => k !== 'company_vat_id').map((k) => FIRMA_LABEL[k] ?? k).join(', ')}
-              </p>
-            )}
-            {firmaFehler && <p className="text-xs text-destructive">{firmaFehler}</p>}
-            <Button onClick={neuPruefen} disabled={pruefe || !onRecheckCompany} className="gap-2">
-              {pruefe && <Loader2 className="h-4 w-4 animate-spin" />} Speichern und neu prüfen
-            </Button>
-          </CardContent>
-        </Card>
+          </div>
+          {kritisch.filter((k) => k !== 'company_vat_id').length > 0 && (
+            <p className="text-xs font-medium">
+              {t('common.missing', {
+                fields: kritisch.filter((k) => k !== 'company_vat_id').map((k) => t(`fieldLabel.${k}`, { defaultValue: k })).join(', '),
+              })}
+            </p>
+          )}
+          {firmaFehler && <p className="text-xs font-medium">{firmaFehler}</p>}
+          <Button size="lg" onClick={neuPruefen} disabled={pruefe || !onRecheckCompany} className="w-full gap-2 rounded-full">
+            {pruefe && <Loader2 className="h-4 w-4 animate-spin" />} {t('summary.saveAndRecheck')}
+          </Button>
+        </div>
       )}
 
       {openQuestions > 0 && (
-        <Alert>
-          <TriangleAlert className="h-4 w-4" />
-          <AlertDescription className="text-xs">
-            {openQuestions === 1 ? 'Eine Frage ist' : `${openQuestions} Fragen sind`} noch offen. Sie können
-            trotzdem einreichen — je vollständiger das Briefing, desto gezielter suchen unsere Recruiter.{' '}
-            <button type="button" onClick={onBack} className="underline underline-offset-2">
-              Zurück zur Aufnahme
-            </button>
-          </AlertDescription>
-        </Alert>
+        <M3Hinweis icon={CircleHelp}>
+          {t('summary.openQuestions', { count: openQuestions })}{' '}
+          <button type="button" onClick={onBack} className="font-medium text-klick hover:underline">{t('summary.backToCapture')}</button>
+        </M3Hinweis>
       )}
 
       {/* Das gewaehlte Paket, nicht die ganze Liste: hier steht, was der Kunde
@@ -224,106 +218,142 @@ export function SummaryStep({ draft, packages, framework, contracting, summary, 
       {contracting && <ContractingKarte budget={contracting} />}
 
       {!contracting && chosenPackage && (
-        <Card className="border-primary/25">
-          <CardContent className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4 text-sm">
-            <Badge variant="secondary" className="gap-1.5 font-normal">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-              {chosenPackage.name} · {chosenPackage.fee_percent} % Erfolgshonorar
-            </Badge>
-            <span className="text-muted-foreground">
-              fällig erst bei Einstellung · {chosenPackage.payment_terms_days} Tage netto
-              {chosenPackage.continuity_days
-                ? ` · erneuter Suchlauf in den ersten ${chosenPackage.continuity_days} Tagen`
-                : ''}
-            </span>
-          </CardContent>
-        </Card>
+        <div className="rounded-[14px] bg-secondary p-4 text-sm">
+          <p className="font-medium">{t('summary.packageBadge', { name: chosenPackage.name, percent: chosenPackage.fee_percent })}</p>
+          <span className="text-muted-foreground">
+            {chosenPackage.continuity_days
+              ? t('summary.packageTermsContinuity', { days: chosenPackage.payment_terms_days, continuity: chosenPackage.continuity_days })
+              : t('summary.packageTerms', { days: chosenPackage.payment_terms_days })}
+          </span>
+        </div>
       )}
 
-      <Card>
-        <CardContent className="space-y-4 p-5">
-          <div>
-            <Label htmlFor="signer" className="text-xs text-muted-foreground">
-              Ihr Name <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="signer"
-              value={signer}
-              onChange={(e) => setSigner(e.target.value)}
-              placeholder="Vor- und Nachname"
-              className="mt-1"
-            />
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              Wird zusammen mit Zeitpunkt und AGB-Fassung als Nachweis Ihrer Bestätigung gespeichert.
-            </p>
-          </div>
+      <div className="space-y-4 border-t pt-5">
+        <div>
+          <Label htmlFor="signer" className="text-xs text-muted-foreground">
+            {t('summary.signerLabel')} <span className="text-muted-foreground">*</span>
+          </Label>
+          <Input
+            id="signer"
+            value={signer}
+            onChange={(e) => setSigner(e.target.value)}
+            placeholder={t('common.namePlaceholder')}
+            className="mt-1.5 h-11"
+          />
+          <p className="mt-1.5 text-[11px] text-muted-foreground">{t('summary.signerHint')}</p>
+        </div>
 
-          <div className="rounded-lg border bg-muted/40 p-4">
-            <label className="flex cursor-pointer items-start gap-3">
-              <Checkbox
-                checked={consent}
-                onCheckedChange={(v) => setConsent(v === true)}
-                className="mt-0.5"
-                aria-describedby="consent-text"
-              />
-              <span id="consent-text" className="space-y-1.5 text-xs leading-relaxed text-foreground/90">
-                {contracting
-                  ? <span className="block">{CONTRACTING_ZUSTIMMUNG}</span>
-                  : CONSENT_TEXT.map((line) => <span key={line} className="block">{line}</span>)}
-              </span>
-            </label>
-          </div>
-
-          {error && (
-            <Alert variant="destructive">
-              <TriangleAlert className="h-4 w-4" />
-              <AlertDescription className="text-xs">
-                {error}
-                {missing.length > 0 && (
-                  <ul className="mt-1.5 list-inside list-disc">
-                    {missing.map((m) => <li key={m}>{m}</li>)}
-                  </ul>
-                )}
-              </AlertDescription>
-            </Alert>
+        <label
+          ref={consentRef}
+          className={cn(
+            'flex cursor-pointer items-start gap-3 rounded-[14px] border-2 bg-secondary p-4 transition-colors',
+            // Blau statt Rot: das Formular zeigt bewusst keine Ampel (intake-m3.css).
+            consent ? 'border-transparent' : mahnen ? 'border-klick ring-4 ring-klick/20' : 'border-klick/50',
           )}
+        >
+          <Checkbox
+            checked={consent}
+            onCheckedChange={(v) => { setConsent(v === true); if (v === true) setMahnen(false); }}
+            className="mt-0.5 h-5 w-5 rounded-md border-2 border-klick data-[state=checked]:border-primary"
+            aria-describedby="consent-text"
+            aria-invalid={mahnen || undefined}
+          />
+          <span id="consent-text" className="space-y-1.5 text-xs leading-relaxed text-foreground/90">            {contracting
+              ? <span className="block">{CONTRACTING_ZUSTIMMUNG}</span>
+              : consentLines.map((line) => <span key={line} className="block">{line}</span>)}
+          </span>
+        </label>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={submit} disabled={!canSubmit} className="gap-2" variant="hero">
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              {framework && !contracting ? 'Position beauftragen' : 'Beauftragung anfragen'}
-            </Button>
-            <Button variant="outline" onClick={onForward} className="gap-2">
-              <Users className="h-4 w-4" /> An Entscheider weiterleiten
-            </Button>
-          </div>
+        {fragtUnterzeichner && (
+          <fieldset className="space-y-2.5">
+            <legend className="mb-2 text-sm font-medium">{t('signerChoice.question')}</legend>
+            <M3Zeile
+              gewaehlt={selbst}
+              onClick={() => setSelbst(true)}
+              titel={signer.trim() ? t('signerChoice.selfName', { name: signer.trim() }) : t('signerChoice.self')}
+              text={t('signerChoice.selfText')}
+            />
+            <M3Zeile
+              gewaehlt={!selbst}
+              onClick={() => setSelbst(false)}
+              titel={t('signerChoice.other')}
+              text={t('signerChoice.otherText')}
+            />
+            {!selbst && (
+              <div className="grid gap-3 pt-1 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="anderer-name" className="text-xs text-muted-foreground">{t('signerChoice.name')}</Label>
+                  <Input id="anderer-name" value={andererName} onChange={(e) => setAndererName(e.target.value)} placeholder={t('signerChoice.namePlaceholder')} className="mt-1.5 h-11" />
+                </div>
+                <div>
+                  <Label htmlFor="andere-mail" className="text-xs text-muted-foreground">{t('signerChoice.email')}</Label>
+                  <Input id="andere-mail" type="email" value={andereMail} onChange={(e) => setAndereMail(e.target.value)} placeholder={t('signerChoice.emailPlaceholder')} className="mt-1.5 h-11" />
+                </div>
+              </div>
+            )}
+          </fieldset>
+        )}
 
-          <p className="text-[11px] text-muted-foreground">
+        {error && (
+          <M3Hinweis icon={TriangleAlert}>
+            {error}
+            {missing.length > 0 && (
+              <ul className="mt-1.5 list-inside list-disc">
+                {missing.map((m) => <li key={m}>{m}</li>)}
+              </ul>
+            )}
+          </M3Hinweis>
+        )}
+
+        <div className="space-y-3 pt-1 text-center">
+          {!consent && bereitOhneHaken && (
+            <p className={cn('text-xs font-medium', mahnen ? 'text-klick' : 'text-muted-foreground')} aria-live="polite">
+              {t('summary.consentHint')}
+            </p>
+          )}
+          <Button
+            size="lg"
+            onClick={absenden}
+            disabled={!bereitOhneHaken}
+            aria-disabled={!canSubmit || undefined}
+            className={cn('w-full gap-2 rounded-full', !consent && 'opacity-60')}
+          >
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+            {framework && !contracting ? t('summary.order') : t('summary.request')}
+          </Button>
+          <button type="button" onClick={onForward} className="text-sm font-medium text-klick hover:underline">{t('summary.forward')}</button>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
             {contracting
-              ? 'Mit dem Absenden kommt noch kein Vertrag zustande. Besteht noch kein Rahmenvertrag, '
-                + 'unterschreiben Sie ihn im nächsten Schritt digital; erst danach starten wir die Suche.'
+              ? t('summary.noteContracting')
               : framework
-              ? `Der Auftrag läuft unter Ihrem Rahmenvertrag ${framework.agreement_number} `
-                + `zu ${framework.fee_percent} % — keine erneute Unterschrift nötig.`
-              : 'Mit dem Absenden kommt noch kein Vertrag zustande. Wir prüfen Ihre Anfrage und melden uns.'}
+              ? t('summary.noteFramework', { number: framework.agreement_number, percent: framework.fee_percent })
+              : t('summary.noteRequest')}
           </p>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
+}
+
+/** Drehendes Symbol, solange die Firmenprüfung läuft. */
+function Dreht({ className }: { className?: string }) {
+  return <Loader2 className={cn(className, 'animate-spin')} />;
 }
 
 /** Die Konditionen für Contracting. Der Text lebt in _shared/contracting-konditionen.ts,
  *  damit Seite, Eingangsbestätigung und Nachweis dasselbe sagen. Die Aufteilung
  *  des Tagessatzes steht hier bewusst NICHT (Entscheidung 25.09.2026). */
 export function ContractingKarte({ budget }: { budget: { dayRateMin: number | null; dayRateMax: number | null } }) {
+  const { t } = useTranslation('clientFunnel');
+  // Die Texte darunter (CONTRACTING_*) kommen aus _shared/contracting-konditionen.ts: derselbe
+  // Wortlaut wie Eingangsbestätigung und Nachweis, deshalb vorerst nur deutsch.
   const zeile = budgetZeile(budget.dayRateMin, budget.dayRateMax);
   return (
     <Card className="border-primary/25">
       <CardContent className="space-y-4 p-5">
         <div className="flex items-center gap-2">
           <FileText className="h-4 w-4 text-primary" />
-          <p className="text-sm font-semibold">Konditionen Contracting</p>
+          <p className="text-sm font-semibold">{t('summary.contractingTitle')}</p>
         </div>
         <p className="text-sm text-muted-foreground">{CONTRACTING_EINLEITUNG}</p>
 

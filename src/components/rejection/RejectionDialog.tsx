@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, ChevronRight, ChevronLeft, Send, AlertCircle } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { RejectionReasonSelector, REJECTION_CATEGORIES } from './RejectionReasonSelector';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useTranslation } from 'react-i18next';
 
 interface Submission {
   id: string;
@@ -32,6 +32,7 @@ interface RejectionDialogProps {
 }
 
 export function RejectionDialog({ open, onOpenChange, submission, onSuccess, notice }: RejectionDialogProps) {
+  const { t } = useTranslation('clientCandidates');
   const [step, setStep] = useState(1);
   const [reasonCategory, setReasonCategory] = useState('');
   const [customFeedback, setCustomFeedback] = useState('');
@@ -60,12 +61,12 @@ export function RejectionDialog({ open, onOpenChange, submission, onSuccess, not
 
       if (error) throw error;
 
-      toast.success('Absage gespeichert. Der Headhunter informiert den Kandidaten.');
+      toast.success(t('rejection.saved'));
       handleClose();
       onSuccess();
     } catch (error: any) {
       console.error('Rejection error:', error);
-      toast.error('Fehler beim Ablehnen: ' + (error.message || 'Unbekannter Fehler'));
+      toast.error(t('rejection.error', { message: error.message || t('rejection.unknownError') }));
     } finally {
       setProcessing(false);
     }
@@ -75,106 +76,62 @@ export function RejectionDialog({ open, onOpenChange, submission, onSuccess, not
 
   if (!submission) return null;
 
+  // Apple-Stil (22.11.2026, Vorschlag 1): zwei Schritte – erst der Grund, dann Hinweis und Bestätigen.
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>
-            {step === 1 && 'Ablehnungsgrund auswählen'}
-            {step === 2 && 'Feedback hinzufügen'}
-            {step === 3 && 'Ablehnung bestätigen'}
-          </DialogTitle>
+          <DialogTitle>{step === 1 ? t('rejection.step1') : t('rejection.step3')}</DialogTitle>
+          <DialogDescription>
+            <span className="font-medium text-foreground">{submission.candidate.full_name}</span> · {submission.job.title}
+          </DialogDescription>
         </DialogHeader>
 
-        {notice && <p className="rounded-md border border-amber-500/30 bg-amber-500/[0.06] px-3 py-2 text-sm">{notice}</p>}
+        {notice && <p className="rounded-md bg-secondary px-3 py-2 text-sm">{notice}</p>}
 
-        <div className="py-4">
-          {/* Step 1: Select Reason */}
-          {step === 1 && (
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Wählen Sie den Hauptgrund für die Ablehnung von <span className="font-medium">{submission.candidate.full_name}</span>:
-              </p>
-              <RejectionReasonSelector value={reasonCategory} onChange={setReasonCategory} />
+        {step === 1 && (
+          <div className="space-y-1 text-sm">
+            <p className="font-medium">{t('rejection.question')}</p>
+            <RejectionReasonSelector value={reasonCategory} onChange={setReasonCategory} />
+            <p className="pt-2 text-xs text-muted-foreground">{t('rejection.why')}</p>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-3 text-sm">
+            <div className="flex items-center justify-between gap-3 border-b pb-2.5">
+              <span className="text-muted-foreground">{t('rejection.reason')}</span>
+              <span className="font-medium">{selectedCategory?.label}</span>
             </div>
-          )}
-
-          {/* Step 2: Custom Feedback */}
-          {step === 2 && (
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Fügen Sie optional zusätzliches Feedback hinzu, das dem Recruiter helfen kann:
-              </p>
+            <div className="space-y-1.5">
+              <p className="font-medium">{t('rejection.noteLabel')} <span className="font-normal text-muted-foreground">· {t('rejection.optional')}</span></p>
               <Textarea
-                placeholder="Zusätzliches Feedback (optional)..."
+                placeholder={t('rejection.feedbackPlaceholder')}
                 value={customFeedback}
                 onChange={(e) => setCustomFeedback(e.target.value)}
-                rows={4}
+                rows={3}
               />
-              <Alert>
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>
-                  Dieses Feedback wird dem Recruiter mitgeteilt, um zukünftige Einreichungen zu verbessern.
-                </AlertDescription>
-              </Alert>
             </div>
-          )}
+            <p className="text-xs text-muted-foreground">{t('rejection.confirmHint')}</p>
+          </div>
+        )}
 
-          {/* Step 3: Preview */}
-          {step === 3 && (
-            <div className="space-y-4">
-              <div className="rounded-lg border border-border p-4 space-y-3">
-                <div>
-                  <p className="text-xs text-muted-foreground">Kandidat</p>
-                  <p className="font-medium">{submission.candidate.full_name}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Position</p>
-                  <p className="font-medium">{submission.job.title} bei {submission.job.company_name}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Ablehnungsgrund</p>
-                  <p className="font-medium">{selectedCategory?.label}</p>
-                </div>
-                {customFeedback && (
-                  <div>
-                    <p className="text-xs text-muted-foreground">Zusätzliches Feedback</p>
-                    <p className="text-sm">{customFeedback}</p>
-                  </div>
-                )}
-              </div>
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>
-                  Der Headhunter wird informiert und übernimmt die Absage an den Kandidaten.
-                </AlertDescription>
-              </Alert>
-            </div>
-          )}
-        </div>
-
-        <DialogFooter className="flex justify-between">
+        <DialogFooter className="gap-2 sm:justify-between">
           <div>
-            {step > 1 && (
-              <Button variant="outline" onClick={() => setStep(step - 1)} disabled={processing}>
-                <ChevronLeft className="h-4 w-4 mr-1" />
-                Zurück
-              </Button>
+            {step === 2 && (
+              <Button variant="ghost" onClick={() => setStep(1)} disabled={processing}>{t('rejection.back')}</Button>
             )}
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 max-md:w-full max-md:[&>button]:flex-1">
             <Button variant="outline" onClick={handleClose} disabled={processing}>
-              Abbrechen
+              {t('rejection.cancel')}
             </Button>
-            {step < 3 ? (
-              <Button onClick={() => setStep(step + 1)} disabled={!reasonCategory}>
-                Weiter
-                <ChevronRight className="h-4 w-4 ml-1" />
-              </Button>
+            {step === 1 ? (
+              <Button onClick={() => setStep(2)} disabled={!reasonCategory}>{t('rejection.next')}</Button>
             ) : (
               <Button variant="destructive" onClick={handleSubmit} disabled={processing}>
-                {processing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Send className="h-4 w-4 mr-2" />}
-                Ablehnen & Benachrichtigen
+                {processing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {t('rejection.submit')}
               </Button>
             )}
           </div>

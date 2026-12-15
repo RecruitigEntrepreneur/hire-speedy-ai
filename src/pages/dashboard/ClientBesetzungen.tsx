@@ -1,54 +1,48 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Loader2, Search } from 'lucide-react';
+import { ChevronDown, Loader2, Search } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { useBesetzungen, type BesetzungGroup, type BesetzungItem } from '@/lib/besetzungApi';
-import { useClientTasks, type ClientTask } from '@/lib/clientTasksApi';
+import { useClientTasks } from '@/lib/clientTasksApi';
 import { BesetzungCard } from '@/components/besetzungen/BesetzungParts';
-import { BesetzungWindow } from '@/components/besetzungen/BesetzungWindow';
-import { INTRO, dayMonth, eur } from '@/components/besetzungen/besetzungView';
+import { BesetzungWindow, type BesetzungForm } from '@/components/besetzungen/BesetzungWindow';
+import { introOf, dayMonth, eur } from '@/components/besetzungen/besetzungView';
+import { useTranslation } from 'react-i18next';
 import { OfferTaskWindow } from '@/components/offers/OfferTaskWindow';
 import { ContractTaskWindow } from '@/components/contracts/ContractTaskWindow';
-import { ClientTaskWindow } from '@/components/client/tasks/ClientTaskWindow';
+import { StellenTitelKurz } from '@/components/client/StellenTitelKurz';
 
 /**
- * Kunden-Seite „Besetzungen“ (Etappe 2, 25.10.2026): ersetzt „Angebote“ und „Placements“.
- * Alles nach dem Interview in vier Reitern: Im Angebot · Bis zum Start · Im Haus ·
- * Abgeschlossen. Klick auf eine Karte öffnet das Fenster „Besetzung · Name“, bei einem
- * Angebot das vorhandene Angebots-Fenster. Rechnungen: eigener Bereich (Etappe 3).
+ * Kunden-Seite „Besetzungen“ (Etappe 2, 25.10.2026; Umbau Nachbesetzung 11.11.2026, K3):
+ * ersetzt „Angebote“ und „Placements“. Alles nach dem Interview in vier Reitern: Im Angebot ·
+ * Bis zum Start · Im Haus · Abgeschlossen. Klick auf eine Karte öffnet das Fenster
+ * „Besetzung · Name“, bei einem Angebot das vorhandene Angebots-Fenster.
+ * Adresse: ?besetzung=<submissionId> öffnet das Fenster, &melden=ende direkt „Besetzung endet“
+ * (Aufgabe „… hat vor dem Start abgesagt“). Rechnungen: eigener Bereich.
  */
 
-const TABS: { key: BesetzungGroup; label: string }[] = [
-  { key: 'angebot', label: 'Im Angebot' },
-  { key: 'start', label: 'Bis zum Start' },
-  { key: 'haus', label: 'Im Haus' },
-  { key: 'ab', label: 'Abgeschlossen' },
-];
-
-const EMPTY: Record<BesetzungGroup, string> = {
-  angebot: 'Gerade läuft kein Angebot. Ein Angebot machen Sie im Bewerberprofil nach dem Interview.',
-  start: 'Niemand zwischen Zusage und erstem Arbeitstag.',
-  haus: 'Noch niemand im Haus, der über Matchunt kam.',
-  ab: 'Noch nichts abgeschlossen. Hier landen Besetzungen nach dem Continuity-Zeitraum bzw. 6 Monate nach Start, dazu Nichtantritte und Ausgeschiedene.',
-};
+// Beschriftung und leere Listen: clientPlacements:page.tabs.<key> bzw. page.empty.<key>
+const TABS: { key: BesetzungGroup }[] = [{ key: 'angebot' }, { key: 'start' }, { key: 'haus' }, { key: 'ab' }];
 
 function Kpi({ label, value, sub, onClick }: { label: string; value: string; sub?: string | null; onClick?: () => void }) {
   const inner = (
     <>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-xl font-semibold">{value}</p>
-      {sub && <p className="truncate text-xs text-muted-foreground">{sub}</p>}
+      <p className="text-xs text-muted-foreground max-sm:text-[10.5px] max-sm:leading-tight">{label}</p>
+      <p className="text-xl font-semibold max-sm:text-sm max-sm:tabular-nums">{value}</p>
+      {sub && <p className="truncate text-xs text-muted-foreground max-sm:text-[10.5px]">{sub}</p>}
     </>
   );
   return onClick
-    ? <button type="button" onClick={onClick} className="rounded-xl border bg-card px-4 py-3 text-left transition-colors hover:border-foreground/30">{inner}</button>
-    : <div className="rounded-xl border bg-card px-4 py-3">{inner}</div>;
+    ? <button type="button" onClick={onClick} className="rounded-xl border bg-card px-4 py-3 max-sm:px-2 max-sm:py-2 text-left transition-colors hover:border-foreground/30">{inner}</button>
+    : <div className="rounded-xl border bg-card px-4 py-3 max-sm:px-2 max-sm:py-2">{inner}</div>;
 }
 
 export default function ClientBesetzungen() {
+  const { t } = useTranslation('clientPlacements');
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const q = useBesetzungen();
@@ -58,7 +52,7 @@ export default function ClientBesetzungen() {
   const [winFor, setWinFor] = useState<string | null>(null);
   const [offerFor, setOfferFor] = useState<string | null>(null);
   const [contractFor, setContractFor] = useState<string | null>(null);
-  const [startTask, setStartTask] = useState<ClientTask | null>(null);
+  const [initialForm, setInitialForm] = useState<BesetzungForm | null>(null);
 
   const items = useMemo(() => q.data?.items ?? [], [q.data]);
   const taskSubs = useMemo(() => new Set((tasks.data?.tasks ?? []).map((t) => t.submissionId).filter(Boolean) as string[]), [tasks.data]);
@@ -67,6 +61,7 @@ export default function ClientBesetzungen() {
     for (const i of items) m.set(i.jobId, { id: i.jobId, title: i.jobTitle, n: (m.get(i.jobId)?.n ?? 0) + 1 });
     return [...m.values()];
   }, [items]);
+  const aktiveStelle = jobFilter ? jobs.find((j) => j.id === jobFilter) ?? null : null;
   const filtered = useMemo(() => {
     const s = search.trim().toLowerCase();
     return items.filter((i) => (!jobFilter || i.jobId === jobFilter) && (!s || `${i.name} ${i.jobTitle} ${i.recruiterName ?? ''}`.toLowerCase().includes(s)));
@@ -83,16 +78,20 @@ export default function ClientBesetzungen() {
   const tab: BesetzungGroup = asked && TABS.some((t) => t.key === asked) ? asked : fallback;
   const setTab = (key: BesetzungGroup) => { const next = new URLSearchParams(params); next.set('reiter', key); setParams(next, { replace: true }); };
 
-  // Direkt ins Fenster (Glocke, Mail): ?besetzung=<submissionId>
+  // Direkt ins Fenster (Glocke, Mail, Aufgabe): ?besetzung=<submissionId>[&melden=ende]
   useEffect(() => {
     const sub = params.get('besetzung');
     if (!sub || !q.data) return;
     const hit = q.data.items.find((i) => i.submissionId === sub);
-    if (hit) { if (hit.group === 'angebot') setOfferFor(sub); else setWinFor(sub); }
-    const next = new URLSearchParams(params); next.delete('besetzung'); if (hit) next.set('reiter', hit.group); setParams(next, { replace: true });
+    const melden = params.get('melden');
+    if (hit) {
+      if (hit.group === 'angebot') setOfferFor(sub);
+      else { setInitialForm(melden === 'ende' && hit.can?.endReport ? 'end' : null); setWinFor(sub); }
+    }
+    const next = new URLSearchParams(params); next.delete('besetzung'); next.delete('melden'); if (hit) next.set('reiter', hit.group); setParams(next, { replace: true });
   }, [params, q.data, setParams]);
 
-  const open = (i: BesetzungItem) => (i.group === 'angebot' ? setOfferFor(i.submissionId) : setWinFor(i.submissionId));
+  const open = (i: BesetzungItem) => { setInitialForm(null); if (i.group === 'angebot') setOfferFor(i.submissionId); else setWinFor(i.submissionId); };
   const current = items.find((i) => i.submissionId === winFor) ?? null;
   const list = filtered.filter((i) => i.group === tab);
   const k = q.data?.kpis;
@@ -101,50 +100,66 @@ export default function ClientBesetzungen() {
     <DashboardLayout>
       <div className="mx-auto max-w-4xl space-y-5">
         <div>
-          <h1 className="text-2xl font-bold">Besetzungen</h1>
-          <p className="text-sm text-muted-foreground">Alles nach dem Interview: Angebot, Zusage, Vertrag, Start, Continuity.</p>
+          <h1 className="text-2xl font-bold">{t('page.title')}</h1>
+          <p className="text-sm text-muted-foreground">{t('page.subtitle')}</p>
         </div>
 
         {q.isLoading ? (
           <div className="flex justify-center py-12"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : q.error ? (
-          <p className="text-sm text-destructive">{q.error instanceof Error ? q.error.message : 'Die Besetzungen konnten nicht geladen werden.'}</p>
+          <p className="text-sm text-destructive">{q.error instanceof Error ? q.error.message : t('page.loadError')}</p>
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <Kpi label={`Besetzt ${new Date().getFullYear()}`} value={String(k?.placedThisYear ?? 0)} sub="unterschrieben" />
-              <Kpi label="Offene Rechnungen" value={k?.openInvoiceCents ? eur(k.openInvoiceCents) : '0 €'} sub="zu den Rechnungen" onClick={() => navigate('/dashboard/rechnungen')} />
-              <Kpi label="Nächster Start" value={k?.nextStart ? dayMonth(k.nextStart.date) : '–'} sub={k?.nextStart?.name ?? null} />
+            {/* Handy (17.11.2026): drei kleine Kacheln nebeneinander statt untereinander */}
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+              <Kpi label={t('page.placedYear', { year: new Date().getFullYear() })} value={String(k?.placedThisYear ?? 0)} sub={t('page.signed')} />
+              <Kpi label={t('page.openInvoices')} value={eur(k?.openInvoiceCents ?? 0)} sub={t('page.toInvoices')} onClick={() => navigate('/dashboard/rechnungen')} />
+              <Kpi label={t('page.nextStart')} value={k?.nextStart ? dayMonth(k.nextStart.date) : '–'} sub={k?.nextStart?.name ?? null} />
             </div>
 
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {TABS.map((t) => (
-                  <Button key={t.key} size="sm" variant={tab === t.key ? 'default' : 'outline'} className="h-8" onClick={() => setTab(t.key)}>
-                    {t.label} ({counts[t.key]})
-                  </Button>
-                ))}
-                <div className="relative ml-auto w-full sm:w-56">
-                  <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-                  <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, Stelle, Headhunter" className="h-8 pl-8 text-sm" aria-label="Suchen" />
-                </div>
-              </div>
-              {jobs.length > 1 && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Button size="sm" variant={jobFilter ? 'outline' : 'secondary'} className="h-7 text-xs" onClick={() => setJobFilter(null)}>Alle Stellen</Button>
-                  {jobs.map((j) => (
-                    <Button key={j.id} size="sm" variant={jobFilter === j.id ? 'secondary' : 'outline'} className="h-7 max-w-[16rem] text-xs" onClick={() => setJobFilter(jobFilter === j.id ? null : j.id)}>
-                      <span className="truncate">{j.title}</span>&nbsp;· {j.n}
-                    </Button>
+              {/* Apple-Stil (22.11.2026): Reiter als ruhige graue Pillen, die Stelle über ein Menü statt zwei Zeilen Pillen */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div role="tablist" className="handy-wischen flex min-w-0 gap-1 max-md:w-full">
+                  {TABS.map((tb) => (
+                    <button key={tb.key} type="button" role="tab" aria-selected={tab === tb.key} onClick={() => setTab(tb.key)}
+                      className={cn('h-8 shrink-0 whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-colors', tab === tb.key ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground')}>
+                      {t(`page.tabs.${tb.key}`)} <span className="font-normal">{counts[tb.key]}</span>
+                    </button>
                   ))}
                 </div>
-              )}
-              <p className="text-sm text-muted-foreground">{INTRO[tab]}</p>
+                <div className="ml-auto flex w-full items-center gap-2 sm:w-auto">
+                  {jobs.length > 1 && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="sm" className="h-8 max-w-[14rem] shrink-0 gap-1.5 text-xs">
+                          <span className="truncate">{aktiveStelle ? <StellenTitelKurz titel={aktiveStelle.title} /> : t('page.allJobs')}</span>
+                          <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-72">
+                        <DropdownMenuItem className="cursor-pointer" onClick={() => setJobFilter(null)}><span className={cn(!jobFilter && 'font-medium')}>{t('page.allJobs')}</span></DropdownMenuItem>
+                        {jobs.map((j) => (
+                          <DropdownMenuItem key={j.id} className="cursor-pointer justify-between gap-3" onClick={() => setJobFilter(j.id)}>
+                            <span className={cn('truncate', jobFilter === j.id && 'font-medium')}>{j.title}</span>
+                            <span className="text-xs text-muted-foreground">{j.n}</span>
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                  <div className="relative w-full sm:w-56">
+                    <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                    <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('page.searchPlaceholder')} className="h-8 pl-8 text-sm" aria-label={t('page.search')} />
+                  </div>
+                </div>
+              </div>
+              <p className="text-sm text-muted-foreground">{introOf(tab)}</p>
             </div>
 
             <div className="space-y-2">
               {list.length === 0 ? (
-                <p className={cn('rounded-xl border bg-muted/30 px-4 py-6 text-center text-sm text-muted-foreground')}>{search || jobFilter ? 'Nichts gefunden.' : EMPTY[tab]}</p>
+                <p className="rounded-xl border bg-card px-4 py-6 text-center text-sm text-muted-foreground">{search || jobFilter ? t('page.nothingFound') : t(`page.empty.${tab}`)}</p>
               ) : list.map((i) => <BesetzungCard key={i.submissionId} item={i} hasTask={taskSubs.has(i.submissionId)} onOpen={() => open(i)} />)}
             </div>
           </>
@@ -152,11 +167,14 @@ export default function ClientBesetzungen() {
       </div>
 
       <BesetzungWindow
-        item={current} open={!!current} onOpenChange={(o) => { if (!o) setWinFor(null); }}
+        item={current} open={!!current} initialForm={initialForm}
+        onOpenChange={(o) => { if (!o) { setWinFor(null); setInitialForm(null); } }}
         onContract={(sub) => { setWinFor(null); setContractFor(sub); }}
-        onStartCheck={(i) => {
-          const t = (tasks.data?.tasks ?? []).find((x) => x.key === `start:${i.placement?.id}`) ?? null;
-          if (t) { setWinFor(null); setStartTask(t); } else navigate(`/dashboard/aufgaben`);
+        onOpenSubmission={(sub) => {
+          const hit = items.find((i) => i.submissionId === sub);
+          setInitialForm(null);
+          setWinFor(sub);
+          if (hit) setTab(hit.group);
         }}
       />
       <OfferTaskWindow submissionId={offerFor} open={!!offerFor} onOpenChange={(o) => { if (!o) setOfferFor(null); }}
@@ -164,7 +182,6 @@ export default function ClientBesetzungen() {
         onReject={() => offerFor && navigate(`/dashboard/candidates/${offerFor}`, { state: { open: 'reject' } })}
         onContract={() => { const s = offerFor; setOfferFor(null); setContractFor(s); }} />
       <ContractTaskWindow submissionId={contractFor} open={!!contractFor} onOpenChange={(o) => { if (!o) setContractFor(null); }} />
-      <ClientTaskWindow task={startTask} open={!!startTask} onOpenChange={(o) => { if (!o) setStartTask(null); }} handlers={null} />
     </DashboardLayout>
   );
 }

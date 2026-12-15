@@ -1,0 +1,181 @@
+/* Neue Sektion HD9 „Dein Büro ist eingerichtet“ (Für Headhunter, 02.12.2026): Fassung von Plattform 60.8 „Galerie“
+   (neu/pf8-galerie). Kopf, Feld, Karten und Galerie sind 1:1 aus pf8.css, s602.css, s603.css und pf4.css übernommen,
+   alle Klassen, Variablen und Keyframes auf hd9- umbenannt, damit nichts mit dem Original zusammenstößt.
+   Neu sind nur wenige Bausteine für die Inhalte (Honorar, Quellen der Akte, Aufgaben, Logo-Feld), gebaut aus den
+   vorhandenen Formen (Termin-Zeile, Stand, Plakette). Alle Karten 560 px breit (keine breite Vergleichs-Karte). */
+
+/* Kopf auf blauem Feld (s602 + pf8 + pf4-unter) */
+.mu .hd9 { --hd9-w: clamp(280px, 85vw, 560px); --hd9-h: 600px;
+  --hd9-rand: max(var(--mu-rand), calc((100% - var(--mu-breit)) / 2 + var(--mu-rand)));
+  padding: clamp(72px, 9vw, 136px) 0 clamp(56px, 7vw, 104px); background: var(--mu-feld); color: var(--mu-feld-tx); }
+.mu .hd9-h2 { max-width: 18ch; font-size: clamp(32px, 4.4vw, 60px); line-height: 1.06; }
+.mu .hd9-unter { margin: clamp(16px, 1.8vw, 24px) 0 0; max-width: 46ch; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.45; color: color-mix(in srgb, var(--mu-feld-tx) 84%, var(--mu-feld)); text-wrap: pretty; }
+.mu .hd9-knoepfe { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.mu .hd9 .hd9-knoepfe .mu-knopf { background: var(--mu-feld-tx); color: var(--mu-feld); }
+.mu .hd9 .hd9-knoepfe .hd9-zweit { background: color-mix(in srgb, var(--mu-feld-tx) 16%, transparent); color: var(--mu-feld-tx); }
+.mu .hd9-note { margin: 16px 0 0; }
+.mu .hd9 .hd9-note { color: color-mix(in srgb, var(--mu-feld-tx) 75%, transparent); }
+
+/* Karte (s602-k) */
+.mu .hd9-k { display: flex; flex-direction: column; min-width: 0; padding: clamp(20px, 2.4vw, 32px); border-radius: var(--mu-r); background: var(--mu-fl); border: 1px solid var(--mu-ln); overflow: hidden; }
+.mu .hd9-kt { margin: 0 0 clamp(18px, 2vw, 28px); font-family: var(--mu-fh), sans-serif; font-size: clamp(20px, 1.9vw, 26px); line-height: 1.15; font-weight: var(--mu-hw); letter-spacing: var(--mu-hs); text-wrap: balance; }
+.mu .hd9-bild { display: flex; flex-direction: column; gap: 10px; flex: 1; transition: opacity 0.4s; }
+.mu .hd9-bild.weg { opacity: 0.45; }
+
+/* Ein Stück App: Fläche wie eine Karte der Plattform */
+.mu .hd9-app { display: flex; flex-direction: column; padding: 18px 20px; border-radius: var(--mu-r-klein); background: var(--mu-bg); border: 1px solid color-mix(in srgb, var(--mu-ln) 70%, transparent); font-size: 14px; line-height: 1.4; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05); }
+.mu .hd9-k .hd9-app:first-child { flex: 1; }
+.mu .hd9-ruhig { opacity: 0.62; box-shadow: none; }
+.mu .hd9-titel { display: block; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.mu .hd9-app small { display: block; font-size: 13px; color: var(--mu-ls); }
+
+.mu .hd9-ein { opacity: 0; transform: translateY(5px); transition: opacity 0.4s var(--mu-leicht), transform 0.4s var(--mu-leicht); }
+.mu .hd9-ein.an { opacity: 1; transform: none; }
+
+/* Reiter oben im Fenster (Etappen der Aufnahme) */
+.mu .hd9-etappen { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 14px; font-size: 12.5px; color: var(--mu-ls); }
+.mu .hd9-etappen .da { color: var(--mu-tx); font-weight: 600; box-shadow: 0 2px 0 var(--mu-ak); padding-bottom: 3px; }
+.mu .hd9-hinweis { margin: 4px 0 0; font-size: 13px; color: var(--mu-ls); }
+.mu .hd9-hinweis b { font-weight: 600; color: var(--mu-tx); }
+.mu .hd9-felder { margin: 12px 0 0; }
+.mu .hd9-felder > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-top: 1px solid color-mix(in srgb, var(--mu-ln) 60%, transparent); }
+.mu .hd9-felder dt { color: var(--mu-tx); white-space: nowrap; }
+.mu .hd9-felder dt span { display: inline-block; font-size: 12.5px; color: var(--mu-ls); }
+.mu .hd9-felder dd { margin: 0; text-align: right; font-weight: 500; min-width: 0; }
+.mu .hd9-felder dd.hd9-fehlt { color: var(--mu-ak); font-weight: 500; }
+
+.mu .hd9-knopf { display: flex; align-items: center; justify-content: center; min-height: 40px; margin-top: auto; padding: 0 18px; border-radius: var(--mu-rk); background: var(--mu-fl2); color: var(--mu-ls); font-size: 14.5px; font-weight: 500; transition: background 0.3s, color 0.3s, transform 0.15s; }
+.mu .hd9-felder + .hd9-knopf, .mu .hd9-block + .hd9-knopf, .mu .hd9-termine + .hd9-knopf, .mu .hd9-hinweis + .hd9-knopf { margin-top: 16px; }
+.mu .hd9-knopf.bereit { background: var(--mu-ak); color: var(--mu-akt); }
+.mu .hd9-knopf.druck { transform: scale(0.96); }
+.mu .hd9-knopf.fest { background: var(--mu-fl2); color: var(--mu-tx); }
+
+/* Kopf eines Fensters (Jobkarte) */
+.mu .hd9-jobkopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.mu .hd9-mitte { align-items: center; flex-wrap: wrap; }
+.mu .hd9-wer { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.mu .hd9-wer .hd9-titel { white-space: nowrap; }
+.mu .hd9-person { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--mu-fl2); border: 2px solid var(--mu-bg); overflow: hidden; position: relative; }
+.mu .hd9-person svg { width: 100%; height: 100%; fill: color-mix(in srgb, var(--mu-ls) 55%, transparent); }
+.mu .hd9-wer .hd9-person { width: 34px; height: 34px; }
+.mu .hd9-stand { flex: none; padding: 3px 10px; border-radius: var(--mu-rk); background: color-mix(in srgb, var(--mu-ak) 14%, transparent); color: var(--mu-ak); font-style: normal; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.mu .hd9-stand.wechsel { animation: hd9-rein 0.35s both; }
+@keyframes hd9-rein { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+/* Fortschritt in Stücken (Weg der Suche) */
+.mu .hd9-weg { display: flex; gap: 4px; margin-top: 16px; }
+.mu .hd9-weg i { flex: 1; height: 4px; border-radius: 2px; background: var(--mu-ln); transition: background 0.5s; }
+.mu .hd9-weg i.an { background: var(--mu-ak); }
+
+/* Notizen: graue Zeilen */
+.mu .hd9-block { padding: 10px 0 2px; border-top: 1px solid color-mix(in srgb, var(--mu-ln) 60%, transparent); }
+.mu .hd9-block u { display: block; height: 7px; margin: 8px 0; border-radius: 4px; background: color-mix(in srgb, var(--mu-tx) 12%, transparent); text-decoration: none; }
+
+/* Zeiten zur Wahl */
+.mu .hd9-termine { display: grid; gap: 6px; margin-top: 14px; }
+.mu .hd9-termine > div { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--mu-r-klein); border: 1px solid color-mix(in srgb, var(--mu-ln) 70%, transparent); transition: opacity 0.4s, border-color 0.3s, background 0.3s; }
+.mu .hd9-termine b { width: 2em; font-weight: 600; }
+.mu .hd9-termine span { flex: 1; color: var(--mu-ls); }
+.mu .hd9-termine .wahl { border-color: var(--mu-ak); background: color-mix(in srgb, var(--mu-ak) 8%, transparent); }
+.mu .hd9-termine .wahl span { color: var(--mu-tx); }
+.mu .hd9-termine .blass { opacity: 0.4; }
+.mu .hd9-termine i { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--mu-ak); color: var(--mu-akt); }
+
+/* Liste mit Haken (Stände) */
+.mu .hd9-staende { list-style: none; margin: 14px 0 0; padding: 0; }
+.mu .hd9-staende li { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid color-mix(in srgb, var(--mu-ln) 60%, transparent); color: var(--mu-ls); transition: color 0.4s; }
+.mu .hd9-staende li i { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--mu-ln); color: transparent; transition: background 0.4s, border-color 0.4s, color 0.4s; }
+.mu .hd9-staende li.ok { color: var(--mu-tx); }
+.mu .hd9-staende li.ok i { background: var(--mu-ak); border-color: var(--mu-ak); color: var(--mu-akt); }
+.mu .hd9-staende li.dran { font-weight: 600; color: var(--mu-tx); }
+.mu .hd9-oben { margin-top: 14px; }
+
+/* 1 · Stellen für dich: Honorar rechts im Kopf (Form wie „im Rennen“ der Such-Karte) */
+.mu .hd9-honorar { flex: none; text-align: right; white-space: nowrap; }
+.mu .hd9-honorar b { display: block; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--mu-ak); font-variant-numeric: tabular-nums; }
+.mu .hd9-felder dd { font-variant-numeric: tabular-nums; }
+.mu .hd9-ruhig .hd9-honorar b { color: var(--mu-tx); }
+
+/* 2 · Kandidatenakte: Lebenslauf und Profiltext als Quellen (Form wie die Termin-Zeilen) */
+.mu .hd9-quellen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.mu .hd9-quelle { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 12px; border-radius: var(--mu-r-klein); border: 1px dashed var(--mu-ln); transition: border-color 0.3s, background 0.3s; }
+.mu .hd9-quelle > svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--mu-ls); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.3s; }
+.mu .hd9-quelle > span { min-width: 0; }
+.mu .hd9-quelle b { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mu .hd9-app .hd9-quelle small { font-size: 12px; line-height: 1.3; }
+.mu .hd9-quelle.an { border-style: solid; border-color: color-mix(in srgb, var(--mu-ln) 70%, transparent); }
+.mu .hd9-quelle.fertig { border-style: solid; border-color: var(--mu-ak); background: color-mix(in srgb, var(--mu-ak) 8%, transparent); }
+.mu .hd9-quelle.fertig > svg { stroke: var(--mu-ak); }
+.mu .hd9-quelle.fertig small { color: var(--mu-ak); }
+
+/* 4 · Termine: Kalender-Eintrag mit Logo-Feld (weißes Feld wie die Werkzeug-Kacheln in 60.3) */
+.mu .hd9-logo { display: grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 5px; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px var(--mu-ln); }
+.mu .hd9-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.mu .hd9-kal { display: flex; align-items: center; gap: 10px; }
+.mu .hd9-kal > span:not(.hd9-logo) { flex: 1; min-width: 0; }
+.mu .hd9-kal b { display: block; font-size: 14px; font-weight: 600; }
+.mu .hd9-eintrag { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 12px; border-radius: var(--mu-r-klein); border-left: 3px solid var(--mu-ak); background: color-mix(in srgb, var(--mu-ak) 8%, transparent); }
+.mu .hd9-eintrag > span:first-child { flex: 1; min-width: 0; }
+.mu .hd9-eintrag b { display: block; font-weight: 600; }
+
+/* 5 · Heute zu tun: Aufgaben mit Knopf, die Liste füllt das Fenster */
+.mu .hd9-aufgaben { display: flex; flex: 1; flex-direction: column; list-style: none; margin: 14px 0 0; padding: 0; }
+.mu .hd9-aufgaben li { display: flex; flex: 1; align-items: center; gap: 12px; min-height: 52px; border-top: 1px solid color-mix(in srgb, var(--mu-ln) 60%, transparent); transition: color 0.4s; }
+.mu .hd9-aufgaben li > i { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--mu-ln); color: transparent; transition: background 0.4s, border-color 0.4s, color 0.4s; }
+.mu .hd9-aufgaben li > span { flex: 1; min-width: 0; }
+.mu .hd9-aufgaben b { display: block; font-weight: 600; transition: color 0.4s; }
+.mu .hd9-aufgaben em { flex: none; padding: 4px 11px; border-radius: var(--mu-rk); background: color-mix(in srgb, var(--mu-ak) 14%, transparent); color: var(--mu-ak); font-style: normal; font-size: 12.5px; font-weight: 500; white-space: nowrap; transition: background 0.3s, color 0.3s, transform 0.15s; }
+.mu .hd9-aufgaben li.druck em { background: var(--mu-ak); color: var(--mu-akt); transform: scale(0.94); }
+.mu .hd9-aufgaben li.ok > i { background: var(--mu-ak); border-color: var(--mu-ak); color: var(--mu-akt); }
+.mu .hd9-aufgaben li.ok b { color: var(--mu-ls); font-weight: 500; }
+.mu .hd9-aufgaben li.ok em { background: var(--mu-fl2); color: var(--mu-ls); }
+
+/* Galerie (pf8): Die Reihe reicht bis an den Bildschirmrand, beginnt aber an der Textkante, damit die nächste Karte
+   rechts herausschaut. */
+.mu .hd9-bahn { margin-top: clamp(36px, 4.5vw, 56px); }
+.mu .hd9-flaeche { position: relative; display: flex; align-items: flex-start; gap: 20px;
+  padding: 8px var(--hd9-rand) 40px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--hd9-rand); scrollbar-width: none; overscroll-behavior-x: contain; scroll-margin-top: 24px; }
+.mu .hd9-flaeche::-webkit-scrollbar { display: none; }
+/* Mit der Maus ziehen wie Wischen: Hand-Zeiger, beim Ziehen kein Einrasten (das kommt beim Loslassen) und kein Markieren */
+@media (hover: hover) and (pointer: fine) { .mu .hd9-flaeche { cursor: grab; } }
+.mu .hd9-flaeche.zieht { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+.mu .hd9-flaeche.zieht .hd9-platz { pointer-events: none; }
+/* Angeheftet: die Bahn ist so hoch wie die Reihe plus ihr seitlicher Weg; die Reihe klebt mittig im Bildschirm und
+   wird von der Seite aus seitlich geschoben, nicht mehr selbst gescrollt. */
+.mu .hd9-kleber.an { position: sticky; top: var(--hd9-oben, 0px); }
+.mu .hd9-kleber.an .hd9-flaeche { overflow-x: hidden; scroll-snap-type: none; }
+/* Handy angeheftet: Karten auf ihre natürliche Höhe festlegen und als Ganzes verkleinern, bis sie in den Bildschirm
+   passen. Senkrechtes Wischen scrollt die Seite (und schiebt so die Reihe), seitliches Wischen schiebt sie direkt. */
+.mu .hd9-kleber.an.handy .hd9-flaeche { padding-top: 8px; padding-bottom: 12px; touch-action: pan-y; }
+.mu .hd9-kleber.an.handy .hd9-platz { height: var(--hd9-kh); zoom: var(--hd9-zoom); }
+.mu .hd9-kleber.an.handy .hd9-steuer { margin-top: 0; }
+.mu .hd9-flaeche:focus-visible { outline: 2px solid var(--mu-feld-tx); outline-offset: -4px; border-radius: 14px; }
+.mu .hd9-platz { flex: none; width: var(--hd9-w); height: var(--hd9-h); scroll-snap-align: start; }
+.mu .hd9-platz > .hd9-k { height: 100%; color: var(--mu-tx); border-color: transparent; box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.5); }
+
+.mu .hd9-steuer { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: -12px; }
+.mu .hd9-punkte { display: flex; align-items: center; }
+.mu .hd9-punkte button { position: relative; width: 18px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; transition: width 0.3s; }
+.mu .hd9-punkte button::after { content: ""; position: absolute; left: 5px; top: 12px; width: 8px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--mu-feld-tx) 40%, transparent); transition: width 0.3s, background 0.3s; }
+.mu .hd9-punkte button.da { width: 36px; }
+.mu .hd9-punkte button.da::after { width: 26px; background: var(--mu-feld-tx); }
+.mu .hd9-pfeile { display: flex; gap: 10px; }
+.mu .hd9-pfeile button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--mu-feld-tx) 18%, transparent); color: var(--mu-feld-tx); cursor: pointer; transition: background 0.2s, opacity 0.2s, transform 0.15s; }
+.mu .hd9-pfeile button:hover:not(:disabled) { background: color-mix(in srgb, var(--mu-feld-tx) 30%, transparent); }
+.mu .hd9-pfeile button:active:not(:disabled) { transform: scale(0.94); }
+.mu .hd9-pfeile button:disabled { opacity: 0.35; cursor: default; }
+.mu .hd9-punkte button:focus-visible, .mu .hd9-pfeile button:focus-visible { outline: 2px solid var(--mu-feld-tx); outline-offset: 3px; border-radius: 8px; }
+/* Handy: alle Karten so hoch wie die längste, die Fenster in den Karten füllen die Höhe aus. Gewischt wird mit dem
+   Daumen, die Pfeile fallen weg. */
+@media (max-width: 767px) {
+  .mu .hd9-flaeche { gap: 12px; align-items: stretch; }
+  .mu .hd9-platz { height: auto; min-height: 0; }
+  .mu .hd9-pfeile { display: none; }
+}
+@media (max-width: 480px) { .mu .hd9-app { padding: 16px; } .mu .hd9-felder dt span { display: block; } .mu .hd9-quellen { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) {
+  .mu .hd9-ein, .mu .hd9-bild, .mu .hd9-knopf, .mu .hd9-quelle, .mu .hd9-aufgaben li, .mu .hd9-aufgaben em { transition: none; }
+  .mu .hd9-stand.wechsel { animation: none; }
+  .mu .hd9-punkte button, .mu .hd9-punkte button::after, .mu .hd9-pfeile button { transition: none; }
+}

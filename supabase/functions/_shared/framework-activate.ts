@@ -58,5 +58,56 @@ export async function rahmenvertragWirksam(
 
   const { data, error } = await db.from('client_framework_agreements')
     .update(patch).eq('id', rv.id).select('*').single();
+  if (!error && data) await unterzeichnerInsTeam(db, data);
   return { data: data ?? null, error: error?.message ?? null };
+}
+
+/**
+ * Wer für die Firma unterschrieben hat, gehört mit der Gegenzeichnung zum Team.
+ *
+ * Befund (Live-Test 30.11.2026): Eine zweite Person einer bekannten Firma
+ * (gleiche Domain) unterschreibt; der Rahmenvertrag hängt an der bestehenden
+ * Firma und trägt schon ein anderes Kundenkonto. Sichtbar ist er nur für
+ * client_user_id und Firmenmitglieder -- die neue Person war beides nicht und
+ * sah „Noch kein Rahmenvertrag“. Die Gegenzeichnung ist Matchunts Prüfung der
+ * Zuordnung (der Kunde liest beim Absenden „Ihr Ansprechpartner prüft…“);
+ * deshalb hier und nicht schon beim Abgleich der Domain.
+ *
+ * Bestehende Mitgliedschaften bleiben, wie sie sind (keine Rolle wird
+ * geändert). Wirft nie: Die Gegenzeichnung darf daran nicht scheitern.
+ */
+export async function unterzeichnerInsTeam(db: SupabaseClient, rv: Record<string, any>): Promise<void> {
+  try {
+    if (!rv.organization_id) return;
+    const konten = new Set<string>();
+    if (rv.client_user_id) konten.add(rv.client_user_id);
+    let unterzeichner: string | null = null;
+    if (rv.customer_signer_email) {
+      const { data: p } = await db.from('profiles').select('user_id')
+        .ilike('email', String(rv.customer_signer_email).trim()).maybeSingle();
+      unterzeichner = p?.user_id ?? null;
+      if (unterzeichner) konten.add(unterzeichner);
+    }
+    if (!konten.size) return;
+
+    const { data: org } = await db.from('organizations').select('owner_id').eq('id', rv.organization_id).maybeSingle();
+    const neu = [...konten].filter((id) => id !== org?.owner_id);
+    if (neu.length) {
+      const jetzt = new Date().toISOString();
+      const { error } = await db.from('organization_members').upsert(
+        neu.map((user_id) => ({ organization_id: rv.organization_id, user_id, role: 'admin', status: 'active', joined_at: jetzt })),
+        { onConflict: 'organization_id,user_id', ignoreDuplicates: true },
+      );
+      if (error) console.warn('[framework-activate] Unterzeichner nicht ins Team:', error.message);
+    }
+
+    // Ohne eingetragenes Kundenkonto übernimmt der Unterzeichner (nie überschreiben).
+    if (!rv.client_user_id && unterzeichner) {
+      const { error } = await db.from('client_framework_agreements')
+        .update({ client_user_id: unterzeichner }).eq('id', rv.id).is('client_user_id', null);
+      if (error) console.warn('[framework-activate] Kundenkonto nicht nachgetragen:', error.message);
+    }
+  } catch (e) {
+    console.warn('[framework-activate] Team nicht ergänzt:', e instanceof Error ? e.message : e);
+  }
 }

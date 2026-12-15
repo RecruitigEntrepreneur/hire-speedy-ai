@@ -421,6 +421,9 @@ verify_jwt = false
 [functions.termin-seite]
 verify_jwt = false
 
+[functions.demo-termin]
+verify_jwt = false
+
 # LinkedIn-Rücksprung nach der Anmeldung: LinkedIn ruft ohne Matchunt-Token auf;
 # geprüft wird über den einmaligen state.
 [functions.linkedin-callback]
@@ -471,4 +474,31 @@ verify_jwt = false
 
 # Stand des Arbeitsvertrags für den Kandidaten (29.10.2026): Seite ohne Konto, der persönliche Link ist der Zugang.
 [functions.contract-status]
+verify_jwt = false
+
+[functions.buchhaltung-taeglich]
+verify_jwt = false
+
+[functions.aufgaben-mail]
+verify_jwt = false
+
+[functions.abrechnung]
+verify_jwt = true
+
+[functions.buchhaltung]
+verify_jwt = true
+
+[functions.nutzung-posthog]
+verify_jwt = true
+
+[functions.abbrecher-melden]
+verify_jwt = false
+
+[functions.abbrecher-mail]
+verify_jwt = true
+
+[functions.nutzung-bericht]
+verify_jwt = false
+
+[functions.website-chat]
 verify_jwt = false

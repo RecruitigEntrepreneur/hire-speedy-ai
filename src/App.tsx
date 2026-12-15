@@ -7,7 +7,6 @@ import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from "
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { loginPathFor } from "@/lib/recruiterLogin";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -20,6 +19,8 @@ import ClientJobDetail from "./pages/dashboard/ClientJobDetail";
 import CandidateDetail from "./pages/dashboard/CandidateDetail";
 import ClientBewerberPage from "./pages/dashboard/ClientBewerberPage";
 import ClientAufgaben from "./pages/dashboard/ClientAufgaben";
+import ClientTour from "./pages/dashboard/ClientTour";
+import RecruiterTour from "./pages/recruiter/RecruiterTour";
 import ClientBesetzungen from "./pages/dashboard/ClientBesetzungen";
 import ClientMessages from "./pages/dashboard/ClientMessages";
 import ClientSettings from "./pages/dashboard/ClientSettings";
@@ -34,12 +35,12 @@ import JobDetail from "./pages/recruiter/JobDetail";
 import RecruiterCandidates from "./pages/recruiter/RecruiterCandidates";
 import RecruiterSubmissions from "./pages/recruiter/RecruiterSubmissions";
 import RecruiterEarnings from "./pages/recruiter/RecruiterEarnings";
+import RecruiterAnalytics from "./pages/recruiter/RecruiterAnalytics";
 import RecruiterNotifications from "./pages/recruiter/RecruiterNotifications";
 import RecruiterMessages from "./pages/recruiter/RecruiterMessages";
 import RecruiterProfile from "./pages/recruiter/RecruiterProfile";
 import RecruiterLiga from "./pages/recruiter/RecruiterLiga";
-import RecruiterPayouts from "./pages/recruiter/RecruiterPayouts";
-import RecruiterDataPrivacy from "./pages/recruiter/RecruiterDataPrivacy";
+import RecruiterSettings from "./pages/recruiter/RecruiterSettings";
 import RecruiterHeute from "./pages/recruiter/RecruiterHeute";
 import RecruiterInterviews from "./pages/recruiter/RecruiterInterviews";
 import RecruiterTalentPool from "./pages/recruiter/RecruiterTalentPool";
@@ -67,12 +68,16 @@ import AdminCandidates from "./pages/admin/AdminCandidates";
 import AdminInterviews from "./pages/admin/AdminInterviews";
 import AdminVertraege from "./pages/admin/AdminVertraege";
 import AdminBesetzungen from "./pages/admin/AdminBesetzungen";
+import AdminPaketeKonditionen from "./pages/admin/AdminPaketeKonditionen";
+import AdminZusammenarbeit from "./pages/admin/AdminZusammenarbeit";
 import AdminActivity from "./pages/admin/AdminActivity";
-import AdminPayoutApproval from "./pages/admin/AdminPayoutApproval";
 import AdminFraud from "./pages/admin/AdminFraud";
 import AdminAnalytics from "./pages/admin/AdminAnalytics";
+import AdminWebsite from "./pages/admin/AdminWebsite";
+import AdminNutzung from "./pages/admin/AdminNutzung";
 import AdminDealHealth from "./pages/admin/AdminDealHealth";
 import AdminSettings from "./pages/admin/AdminSettings";
+import AdminDemoTermine from "./pages/admin/AdminDemoTermine";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminFeedback from "./pages/admin/AdminFeedback";
 import AdminLiga from "./pages/admin/AdminLiga";
@@ -90,6 +95,7 @@ import ClientAnalytics from "./pages/dashboard/ClientAnalytics";
 
 // Onboarding
 import RecruiterAccessGate from "./components/verification/RecruiterAccessGate";
+import ClientWaitingGate from "./components/client/ClientWaiting";
 import { AppClientGuide, AppRecruiterGuide } from "./components/recruiter/guide/RecruiterGuide";
 import { AppFeedback } from "./components/feedback/AppFeedback";
 
@@ -103,18 +109,11 @@ import ClientConfirmAlternative from "./pages/interview/ClientConfirmAlternative
 import ViewOffer from "./pages/offer/ViewOffer";
 import OfferAccepted from "./pages/offer/OfferAccepted";
 
-// New Public pages
-import About from "./pages/public/About";
-import Contact from "./pages/public/Contact";
-import Blog from "./pages/public/Blog";
-import Guides from "./pages/public/Guides";
-import Docs from "./pages/public/Docs";
-import Help from "./pages/public/Help";
-import Careers from "./pages/public/Careers";
-import Press from "./pages/public/Press";
-import Impressum from "./pages/public/Impressum";
-import Datenschutz from "./pages/public/Datenschutz";
-import AGB from "./pages/public/AGB";
+// Rechtstexte im Rahmen der neuen Website (27.11.2026). Lazy wie die Startseite, damit deren Stile
+// und Schriften nicht im Bündel der App landen.
+const Impressum = lazy(() => import("./pages/public/Impressum"));
+const Datenschutz = lazy(() => import("./pages/public/Datenschutz"));
+const AGB = lazy(() => import("./pages/public/AGB"));
 
 // GDPR Components
 import { CookieConsentBanner } from "@/components/gdpr/CookieConsentBanner";
@@ -124,8 +123,15 @@ import { CookieConsentBanner } from "@/components/gdpr/CookieConsentBanner";
 // wird kalt aus einer E-Mail geöffnet, oft mobil — sie darf nicht das gesamte
 // Admin- und Recruiter-Bundle mitladen.
 const GuestIntake = lazy(() => import("./pages/intake/GuestIntake"));
+// Die Website (Startseite C aus dem Labor, 27.11.2026) ersetzt die alte Startseite (pages/Index.tsx).
+const Startseite = lazy(() => import("./pages/Startseite"));
+// „Für Headhunter“ der Website (Seite H aus dem Labor, 27.11.2026).
+const HeadhunterSeite = lazy(() => import("./pages/Headhunter"));
+// Karriere der Website (Labor: neu/kr-karriere, 27.11.2026); /careers führt hierher.
+const KarriereSeite = lazy(() => import("./pages/Karriere"));
 const ClarifyAnswer = lazy(() => import("./pages/intake/ClarifyAnswer"));
 const SignReturn = lazy(() => import("./pages/intake/SignReturn"));
+const ClientContractSign = lazy(() => import("./pages/dashboard/ClientContractSign"));
 // Zugang einrichten nach der Annahme einer Beauftragungsanfrage. Vorher gab es
 // im ganzen Projekt keinen Passwort-Weg — ein serverseitig angelegtes Konto
 // hätte keinen Weg hinein gehabt.
@@ -194,13 +200,17 @@ function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode;
     return <Navigate to={dashboardPath} replace />;
   }
 
-  return role === 'recruiter' ? <RecruiterAccessGate>{children}</RecruiterAccessGate> : <>{children}</>;
+  if (role === 'recruiter') return <RecruiterAccessGate>{children}</RecruiterAccessGate>;
+  return role === 'client' ? <ClientWaitingGate>{children}</ClientWaitingGate> : <>{children}</>;
 }
 
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Index />} />
+      <Route path="/" element={<Suspense fallback={<RouteFallback />}><Startseite /></Suspense>} />
+      <Route path="/w/:sprache" element={<Suspense fallback={<RouteFallback />}><Startseite /></Suspense>} />
+      <Route path="/headhunter" element={<Suspense fallback={<RouteFallback />}><HeadhunterSeite /></Suspense>} />
+      <Route path="/karriere" element={<Suspense fallback={<RouteFallback />}><KarriereSeite /></Suspense>} />
       <Route path="/auth" element={<Auth />} />
       
       {/* Client Routes */}
@@ -224,6 +234,11 @@ function AppRoutes() {
           <ClientJobDetail />
         </ProtectedRoute>
       } />
+      <Route path="/dashboard/jobs/:id/:tab" element={
+        <ProtectedRoute allowedRoles={['client']}>
+          <ClientJobDetail />
+        </ProtectedRoute>
+      } />
       <Route path="/dashboard/interviews" element={
         <ProtectedRoute allowedRoles={['client']}>
           <ClientInterviews />
@@ -241,6 +256,12 @@ function AppRoutes() {
       <Route path="/dashboard/candidates" element={
         <ProtectedRoute allowedRoles={['client']}>
           <ClientBewerberPage />
+        </ProtectedRoute>
+      } />
+      {/* Beispiel-Bühne des Kunden-Rundgangs (lib/clientGuide.ts): nichts wird gespeichert. */}
+      <Route path="/dashboard/rundgang" element={
+        <ProtectedRoute allowedRoles={['client']}>
+          <ClientTour />
         </ProtectedRoute>
       } />
       <Route path="/dashboard/command-center" element={<Navigate to="/dashboard" replace />} />
@@ -261,6 +282,12 @@ function AppRoutes() {
           <ClientMessages />
         </ProtectedRoute>
       } />
+      {/* „Alle ansehen“ aus der Glocke (15.11.2026): bisher „Seite nicht gefunden“, jetzt dieselbe Liste wie beim Headhunter */}
+      <Route path="/dashboard/notifications" element={
+        <ProtectedRoute allowedRoles={['client']}>
+          <RecruiterNotifications />
+        </ProtectedRoute>
+      } />
       <Route path="/dashboard/aufnahme" element={
         <ProtectedRoute allowedRoles={['client']}>
           <ClientIntake />
@@ -269,6 +296,11 @@ function AppRoutes() {
       <Route path="/dashboard/aufnahme/:jobId" element={
         <ProtectedRoute allowedRoles={['client']}>
           <ClientIntake />
+        </ProtectedRoute>
+      } />
+      <Route path="/dashboard/vertrag-unterschreiben" element={
+        <ProtectedRoute allowedRoles={['client']}>
+          <Suspense fallback={<RouteFallback />}><ClientContractSign /></Suspense>
         </ProtectedRoute>
       } />
       <Route path="/dashboard/settings" element={
@@ -344,6 +376,11 @@ function AppRoutes() {
           <RecruiterSubmissions />
         </ProtectedRoute>
       } />
+      <Route path="/recruiter/analytics" element={
+        <ProtectedRoute allowedRoles={['recruiter']}>
+          <RecruiterAnalytics />
+        </ProtectedRoute>
+      } />
       <Route path="/recruiter/earnings" element={
         <ProtectedRoute allowedRoles={['recruiter']}>
           <RecruiterEarnings />
@@ -374,14 +411,20 @@ function AppRoutes() {
           <RecruiterLiga />
         </ProtectedRoute>
       } />
-      <Route path="/recruiter/payouts" element={
+      {/* Auszahlungen laufen über Gutschriften (Umbau 11.11.2026): Verdienste › Gutschriften */}
+      <Route path="/recruiter/payouts" element={<Navigate to="/recruiter/earnings?reiter=gutschriften" replace />} />
+      {/* Datenschutz (15.11.2026): jetzt in den Einstellungen, alte Adresse führt dorthin */}
+      <Route path="/recruiter/privacy" element={<Navigate to="/recruiter/settings?bereich=datenschutz" replace />} />
+      {/* Einstellungen für Headhunter (15.11.2026): bisher „Seite nicht gefunden“ */}
+      <Route path="/recruiter/settings" element={
         <ProtectedRoute allowedRoles={['recruiter']}>
-          <RecruiterPayouts />
+          <RecruiterSettings />
         </ProtectedRoute>
       } />
-      <Route path="/recruiter/privacy" element={
+      {/* Beispiel-Bühne des Headhunter-Rundgangs (lib/recruiterTour.ts): nichts wird gespeichert. */}
+      <Route path="/recruiter/rundgang" element={
         <ProtectedRoute allowedRoles={['recruiter']}>
-          <RecruiterDataPrivacy />
+          <RecruiterTour />
         </ProtectedRoute>
       } />
       <Route path="/recruiter/influence" element={
@@ -459,16 +502,29 @@ function AppRoutes() {
         </ProtectedRoute>
       } />
       <Route path="/admin/payments" element={<Navigate to="/admin/besetzungen" replace />} />
+      {/* Buchhaltung (Umbau 11.11.2026): Pakete & Konditionen (A10), faire Zusammenarbeit je Kunde (F1) */}
+      <Route path="/admin/pakete" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminPaketeKonditionen />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/zusammenarbeit" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminZusammenarbeit />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/zusammenarbeit/:ownerId" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminZusammenarbeit />
+        </ProtectedRoute>
+      } />
       <Route path="/admin/activity" element={
         <ProtectedRoute allowedRoles={['admin']}>
           <AdminActivity />
         </ProtectedRoute>
       } />
-      <Route path="/admin/payouts" element={
-        <ProtectedRoute allowedRoles={['admin']}>
-          <AdminPayoutApproval />
-        </ProtectedRoute>
-      } />
+      {/* Stripe-Auszahlungen stillgelegt (Umbau 11.11.2026): Besetzungen › Gutschriften */}
+      <Route path="/admin/payouts" element={<Navigate to="/admin/besetzungen?reiter=gutschriften" replace />} />
       <Route path="/admin/fraud" element={
         <ProtectedRoute allowedRoles={['admin']}>
           <AdminFraud />
@@ -477,6 +533,23 @@ function AppRoutes() {
       <Route path="/admin/analytics" element={
         <ProtectedRoute allowedRoles={['admin']}>
           <AdminAnalytics />
+        </ProtectedRoute>
+      } />
+      {/* Nutzung & Verhalten: Kennzahlen aus Server-Daten (Etappe 1, 30.11.2026) */}
+      <Route path="/admin/nutzung" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminNutzung />
+        </ProtectedRoute>
+      } />
+      {/* Website & Besucher: Herkunft der Anfragen (24.11.2026) */}
+      <Route path="/admin/website" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminWebsite />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/demo-termine" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminDemoTermine />
         </ProtectedRoute>
       } />
       <Route path="/admin/settings" element={
@@ -566,18 +639,16 @@ function AppRoutes() {
       <Route path="/recruiter/onboarding" element={<Suspense fallback={<RouteFallback />}><RecruiterInvitation /></Suspense>} />
       
 
-      {/* Public Routes */}
-      <Route path="/about" element={<About />} />
-      <Route path="/contact" element={<Contact />} />
-      <Route path="/blog" element={<Blog />} />
-      <Route path="/guides" element={<Guides />} />
-      <Route path="/docs" element={<Docs />} />
-      <Route path="/help" element={<Help />} />
-      <Route path="/careers" element={<Careers />} />
-      <Route path="/press" element={<Press />} />
-      <Route path="/impressum" element={<Impressum />} />
-      <Route path="/datenschutz" element={<Datenschutz />} />
-      <Route path="/agb" element={<AGB />} />
+      {/* Website: Rechtstexte im neuen Rahmen. Die alten Platzhalterseiten (Über uns, Kontakt, Blog …)
+          gibt es nicht mehr – ihre Adressen führen auf die neue Startseite (Marko, 27.11.2026). */}
+      <Route path="/impressum" element={<Suspense fallback={<RouteFallback />}><Impressum /></Suspense>} />
+      <Route path="/datenschutz" element={<Suspense fallback={<RouteFallback />}><Datenschutz /></Suspense>} />
+      <Route path="/agb" element={<Suspense fallback={<RouteFallback />}><AGB /></Suspense>} />
+      {/* Alte Seiten: Dateien bleiben (Marko entscheidet je Seite), Adressen führen vorerst auf die Startseite. */}
+      {["/about", "/contact", "/blog", "/guides", "/docs", "/help", "/press"].map((alt) => (
+        <Route key={alt} path={alt} element={<Navigate to="/" replace />} />
+      ))}
+      <Route path="/careers" element={<Navigate to="/karriere" replace />} />
 
       {/* Kundenseitiger Einstieg ohne Login.
           /start/:token       — Aufnahme-Link (persönlich, Kampagne, öffentlich)
@@ -598,6 +669,7 @@ function AppRoutes() {
       {/* Vor der allgemeinen Entwurfsroute, sonst faengt :draftToken das Wort
           "rueckfrage" als Token ab. */}
       <Route path="/aufnahme/unterschrift-fertig" element={<Suspense fallback={<RouteFallback />}><SignReturn /></Suspense>} />
+      <Route path="/recruiter/unterschrift-fertig" element={<Suspense fallback={<RouteFallback />}><SignReturn du /></Suspense>} />
       <Route path="/aufnahme/rueckfrage/:token" element={<Suspense fallback={<RouteFallback />}><ClarifyAnswer /></Suspense>} />
       <Route path="/aufnahme/:draftToken" element={<Suspense fallback={<RouteFallback />}><GuestIntake /></Suspense>} />
       <Route path="/interview/select/:token" element={<SelectSlot />} />

@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '@/i18n';
+import { fmtTime, fmtWeekdayDayMonth } from '@/lib/localeFormat';
 import { durationLabel } from '@/lib/interviewScheduling';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import type { AgendaInterview } from '@/hooks/useClientInterviewAgenda';
-import { CandidateAvatar, CandidateName } from './CandidateIdentity';
 import { buildIcs, downloadIcs } from '@/lib/ics';
 import { relativeDay } from '@/lib/interviewRequestUtils';
-import { meetingTypeLabel, MeetingTypeIcon } from './meetingType';
-import { CalendarPlus, Clock, Sparkles, Video } from 'lucide-react';
+import { meetingTypeLabel } from './meetingType';
 
 interface Props {
   interview: AgendaInterview;
@@ -20,13 +19,14 @@ interface Props {
 
 function countdownLabel(iv: AgendaInterview, now: number): string {
   const start = new Date(iv.scheduledAt!).getTime();
-  if (now >= start) return 'läuft gerade';
+  const tx = (key: string, options?: Record<string, unknown>) => i18n.t(`clientInterviews:hero.${key}`, options) as string;
+  if (now >= start) return tx('live');
   const mins = Math.round((start - now) / 60_000);
-  if (mins < 60) return `beginnt in ${mins} Min`;
+  if (mins < 60) return tx('inMinutes', { m: mins });
   const h = Math.floor(mins / 60);
-  if (h < 24) return `beginnt in ${h} Std ${mins % 60} Min`;
+  if (h < 24) return tx('inHours', { h, m: mins % 60 });
   // Ab einem Tag nach Kalendertagen, wie im Interview-Fenster
-  return `beginnt ${relativeDay(iv.scheduledAt!, new Date(now).toISOString())}`;
+  return tx('startsDay', { day: relativeDay(iv.scheduledAt!, new Date(now).toISOString()) });
 }
 
 const dayLabel = (iso: string) => {
@@ -36,21 +36,22 @@ const dayLabel = (iso: string) => {
   const that = new Date(d);
   that.setHours(0, 0, 0, 0);
   const diff = Math.round((that.getTime() - today.getTime()) / 86_400_000);
-  if (diff === 0) return 'Heute';
-  if (diff === 1) return 'Morgen';
-  return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  if (diff === 0) return i18n.t('clientInterviews:day.today');
+  if (diff === 1) return i18n.t('clientInterviews:day.tomorrow');
+  return fmtWeekdayDayMonth(d);
 };
 
 /** Das nächste bestätigte Interview – groß, mit Live-Countdown, Beitreten und Guide. */
 export function NextInterviewHero({ interview: iv, onOpenGuide, onOpen, onEdit }: Props) {
+  const { t } = useTranslation('clientInterviews');
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(timer);
   }, []);
 
   const isLive = iv.scheduledAt ? now >= new Date(iv.scheduledAt).getTime() : false;
-  const time = new Date(iv.scheduledAt!).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const time = fmtTime(iv.scheduledAt!);
 
   const addToCalendar = () =>
     downloadIcs(
@@ -65,76 +66,38 @@ export function NextInterviewHero({ interview: iv, onOpenGuide, onOpen, onEdit }
       }),
     );
 
+  // Apple-Stil (21.11.2026): dieselbe Form wie „Als Nächstes“ – Titel, eine große Zeile, ein Satz, ein blauer Knopf.
+  const name = !iv.identityUnlocked && iv.candidateRole ? iv.candidateRole : iv.candidateName;
+  const leise = 'whitespace-nowrap text-xs text-muted-foreground hover:text-foreground';
   return (
-    <Card className="overflow-hidden border-primary/20 bg-gradient-to-br from-primary/[0.06] via-primary/[0.02] to-background">
-      <CardContent className="p-5">
-        <p className="mb-3 flex items-center gap-1.5 text-xs font-medium text-primary">
-          <Clock className="h-3.5 w-3.5" />
-          Als Nächstes · {countdownLabel(iv, now)}
+    <div className="rounded-[20px] border bg-card p-6">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-[15px] font-semibold tracking-tight">{t('hero.title')}</h2>
+        <span className="text-xs text-muted-foreground">{countdownLabel(iv, now)}</span>
+      </div>
+      <button type="button" onClick={() => onOpen(iv)} className="mt-4 block max-w-full text-left" aria-label={t('hero.openAria', { name: iv.candidateName })}>
+        <p className="text-xl font-semibold leading-snug tracking-tight">{dayLabel(iv.scheduledAt!)}, {time} · {name}</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {[meetingTypeLabel(iv.meetingType), durationLabel(iv.durationMinutes), iv.jobTitle,
+            !iv.confirmed ? t('row.unconfirmed') : null, iv.rescheduleRequested ? t('row.rescheduleRequested') : null].filter(Boolean).join(' · ')}
         </p>
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="min-w-[60px] rounded-lg bg-primary px-2 py-1.5 text-center text-primary-foreground">
-            <p className="text-[10px] font-medium leading-tight">{dayLabel(iv.scheduledAt!)}</p>
-            <p className="text-base font-bold leading-tight">{time}</p>
-          </div>
-          <CandidateAvatar iv={iv} className="h-10 w-10" />
-          <button type="button" onClick={() => onOpen(iv)} className="min-w-0 flex-1 basis-48 rounded-md text-left hover:opacity-90" aria-label={`Interview mit ${iv.candidateName} öffnen`}>
-            <div className="flex flex-wrap items-center gap-2">
-              <CandidateName iv={iv} className="text-base" />
-              {iv.identityUnlocked ? (
-                <Badge variant="outline" className="gap-1 border-emerald-500/40 text-xs text-emerald-600">
-                  Identität freigegeben
-                </Badge>
-              ) : (
-                <Badge variant="outline" className="text-xs text-muted-foreground">
-                  anonym bis Opt-In
-                </Badge>
-              )}
-              {!iv.confirmed && (
-                <Badge variant="outline" className="text-xs text-amber-600">
-                  unbestätigt
-                </Badge>
-              )}
-              {iv.rescheduleRequested && (
-                <Badge variant="outline" className="text-xs">Verschiebung angefragt</Badge>
-              )}
-            </div>
-            <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-              <MeetingTypeIcon type={iv.meetingType} className="h-3.5 w-3.5" />
-              {meetingTypeLabel(iv.meetingType)} · {iv.jobTitle} · {durationLabel(iv.durationMinutes)}
-            </p>
-          </button>
-          <div className="flex flex-wrap items-center gap-2">
-            {iv.joinUrl && (
-              <Button asChild variant="hero" size="sm" className="gap-1.5">
-                <a href={iv.joinUrl} target="_blank" rel="noreferrer">
-                  <Video className="h-4 w-4" />
-                  {isLive ? 'Jetzt beitreten' : 'Beitreten'}
-                </a>
-              </Button>
-            )}
-            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => onOpenGuide(iv)}>
-              <Sparkles className="h-4 w-4" />
-              Leitfaden
+      </button>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-wrap gap-2">
+          {iv.joinUrl ? (
+            <Button asChild className="px-5">
+              <a href={iv.joinUrl} target="_blank" rel="noreferrer">{isLive ? t('hero.joinNow') : t('row.join')}</a>
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-muted-foreground"
-              onClick={addToCalendar}
-              aria-label="Zum Kalender hinzufügen (.ics)"
-              title="Zum Kalender hinzufügen (.ics)"
-            >
-              <CalendarPlus className="h-4 w-4" />
-            </Button>
-            {iv.confirmed && !iv.rescheduleRequested && (
-              <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => onEdit(iv)}>
-                Verschieben
-              </Button>
-            )}
-          </div>
+          ) : (
+            <Button className="px-5" onClick={() => onOpen(iv)}>{t('row.details')}</Button>
+          )}
+          <Button variant="secondary" className="px-5" onClick={() => onOpenGuide(iv)}>{t('hero.guide')}</Button>
         </div>
-      </CardContent>
-    </Card>
+        <div className="flex items-center gap-4">
+          <button type="button" className={leise} onClick={addToCalendar}>{t('hero.addCalendar')}</button>
+          {iv.confirmed && !iv.rescheduleRequested && <button type="button" className={leise} onClick={() => onEdit(iv)}>{t('hero.reschedule')}</button>}
+        </div>
+      </div>
+    </div>
   );
 }

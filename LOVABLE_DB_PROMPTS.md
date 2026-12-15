@@ -1458,6 +1458,640 @@ Danach: `drizzle/migrations/meta/_journal.json` prüfen, darf sich nicht ändern
 
 ---
 
+## 46 — Buchhaltung und Nachbesetzung: 1 Migration, 12 Edge Functions, Publish (11.11.2026)
+
+Commits 739417a und 05e1862. Erst nach Nr. 45. Gutschriften an Headhunter, Zahlungen aus dem Kontoauszug,
+Erinnerung und Mahnung, Storno, Antritt mit Gegenprobe, Nachbesetzung, Pakete & Konditionen. Bankverbindung und
+Nummernkreise fehlen noch (kommen später als Secrets `BILLING_*`); bis dahin sind nur „Rechnung freigeben“,
+Gutschriften und SEPA-Datei gesperrt, alles andere läuft.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese eine Migration über den Migrations-Flow ausführen: `supabase/migrations/20261111100000_buchhaltung_umbau.sql`.
+>    Keine andere Datei, die noch nicht im Journal steht (die Akademie-Dateien `20261022…` bleiben bewusst draußen).
+>    Inhalt: neue Spalten an `placements`, `jobs`, `invoices`, `continuity_claims`, `company_profiles`; neue Tabellen
+>    (`billing_settings`, `recruiter_condition_consents`, `recruiter_billing_profiles`, `recruiter_account_codes`,
+>    `invoice_payments`, `invoice_reminders`, `bank_imports`, `bank_transactions`, `credit_note_runs`,
+>    `recruiter_credit_notes`, `credit_note_objections`, `research_offers`, `client_cooperation_events`,
+>    `recruiter_client_reports`, `accounting_periods`), jeweils erst GRANT, dann RLS; ersetzte Trigger-Funktionen;
+>    neue Lese-Regel für Rechnungen (nur Rollen mit Abrechnung); ein **täglicher** Cron `buchhaltung-taeglich`
+>    um 06:30 mit eigenem Schlüssel (`private.cron_token_for`), wie bei `contract-followups`. Keine Daten-Einfügungen,
+>    kein BEGIN/COMMIT, keine Fremdschlüssel auf `auth.users`.
+> 3. Diese 12 Edge Functions deployen: neu `abrechnung`, `buchhaltung`, `buchhaltung-taeglich`; geändert `placement`,
+>    `client-tasks`, `process-payout`, `recruiter-onboarding`, `contract-followups`, `contract-sign`, `contract-status`,
+>    `employment-contract`, `employment-docusign-webhook`. `verify_jwt` steht in `supabase/config.toml`
+>    (`abrechnung` und `buchhaltung` true, `buchhaltung-taeglich` false wegen Cron-Schlüssel).
+> 4. Danach Publish, damit die Oberfläche zu den Functions passt. Die Reihenfolge ist wichtig: erst Migration, dann
+>    Functions, dann Publish – die neue Oberfläche ruft `abrechnung` und `buchhaltung` auf und liest die neuen Spalten.
+> 5. Am Code nichts ändern. Keine Function überspringen. Falls etwas nicht durchläuft, alle Befunde gesammelt mit
+>    Grund melden. Am Ende melden: Migration gelaufen (Journal-Eintrag), welche Functions deployt sind, ob der Cron
+>    `buchhaltung-taeglich` angelegt ist, und dass Publish durch ist.
+
+Danach: `drizzle/migrations/meta/_journal.json` prüfen (ein neuer Eintrag `…_buchhaltung_umbau` nach `0055_fuehrung_beides`).
+Später, wenn Marko sie hat, als Secrets eintragen (ohne Code-Änderung): `BILLING_BANK_HOLDER`, `BILLING_BANK_IBAN`,
+`BILLING_BANK_BIC`, `BILLING_BANK_NAME`, `BILLING_NUMBER_INVOICE`, `BILLING_NUMBER_CANCELLATION`,
+`BILLING_NUMBER_CREDIT_NOTE` (Vorlage z. B. `{YYYY}-{NNNN}` mit Präfix), je optional `…_START`, optional
+`BILLING_BASE_RATE_PCT` (Basiszinssatz für Mahnungen).
+
+---
+
+## 47 — Kundenaufnahme in Etappen: Schritt für Schritt statt einer langen Seite (11.11.2026)
+
+Commit 324c371. **Keine Migration, keine Edge Function, nur Publish.** Erst nach Nr. 46.
+Die Aufnahme einer Position (Kunden-Dashboard und /start ohne Konto) zeigt dieselben Fragen jetzt Schritt für
+Schritt in vier Etappen mit einem einzigen „Weiter“. Fragen, Regeln und gespeicherte Daten sind unverändert.
+
+> 1. Aktuellen Stand von `main` übernehmen. Keine Migration ausführen, auch keine Datei, die noch nicht im Journal
+>    steht. Keine neuen Tabellen, keine Daten-Einfügungen, kein Cron, keine neuen Secrets, keine Edge Function deployen.
+> 2. Publish.
+> 3. Am Code nichts ändern. Falls etwas nicht durchläuft, alle Befunde gesammelt mit Grund melden. Am Ende melden,
+>    dass Publish durch ist.
+
+Danach: `drizzle/migrations/meta/_journal.json` prüfen, darf sich nicht ändern (letzter Eintrag
+`0056_buchhaltung_umbau`).
+
+---
+
+## 48 — Mehrsprachigkeit: Plattform auf Deutsch, Englisch, Schwedisch, Norwegisch (13.11.2026)
+
+Commit folgt. Erst nach Nr. 47. **1 Migration, 69 Edge Functions, Publish.**
+Sprachmenü mit Fahnen (Deutsch, Deutsch (Österreich), Deutsch (Schweiz), English, Svenska, Norsk), Sprache am
+Profil, Einladungen und Kundenlinks mit Sprache, öffentlicher Headhunter-Link mit Kennung. Headhunter-Bereich,
+Kundenbereich, Seiten für Kandidaten, Mails und Benachrichtigungen kommen in der Sprache des Lesers.
+Ohne die Migration bleibt alles Deutsch wie bisher (alle Functions sind darauf ausgelegt).
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese eine Migration über den Migrations-Flow ausführen: `supabase/migrations/20261112120000_mehrsprachigkeit.sql`.
+>    Keine andere Datei, die noch nicht im Journal steht. Inhalt: Spalte `language` an `profiles`,
+>    `recruiter_onboarding_cases` (dazu `source_key`), `intake_links`, `intake_drafts`; neue Tabelle
+>    `recruiter_public_links` (erst GRANT, dann RLS; Zugriff nur über Functions); Funktion
+>    `recruiter_public_link_open` (bewusst OHNE SECURITY DEFINER, mit `SET search_path = public`; EXECUTE nur für
+>    service_role, für PUBLIC/anon/authenticated entzogen; Aufruf nur aus der Function recruiter-onboarding).
+>    Die Migration so ausführen, wie sie in der Datei steht. Keine Daten-Einfügungen, kein BEGIN/COMMIT,
+>    kein Cron, keine Fremdschlüssel auf `auth.users`.
+> 3. Diese 69 Edge Functions deployen (keine neuen, nur geänderte; `verify_jwt` bleibt wie in `supabase/config.toml`):
+>    abrechnung, buchhaltung, buchhaltung-taeglich, calendar-connect, calendar-oauth-callback, client-candidate-cv,
+>    client-login, client-question, client-tasks, company-decision-notify, contract-admin, contract-followups,
+>    contract-sign, contract-status, detect-candidate-conflicts, docusign-send, docusign-status, docusign-sync,
+>    docusign-webhook, employment-contract, employment-docusign-webhook, escalation-engine, fraud-detection,
+>    generate-interview-prep, generate-mandate-pdf, get-interview-by-token, intake-admin, intake-ai, intake-clarify,
+>    intake-draft, intake-forward, intake-link-admin, intake-packages, intake-questions, intake-resume, intake-start,
+>    intake-submit, intake-verify-email, interview-client-link, interview-reminders, interview-request, liga-weekly,
+>    linkedin, linkedin-callback, offer, offer-answer, organization-invite, partner-check, placement,
+>    process-candidate-import, process-interview-response, process-offer-response, process-rejection,
+>    process-talent-hub-action, product-feedback, recruiter-docusign-webhook, recruiter-evidence-reminder,
+>    recruiter-notify, recruiter-onboarding, recruiter-onboarding-admin, request-reference, schedule-interview,
+>    send-email, send-interview-invitation, send-offer, submission-notify, termin-einladung, termin-seite,
+>    verify-company.
+> 4. Danach Publish. Reihenfolge: erst Migration, dann Functions, dann Publish.
+> 5. Am Code nichts ändern. Keine Function überspringen. Falls etwas nicht durchläuft, alle Befunde gesammelt mit
+>    Grund melden. Am Ende melden: Migration gelaufen (Journal-Eintrag), welche Functions deployt sind, Publish durch.
+
+Danach: `drizzle/migrations/meta/_journal.json` prüfen (neuer Eintrag `…_mehrsprachigkeit` nach `0056_buchhaltung_umbau`).
+Live wählbar sind nach dem Publish alle sechs Einträge: Deutsch (auch Österreich/Schweiz), Englisch, Schwedisch
+und Norwegisch (`status: 'live'` in `src/i18n/languages.ts`, Entscheidung 13.11.2026: sofort live, Gegenlesen durch
+Muttersprachler folgt).
+
+---
+
+## 49 — Kundenaufnahme: PDF wie Text lesen, Werte aus der Anzeige mit Zitat, Stellenkopf (13.11.2026)
+
+Commits 294ad00 und 041bfc1. **Keine Migration, 3 Edge Functions, Publish.** Erst nach Nr. 48.
+Eine hochgeladene PDF wird jetzt wörtlich in Text verwandelt und vom selben Leser gelesen wie eingefügter Text
+(vorher ein alter Leser mit anderen Feldnamen: Arbeitsmodell immer „Hybrid“, Kultur erfunden). Werte aus der
+Anzeige tragen ein blaues Etikett mit Zitat beim Drüberfahren; neuer Stellenkopf in der Aufnahme.
+
+> 1. Aktuellen Stand von `main` übernehmen. Keine Migration ausführen, auch keine Datei, die noch nicht im Journal
+>    steht. Keine neuen Tabellen, keine Daten-Einfügungen, kein Cron, keine neuen Secrets.
+> 2. Genau diese 3 Edge Functions deployen (`verify_jwt` bleibt wie in `supabase/config.toml`): `parse-job-url`,
+>    `parse-job-pdf`, `intake-ai`. `parse-job-pdf` ruft mit `format: 'aufnahme'` intern `parse-job-url` auf;
+>    ohne `format` bleibt es wie bisher.
+> 3. Danach Publish. Reihenfolge: erst Functions, dann Publish.
+> 4. Am Code nichts ändern. Keine Function überspringen. Falls etwas nicht durchläuft, alle Befunde gesammelt mit
+>    Grund melden. Am Ende melden: welche Functions deployt sind und dass Publish durch ist.
+
+Danach: `drizzle/migrations/meta/_journal.json` prüfen, darf sich nicht ändern (letzter Eintrag
+`0057_mehrsprachigkeit`).
+
+---
+
+## 50 — Kunden-Stellenseite und Meine Stellen neu, „Änderung anfragen“ (15.11.2026)
+
+Commit siehe `git log` („Kunden-Stellenseite und Meine Stellen neu …“). **1 Migration, keine Edge Function, Publish.**
+Erst nach Nr. 49. Stellenseite mit „Für Sie“, Unterseiten (Kandidaten, Interviews, Markt & Headhunter, Vertrag & Kosten,
+Team & Verlauf, Auswertung), Meine Stellen mit neuer Jobkarte und Auswertung. Nach dem Livegang bearbeitet der Kunde
+die Stelle nicht mehr selbst, sondern fragt eine Änderung an; die Meldung geht an die Admins.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese eine Migration über den Migrations-Flow ausführen: `supabase/migrations/20261113120000_stellen_anfragen.sql`.
+>    Keine andere Datei, die noch nicht im Journal steht. Inhalt: nur die Funktion `public.client_job_request(p_job_id uuid,
+>    p_kind text, p_note text)` (SECURITY DEFINER mit `SET search_path = public`, prüft `can_access_job`, erlaubt nur
+>    `p_kind = 'change'`, Text 5–2000 Zeichen, ruft `notify_admins`), dazu `REVOKE ALL … FROM PUBLIC, anon` und
+>    `GRANT EXECUTE … TO authenticated`. Keine Tabelle, keine Daten-Einfügungen, kein BEGIN/COMMIT, kein Cron.
+>    Die Migration so ausführen, wie sie in der Datei steht.
+> 3. Keine Edge Function deployen (es wurde keine geändert).
+> 4. Danach Publish. Reihenfolge: erst Migration, dann Publish.
+> 5. Am Code nichts ändern. Falls etwas nicht durchläuft, alle Befunde gesammelt mit Grund melden. Am Ende melden:
+>    Migration gelaufen (Journal-Eintrag) und Publish durch.
+
+Danach: `drizzle/migrations/meta/_journal.json` prüfen (neuer Eintrag `…_stellen_anfragen` nach `0057_mehrsprachigkeit`).
+
+---
+
+## 51 — Headhunter: Glocke, Posteingang, Einstellungen, LinkedIn-Abgleich, Lebenslauf-Ablage, Vorstellen (16.11.2026)
+
+Commit siehe `git log` („Headhunter-Paket …“). **1 Migration, 5 Edge Functions, Publish.** Erst nach Nr. 50.
+Glocke führt direkt ins passende Fenster, Posteingang als Sprechblase oben, Einstellungen für Headhunter
+(Konto und Sicherheit, Abwesenheit, Darstellung, Datenschutz, Anbindungen „Bald“), Anmelden mit Passwort,
+„Mit LinkedIn verbinden“ in Profil › Über dich mit Abgleich (Foto; Werdegang, Sprachen, Schwerpunkte erst mit
+Datenfreigabe), Lebenslauf-Ablage mit Hinweis an den Kandidaten, neuer Vorstellen-Weg, „Fehlendes eintragen“ im
+Interview, offene Stellen im Kandidatenprofil. Alle neuen Texte in Deutsch, Englisch, Schwedisch, Norwegisch.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese eine Migration über den Migrations-Flow ausführen: `supabase/migrations/20261116120000_cv_field_origins.sql`.
+>    Keine andere Datei, die noch nicht im Journal steht. Inhalt: nur eine neue Spalte
+>    `public.candidates.cv_field_origins jsonb` (`ADD COLUMN IF NOT EXISTS`) mit Kommentar. Keine Tabelle, keine
+>    Rechte- oder RLS-Änderung, keine Daten-Einfügungen, kein BEGIN/COMMIT, kein Cron. So ausführen, wie sie in der Datei steht.
+> 3. Diese 5 Edge Functions deployen (alle geändert, Einstellungen unverändert, `verify_jwt` steht in `supabase/config.toml`):
+>    `linkedin`, `linkedin-callback`, `termin-einladung`, `termin-seite`, `recruiter-notify`.
+>    Neu sind nur die gemeinsamen Dateien `_shared/linkedin-profil.ts` und `_shared/lebenslauf-hinweis.ts`.
+> 4. Danach Publish. Reihenfolge ist wichtig: erst Migration, dann Functions, dann Publish – die neue Oberfläche
+>    schreibt beim Anlegen aus dem Lebenslauf `cv_field_origins` und ruft die neuen Aktionen der Functions auf.
+> 5. Keine Secrets anlegen oder ändern. Insbesondere `LINKEDIN_DMA` NICHT setzen (das kommt erst, wenn LinkedIn die
+>    Datenfreigabe für Matchunt freigeschaltet hat).
+> 6. Am Code nichts ändern. Keine Function überspringen. Falls etwas nicht durchläuft, alle Befunde gesammelt mit Grund
+>    melden. Am Ende melden: Migration gelaufen (Journal-Eintrag), welche Functions deployt sind, und dass Publish durch ist.
+
+Danach: `drizzle/migrations/meta/_journal.json` prüfen (neuer Eintrag `…_cv_field_origins` nach `0058_stellen_anfragen`).
+
+---
+
+## 52 — Echte Logos in „Mit Outlook verbinden“ und „Mit LinkedIn verbinden“ (16.11.2026)
+
+Commit siehe `git log` („Logos von Outlook und LinkedIn …“). **Keine Migration, keine Edge Function, nur Publish.**
+Erst nach Nr. 51. Terminseite: Outlook-Logo im Knopf. Profil › Über dich: LinkedIn-Logo im Knopf; solange die
+LinkedIn-App fehlt, steht der Knopf ausgegraut mit „Bald“ da.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen, keine Edge Function deployen, keine Secrets ändern.
+> 3. Publish.
+> 4. Am Code nichts ändern. Am Ende melden, dass Publish durch ist.
+
+---
+
+## 53 — Glocke: Titel nicht mehr abgeschnitten (16.11.2026)
+
+Commit siehe `git log` („Glocke: Titel brechen um …“). **Keine Migration, keine Edge Function, nur Publish.**
+Erst nach Nr. 52. In der Glocke brechen Titel und Text auf bis zu zwei Zeilen um, statt am Rand abgeschnitten zu werden.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen, keine Edge Function deployen, keine Secrets ändern.
+> 3. Publish.
+> 4. Am Code nichts ändern. Am Ende melden, dass Publish durch ist.
+
+---
+
+## 54 — Kalender verbinden: App-Kacheln hinten, kleine Knöpfe vorne, Leiste auch beim Headhunter (16.11.2026)
+
+Commit siehe `git log` („Kalender verbinden: App-Kacheln …“). **Keine Migration, keine Edge Function, nur Publish.**
+Erst nach Nr. 53. Headhunter-Übersicht bekommt dieselbe Leiste „Bevor Kandidaten buchen: Kalender verbinden“ wie der
+Kunde. Vorne (Leiste in Übersicht/Dashboard) kleine Knöpfe mit App-Symbol: Outlook-Kalender und Google Kalender · Bald.
+Hinten (Profil › Terminseite, Einstellungen › Kalender) zwei App-Kacheln untereinander. Neue Bilddateien
+`public/logos/outlook-kalender.svg` und `public/logos/google-kalender.svg`. Texte in Deutsch, Englisch, Schwedisch, Norwegisch.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen, keine Edge Function deployen, keine Secrets ändern.
+> 3. Publish.
+> 4. Am Code nichts ändern. Am Ende melden, dass Publish durch ist.
+
+---
+
+## 55 — Matchunt Liga unten in der Seitenleiste (16.11.2026)
+
+Commit siehe `git log` („Liga unten in der Seitenleiste …“). **Keine Migration, keine Edge Function, nur Publish.**
+Erst nach Nr. 54. Headhunter: Der Menüpunkt „Matchunt Liga“ entfällt; stattdessen steht unten in der Seitenleiste über
+„Einstellungen“ ein klickbares Liga-Kärtchen (Platz, Punkte, Saison, Resttage). Die Liga-Karte in der Übersicht gibt es
+nur noch am Handy. Texte in Deutsch, Englisch, Schwedisch, Norwegisch.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen, keine Edge Function deployen, keine Secrets ändern.
+> 3. Publish.
+> 4. Am Code nichts ändern. Am Ende melden, dass Publish durch ist.
+
+---
+
+## 56 — Nach der Unterschrift direkt ins Dashboard: Kunde und Headhunter (16.11.2026)
+
+Commit siehe `git log` („Nach der Unterschrift direkt ins Dashboard …“). **1 Migration, 22 Edge Functions, Publish.**
+Erst nach Nr. 55. Kunde: „Wer unterschreibt?“ steht in der Zusammenfassung, der Vertrag öffnet sich ohne Zwischenseite,
+nach der Unterschrift ist der Kunde angemeldet im Dashboard (nur Start, Vertrag, Einstellungen offen, Rest „Verfügbar nach
+der Gegenzeichnung“), dazu die Mail „Ihr Dashboard ist bereit“. Headhunter: unterschreibt im Fenster auf unserer Seite und
+landet danach im Dashboard, nur zum Ansehen; Suchen, Kandidaten anlegen und Einreichen sind bis zur Gegenzeichnung gesperrt
+(Seite und Datenbank). Alle neuen Texte und die neue Mail in Deutsch, Englisch, Schwedisch, Norwegisch.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese eine Migration über den Migrations-Flow ausführen: `supabase/migrations/20261116130000_wartezustand_headhunter.sql`.
+>    Keine andere Datei, die noch nicht im Journal steht. Inhalt: zwei Funktionen und drei Trigger, keine Tabelle, keine
+>    Spalte, keine Daten-Einfügungen, kein BEGIN/COMMIT, kein Cron.
+>    - `public.recruiter_waits_for_countersign(uuid)`: `LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''`.
+>      SECURITY DEFINER ist hier Absicht und steht so in der Datei (sie liest `user_roles` und
+>      `recruiter_onboarding_cases` für den Trigger). Rechte: `REVOKE ALL … FROM PUBLIC` und `FROM anon`,
+>      `GRANT EXECUTE … TO authenticated, service_role`.
+>    - `public.block_recruiter_action_while_waiting()`: Trigger-Funktion, `SECURITY DEFINER SET search_path = ''`.
+>    - Trigger `BEFORE INSERT` auf `public.candidates`, `public.submissions`, `public.recruiter_job_activations`
+>      (je `DROP TRIGGER IF EXISTS` vorher).
+>    So ausführen, wie sie in der Datei steht.
+> 3. Diese 22 Edge Functions deployen (Code geändert oder gemeinsame Dateien geändert; Einstellungen unverändert,
+>    `verify_jwt` steht in `supabase/config.toml`):
+>    `client-login`, `intake-verify-email`, `intake-admin`, `contract-admin`, `docusign-status`, `docusign-sync`,
+>    `docusign-webhook`, `recruiter-onboarding`, `recruiter-onboarding-admin`, `recruiter-docusign-webhook`,
+>    `recruiter-evidence-reminder`, `partner-check`, `abrechnung`, `buchhaltung-taeglich`, `intake-clarify`,
+>    `intake-draft`, `intake-forward`, `intake-link-admin`, `intake-packages`, `intake-resume`, `intake-start`,
+>    `intake-submit`.
+>    Neu sind nur gemeinsame Dateien: `_shared/client-account.ts`, `_shared/client-contract.ts`,
+>    `_shared/client-dashboard-mail.ts`, `_shared/client-session-ticket.ts`, `_shared/client-start-session.ts`.
+> 4. Danach Publish. Reihenfolge ist wichtig: erst Migration, dann Functions, dann Publish – die neue Oberfläche ruft
+>    neue Aktionen von `client-login` und `recruiter-onboarding` auf.
+> 5. Keine Secrets anlegen oder ändern.
+> 6. Am Code nichts ändern. Keine Function überspringen. Falls etwas nicht durchläuft, alle Befunde gesammelt mit Grund
+>    melden. Am Ende melden: Migration gelaufen (Journal-Eintrag), welche Functions deployt sind, und dass Publish durch ist.
+
+Danach: `drizzle/migrations/meta/_journal.json` prüfen (neuer Eintrag `…_wartezustand_headhunter` nach `0059_cv_field_origins`).
+
+---
+
+## 57 — Schrift Inter wird wirklich geladen (16.11.2026)
+
+Commit siehe `git log` („Schrift Inter wirklich laden …“). **Keine Migration, keine Edge Function, nur Publish.**
+Erst nach Nr. 56. Inter wird jetzt in `index.html` geladen; der bisherige `@import` in `src/index.css` stand hinter
+`@tailwind` und fiel im Build weg, deshalb lief die Plattform mit der Ersatzschrift und Auswahlknöpfe wirkten unscharf.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen, keine Edge Function deployen, keine Secrets ändern.
+> 3. Publish.
+> 4. Am Code nichts ändern. Am Ende melden, dass Publish durch ist.
+
+---
+
+## 58 — Kunden-Rundgang neu: einmal durch die App, echte Seiten mit Beispieldaten (17.11.2026)
+
+Commit siehe `git log` („Kunden-Rundgang neu …“). **Keine Migration, keine Edge Function, nur Publish.**
+Erst nach Nr. 57. Der Rundgang für Kunden führt einmal durch die ganze App an der eigenen Stelle: Neue Stelle und
+Art der Besetzung, Meine Stellen mit Beispielstellen, Beispielkandidat bis zur Einstellung (bzw. „Der Einsatz“ bei
+Contracting), Team einladen, Glocke. Er zeigt die echten Seiten und Fenster mit Beispieldaten auf einer Bühne unter
+`/dashboard/rundgang`; dort wird nichts gespeichert und nichts verschickt. Ein Zeiger zeigt die Klicks einmal vor, dann
+klickt der Kunde selbst. Neue Bilddateien `public/tour/hh-julia.jpg`, `hh-tobias.jpg`, `hh-lukas.jpg` (fiktive
+Beispiel-Headhunter). Merker im Konto (`user_metadata`), keine neue Tabelle. Texte in Deutsch, Englisch, Schwedisch,
+Norwegisch.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen, keine Edge Function deployen, keine Secrets ändern.
+> 3. Publish.
+> 4. Am Code nichts ändern. Am Ende melden, dass Publish durch ist.
+
+---
+
+## 59 — Handy-Ansicht für Kunde und Headhunter, heller Modus, Feedback-Lasche am Handy (17.11.2026)
+
+Commit siehe `git log` („Handy-Ansicht Kunde + Headhunter, heller Modus C“). **Keine Migration, keine Edge Function,
+nur Publish.** Erst nach Nr. 58. Die App ist am Handy für Kunde und Headhunter bedienbar: feste Leiste unten mit den
+wichtigsten Bereichen und „Menü“, Seitenköpfe, Listen, Bewerberprofil (Hauptknopf unten in einer Leiste), Fenster und
+Formulare passen auf schmale Bildschirme, nichts ist abgeschnitten. Der helle Modus hat überall ruhige Flächen und
+lesbare Kontraste. Die Feedback-Lasche am rechten Rand ist am Handy schmaler und sitzt neben den Karten. Am Desktop
+bleibt alles, wie es ist. Keine neue Tabelle, keine neuen Secrets.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen, keine Edge Function deployen, keine Secrets ändern.
+> 3. Publish.
+> 4. Am Code nichts ändern. Am Ende melden, dass Publish durch ist.
+
+---
+
+## 60 — Neuer Look der Plattform (Apple-Stil): Grundlage für alle, Kunden-Seite ausgearbeitet (23.11.2026)
+
+Commit siehe `git log` („Apple-Stil: Grundlage + Kunden-Seite“). **Keine Migration, keine Edge Function,
+nur Publish.** Schließt Nr. 59 mit ein, falls dort noch nicht veröffentlicht wurde (ein Publish bringt den ganzen
+Stand von `main` live). Die Plattform bekommt die Gestaltung der neuen Website: reines Schwarz bzw. Weiß, graue
+Flächen mit feinem Rand, Schrift Inter Tight, Knöpfe als Pille und ein Blau nur für die eine Handlung. Diese
+Grundlage gilt überall, auch auf der Headhunter-Seite und im Admin; dort sind die Seiten selbst noch nicht einzeln
+überarbeitet. Glocke, Posteingang-Knopf, Konto-Menü und die Seite „Benachrichtigungen“ sind gemeinsame Bausteine und
+sehen für alle Rollen neu aus.
+
+Auf der Kunden-Seite einzeln überarbeitet: Dashboard, Aufgaben (mit Aufgaben-Fenster), Meine Stellen, die Stellenseite
+mit allen Reitern samt neuer Auswertung je Stelle, Bewerber und Bewerberprofil, Interviews (Anfragen, Fenster, Absagen),
+Angebot, Ablehnen, Stelle pausieren und schließen, Team, Analytics (neu aufgebaut, allgemeine Statistik über alle
+Stellen), Einstellungen, die Stellenaufnahme in Schritten samt „Paket und Anfragen“, Kopfleiste, Suche,
+Benachrichtigungen und Nachrichten. In den Kunden-Texten heißt es „Stelle“ statt „Position“ bzw. „Job“. Neue Texte
+liegen in Deutsch, Englisch, Schwedisch und Norwegisch vor. Keine neue Tabelle, keine neuen Secrets.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen, keine Edge Function deployen, keine Secrets ändern.
+> 3. Publish.
+> 4. Am Code nichts ändern. Am Ende melden, dass Publish durch ist.
+
+---
+
+## 61 — Kunden-Rundgang ruhiger und flüssiger, drei kleine Seiten im neuen Look (23.11.2026)
+
+Commit siehe `git log` („Apple-Stil: Rundgang und kleine Seiten“). **Keine Migration, keine Edge Function,
+nur Publish.** Nach Nr. 60. Die Karte des Rundgangs ist ruhiger (keine Versalien, kein hellblauer Hinweis, ein blauer
+Knopf, Schritt-Zahl), und die Übergänge hängen nicht mehr: Die Markierung folgt dem Ziel bei jedem Bild, Text, Licht
+und Karte wechseln gemeinsam. Das gilt auch für den Headhunter-Rundgang, er nutzt denselben Baustein. Dazu im neuen
+Look: Datenschutz-Seite (Einwilligungen, Datenexport, Konto löschen), der Fehlerfall bei „Vertrag unterschreiben“ und
+„Einladung annehmen“. Die Zahlen an Glocke, Sprechblase und Menü sind einheitlich rot. Keine neue Tabelle, keine
+neuen Secrets.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen, keine Edge Function deployen, keine Secrets ändern.
+> 3. Publish.
+> 4. Am Code nichts ändern. Am Ende melden, dass Publish durch ist.
+
+---
+
+## 62 — Interview-Reste, Vertragsbereich und Aufnahme über einen Link im neuen Look (23.11.2026)
+
+Commit siehe `git log` („Apple-Stil: Interview-Reste, Vertrag, Link-Weg“). **Keine Migration, keine Edge Function,
+nur Publish.** Nach Nr. 61. Im Fenster „Interview anfragen“: Dauer mit „länger“, ein Link „Kollegen dazuholen“, der
+Hinweis danach als ein Satz. Feedback nach dem Interview: erst der Weg, dann der Eindruck, Knopf „Feedback senden“.
+In „Als Nächstes“ heißt der Knopf bei „Kandidat prüfen“ jetzt „Prüfen“. Vertragsbereich (Fenster „Arbeitsvertrag
+schicken“, Kasten nach dem Verschicken, Verlauf im Profil, „Unterschrift melden“): blauer Fortschritt, dunkler Ring für
+die Wahl, Häkchen statt Ampel-Punkten, keine getönten Kästen; gilt auch auf der Headhunter-Seite, weil es dieselben
+Bausteine sind. Aufnahme über einen Link (/start): Kopf, Kontakt, Bestätigen, Paket und Anfragen im neuen Look. Keine
+neue Tabelle, keine neuen Secrets.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen, keine Edge Function deployen, keine Secrets ändern.
+> 3. Publish.
+> 4. Am Code nichts ändern. Am Ende melden, dass Publish durch ist.
+
+---
+
+## 63 — Headhunter-Seite im neuen Look, Talent Pool mit eigenen Pools, Pipeline neu (25.11.2026)
+
+Commit siehe `git log` („Apple-Stil: Headhunter-Seite, Talent Pool, Pipeline“). **2 Migrationen, 3 Edge Functions,
+Publish.** Nach Nr. 62. Headhunter-Seite einzeln überarbeitet: Übersicht, Aufgaben, Interviews, Offene Stellen,
+Stellenseite, Auswertung (neu aufgebaut), Kandidatenprofil, Meine Kandidaten (Karten und Liste, Reiter nach Stand),
+Pipeline (sechs Stufen wie auf der Aufgaben-Seite, je Karte „wer ist dran“ und Wartezeit), Fenster „Vorgang“ und
+„Interview fertig“. Talent Pool: eigene Pools mit Namen, Knopf im Profilkopf, Fenster zum Hineinlegen, Reiter in
+„Meine Kandidaten“, Aufgabe „Kontakt halten“ am fälligen Tag; der Menüpunkt „Talent Pool“ links entfällt. Ein
+bestätigter Interview-Termin legt die Firma für den Headhunter jetzt immer offen. Neue Texte in Deutsch, Englisch,
+Schwedisch und Norwegisch. Keine neuen Secrets.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese zwei Migrationen über den Migrations-Flow ausführen, in dieser Reihenfolge. Keine andere Datei, die
+>    noch nicht im Journal steht.
+>    a) `supabase/migrations/20261125100000_talent_pool_stufe1.sql`: nur Ergänzungen an der bestehenden Tabelle
+>       `public.talent_pool`. Vier neue Spalten (`consent_at`, `consent_source`, `retention_until`,
+>       `change_readiness`), vier CHECK-Bedingungen neu gesetzt (je `DROP CONSTRAINT IF EXISTS` vorher; die neuen
+>       Listen enthalten alle bisherigen Werte), ein Index. Keine neue Tabelle, keine Daten-Einfügungen, kein
+>       BEGIN/COMMIT, kein Cron, keine Funktion.
+>    b) `supabase/migrations/20261125110000_talent_pools_eigene.sql`: neue Tabelle `public.talent_pools`
+>       (`recruiter_id` als einfache `uuid`, kein Fremdschlüssel auf `auth.users`). Erst
+>       `GRANT ALL … TO service_role` und `GRANT SELECT, INSERT, UPDATE, DELETE … TO authenticated`, danach
+>       `ENABLE ROW LEVEL SECURITY` mit zwei Regeln (Headhunter nur eigene Zeilen, Admin lesend über
+>       `public.has_role`). Dazu an `public.talent_pool`: neue Spalte `pool_id` (Fremdschlüssel auf
+>       `public.talent_pools`, `ON DELETE CASCADE`), die alte Eindeutigkeit
+>       `talent_pool_candidate_id_recruiter_id_key` entfällt (`DROP CONSTRAINT IF EXISTS`), dafür ein eindeutiger
+>       Index je Kandidat, Headhunter und Pool. Keine Daten-Einfügungen, kein BEGIN/COMMIT, kein Cron, keine Funktion.
+>    Beide so ausführen, wie sie in der Datei stehen.
+> 3. Diese 3 Edge Functions deployen (nur die gemeinsame Datei `_shared/interview-service.ts` ist geändert;
+>    Einstellungen unverändert, `verify_jwt` steht in `supabase/config.toml`):
+>    `interview-request`, `process-interview-response`, `interview-client-link`.
+> 4. Danach Publish. Reihenfolge ist wichtig: erst die Migrationen, dann die Functions, dann Publish – die neue
+>    Oberfläche liest und schreibt `talent_pools` und die neuen Spalten von `talent_pool`.
+> 5. Keine Secrets anlegen oder ändern.
+> 6. Am Code nichts ändern. Nichts überspringen. Falls etwas nicht durchläuft, alle Befunde gesammelt mit Grund
+>    melden. Am Ende melden: beide Migrationen gelaufen (Journal-Einträge), welche Functions deployt sind, und dass
+>    Publish durch ist.
+
+Danach: `drizzle/migrations/meta/_journal.json` prüfen (zwei neue Einträge `…_talent_pool_stufe1` und
+`…_talent_pools_eigene` nach `0060_wartezustand_headhunter`).
+
+---
+
+## 64 — Headhunter: Verdienste, Profil und Fenster im neuen Look (25.11.2026)
+
+Commit siehe `git log` („Apple-Stil: Verdienste, Profil, Fenster“). **Keine Migration, keine Edge Function,
+nur Publish.** Nach Nr. 63. Verdienste: volle Breite, Kopf mit Summen, vier Kacheln, je Besetzung ein blauer Balken
+mit dem Satz, worauf sie wartet; Gutschriften und Abrechnungsdaten angeglichen. Profil: volle Breite, großer Name,
+die acht Reiter als Pillen (gleiche Reihenfolge, gleiche Adressen), Kästen ohne Symbol, „Bearbeiten“ als Link.
+Einstellungen: Auswahl Hell/Dunkel und Schriftgröße als Pillen. Fenster hinter den Knöpfen (Bearbeiten, Lebenslauf
+hochladen, Interview, Notiz, Aufgaben-Detail, Vorstellen, Honorar-Rechner, Terminseite u. a.): Ampelfarben durch
+ruhige Töne ersetzt, Aufbau unverändert. Neue Texte in Deutsch, Englisch, Schwedisch und Norwegisch. Keine neue
+Tabelle, keine neuen Secrets.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen, keine Edge Function deployen, keine Secrets ändern.
+> 3. Publish.
+> 4. Am Code nichts ändern. Am Ende melden, dass Publish durch ist.
+
+---
+
+## 65 — Google Kalender, Google Meet und Zoom für Kunden und Headhunter (26.11.2026)
+
+Commit siehe `git log` („Google Kalender, Google Meet und Zoom verbinden“). Nach Nr. 64.
+Kunden und Headhunter können statt Outlook ihren Google Kalender verbinden (freie Zeiten lesen, Termin mit
+Google-Meet-Link eintragen) und zusätzlich ihr eigenes Zoom-Konto (Zoom-Link beim Buchen). Beim Interview
+anfragen wählt der Kunde direkt Teams, Google Meet oder Zoom (nur, was verbunden ist; Teams immer).
+Ohne die neuen Secrets bleiben Google und Zoom in der App als „Bald“ sichtbar, es ändert sich nichts.
+Außerdem: Die Terminseite des Headhunters lässt sich auch ohne Kalender freischalten (nach einer Rückfrage,
+Doppelbelegung möglich); der Headhunter bekommt dann jede Buchung mit Kalenderdatei per Mail.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Migration `supabase/migrations/20261126100000_google_zoom_verbinden.sql` ausführen. Sie erweitert nur
+>    Prüfregeln und fügt Spalten hinzu (calendar_connections: Anbieter 'zoom' zulassen; interviews:
+>    calendar_provider, zoom_meeting_id; recruiter_booking_pages: video_tool; recruiter_bookings: video_tool,
+>    calendar_provider, zoom_meeting_id). Keine neue Tabelle, keine Daten.
+>    Falls die Prüfregel `calendar_connections_provider_check` live anders heißt, bitte melden statt raten.
+> 3. Diese Edge Functions deployen (in dieser Reihenfolge egal): calendar-connect, calendar-oauth-callback,
+>    interview-request, get-interview-by-token, interview-client-link, process-interview-response,
+>    interview-reminders, termin-seite, termin-einladung.
+>    `calendar-oauth-callback` bleibt mit verify_jwt = false (Google und Zoom rufen ohne Anmeldung zurück).
+> 4. Keine Secrets anlegen oder ändern. (Die neuen Secrets GOOGLE_CALENDAR_CLIENT_ID,
+>    GOOGLE_CALENDAR_CLIENT_SECRET, ZOOM_CLIENT_ID, ZOOM_CLIENT_SECRET trägt Marko selbst ein.)
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Migration gelaufen (Journal-Eintrag), welche Functions deployt, Publish durch.
+
+---
+
+## 66 — Kunden-Aufnahme im neuen Look mit „Kollegin einladen“; Headhunter-Onboarding und -Rundgang (27.11.2026)
+
+Commit siehe `git log` („Apple-Stil: Kunden-Aufnahme M3, Kollegin einladen, Headhunter-Onboarding und -Rundgang“).
+**Nach Nr. 65** (dessen Migration `20261126100000_google_zoom_verbinden` muss vorher laufen).
+Wichtig: Zwischen dem Push dieses Stands und Schritt 4 unten darf kein Publish laufen (auch keiner aus einem
+anderen Auftrag) – sonst ist die neue Aufnahme-Seite live, bevor die neue intake-draft deployt ist.
+Die Aufnahme über den öffentlichen Link (/start) im neuen Look: Art der Besetzung, „Gibt es schon eine
+Stellenanzeige?“ mit einem Feld zum Ablegen, Einfügen oder Verlinken, E-Mail-Bestätigung vor den Fragen,
+vorausgeladene Antwortvorschläge, Kacheln und Zähler, Gehaltsfeld mit Beispiel. Neu: Eine Kollegin kann eingeladen
+werden, die nur die Stelle beschreibt; beide arbeiten gleichzeitig, gespeichert wird je Antwort.
+Headhunter: Onboarding im neuen Look, Regionen Schweden und Norwegen, Rundgang mit Bewegung.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Falls Nr. 65 noch nicht gelaufen ist: zuerst Nr. 65 vollständig ausführen.
+> 3. Migration `supabase/migrations/20261126140000_aufnahme_mitarbeit.sql` ausführen. Sie fügt nur Spalten,
+>    eine Prüfregel und zwei Indizes hinzu: `intake_draft_tokens` bekommt `rolle` (text, Standard 'voll', erlaubt
+>    'voll' und 'beschreiben'), `bestaetigt_am`, `bestaetigt_email`, `zurueckgegeben_am`;
+>    `intake_email_verifications` bekommt `token_id` (uuid, Verweis auf `intake_draft_tokens`, beim Löschen null).
+>    Keine neue Tabelle, keine Daten, keine Rechte-Änderung.
+> 4. ERST NACH der Migration diese Edge Functions deployen (sie lesen die neuen Spalten):
+>    intake-draft, intake-verify-email, intake-forward, intake-submit, intake-packages, docusign-send,
+>    recruiter-onboarding, recruiter-onboarding-admin, partner-check, linkedin.
+>    Einstellungen (verify_jwt) unverändert lassen.
+> 5. Keine Secrets anlegen oder ändern.
+> 6. Publish (erst nach Schritt 3 und 4: die neue Seite speichert die Stelle je Antwort, das kann nur die neue
+>    intake-draft).
+> 7. Am Code nichts ändern. Am Ende melden: Migration gelaufen (Journal-Eintrag), welche Functions deployt,
+>    Publish durch.
+
+---
+
+## 67 — Neue Website als Startseite: Startseite C aus dem Website-Labor (27.11.2026)
+
+Commit siehe `git log` („Neue Startseite: Startseite C aus dem Website-Labor“). **Keine Migration, keine Edge
+Function, nur Publish.** Nach Nr. 66. `/` zeigt jetzt die neue Website (zehn Sektionen, Rahmen mit Sprachwahl und
+Fuß), `/w/<sprache>` dieselbe Seite in einer bestimmten Sprache. Die eingetippte Stelle im Suchfeld geht als
+`?stelle=` an die Aufnahme und steht dort als Stellentitel. Schriften liegen selbst ausgeliefert unter
+`public/fonts/startseite` (kein Google-Abruf), Bilder unter `public/headhunter` und `public/logos`.
+Die alte Startseite (`src/pages/Index.tsx`) ist nicht mehr verlinkt.
+
+**Nachtrag 27.11. abends (gleicher Auftrag, deckt den späteren Push mit ab):** feste Kopfzeile mit „Anmelden ▾“
+und Handy-Menü, Abschluss-Aufruf und Fuß mit Spalten; Impressum, Datenschutz und AGB im neuen Rahmen (Text
+unverändert); `/headhunter` und `/karriere` neu, alte Seiten (/about, /contact, /blog …) leiten um; Startseite in
+Englisch, Schwedisch und Norwegisch übersetzt; Headhunter-Anmeldung in neuer Reihenfolge (Art → E-Mail → Was du
+besetzt → Firma); die Website läuft als eigenes, leichtes Bündel (`src/WebsiteApp.tsx`); `robots.txt` und
+`sitemap.xml`. Weiterhin keine Migration und keine Edge Function.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen, keine Edge Function deployen, keine Secrets ändern.
+> 3. Publish.
+> 4. Am Code nichts ändern. Am Ende melden, dass Publish durch ist.
+
+**Erledigt 27.11.2026:** live `d58f2f3`.
+
+---
+
+## 68 — Website: Sprachauswahl am Handy, Abschluss-Aufruf der Startseite entfernt (27.11.2026)
+
+**Keine Migration, keine Edge Function, nur Publish.** Nach Nr. 67. Am Handy fuhr die Sprachauswahl in der
+Kopfzeile nicht von unten hoch, sondern hing oben aus dem Bild (die Unschärfe der Kopfzeile liegt jetzt auf einer
+eigenen Ebene). Der blaue Abschluss-Aufruf „Ihre Stelle, unsere Headhunter.“ vor dem Fuß der Startseite ist entfernt.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen, keine Edge Function deployen, keine Secrets ändern.
+> 3. Publish.
+> 4. Am Code nichts ändern. Am Ende melden, dass Publish durch ist.
+
+---
+
+## 69 — Demo-Termine: Buchung im Kalender des Gründers, Admin › Demo-Termine; Cookie-Einstellungen im Fuß (30.11.2026)
+
+Commit siehe `git log` („Demo-Termine und Cookie-Einstellungen“). Nach Nr. 68.
+Neu im Admin: **Demo-Termine** (Kalender verbinden, nächste Demos, buchbare Zeiten). Firmen buchen später auf der
+Website eine Demo; die Function `demo-termin` zeigt nur Zeiten, die im verbundenen Kalender des Gastgebers frei
+sind, und legt den Termin mit Teams-Link in seinem Kalender an (die Firma steht als Teilnehmerin darin und bekommt
+die Einladung). Die Sektion auf der Website kommt erst mit der nächsten Übernahme der Startseite aus dem Labor.
+Außerdem: „Cookie-Einstellungen“ im Fuß der Website öffnet die Einstellungen wieder, auch nach einer Zustimmung.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Migration `supabase/migrations/20261130200000_demo_termine.sql` ausführen. Zwei neue Tabellen
+>    `demo_settings` (eine Zeile, legt der Admin beim ersten Speichern an) und `demo_bookings`, RLS nur für Admins
+>    (`has_role(auth.uid(), 'admin')`), Rechte für service_role und authenticated ausdrücklich vergeben.
+>    Keine Fremdschlüssel auf auth.users, keine Daten-Einfügungen.
+> 3. Edge Function `demo-termin` deployen, mit verify_jwt = false (steht in `supabase/config.toml`; die Website
+>    ruft sie ohne Anmeldung auf). Sie nutzt die vorhandenen Microsoft-Secrets, keine neuen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Migration gelaufen (Journal-Eintrag), Function deployt, Publish durch.
+
+---
+
+## 70 — Neue Startseite live (Plattform-Galerie, Demo buchen, blauer Fuß) und Bestätigungsmails der Demo (30.11.2026)
+
+Commit siehe `git log` („Startseite: Galerie, Demo buchen, blauer Fuß; Demo-Mails“). Nach Nr. 69.
+Die Startseite zeigt jetzt den Stand aus dem Website-Labor: Plattform als mitgleitende Galerie, darunter „Demo buchen“
+mit echtem Kalender (freie Zeiten aus dem Kalender des Gastgebers, Function `demo-termin` aus Nr. 69), blauer Fuß,
+neue Firmenzeile. Notizen und Aufgaben sind von der Startseite entfernt.
+Die Function `demo-termin` schickt jetzt eine Bestätigung mit Kalenderdatei an die Firma und eine Benachrichtigung an
+den Gastgeber; der Termin im Kalender des Gastgebers hat keine Teilnehmer mehr (sonst doppelte Einladung).
+Nachgereicht im selben Auftrag (Commit „Startseite übersetzt, frischer Aufnahme-Link“): die neuen Sätze der Startseite
+auf Englisch, Schwedisch und Norwegisch; jeder Besucher eines Aufnahme-Links beginnt eine frische Anfrage (der Entwurf
+gilt nur noch im selben Tab, Weitermachen über „Später fortsetzen“).
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Edge Function `demo-termin` neu deployen (verify_jwt = false wie bisher, steht in `supabase/config.toml`).
+>    Sie nutzt die vorhandenen Secrets (Microsoft, Mailversand). Optionales Secret `DEMO_REPLY_TO` nicht anlegen
+>    (Standard: kontakt@matchunt.ai).
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Function deployt, Publish durch.
+
+---
+
+## 71 — Demo-Bestätigung: Kalenderdatei als Anhang statt Besprechungsanfrage (30.11.2026)
+
+Commit siehe `git log` („Demo-Bestätigung: Kalenderdatei als Anhang“). Nach Nr. 70.
+Outlook konnte die Bestätigungsmail der Demo nicht anzeigen, weil sie als Besprechungsanfrage mit dem Gastgeber
+termine@matchunt.ai kam (matchunt.ai liegt jetzt im Microsoft-Konto von Bluewater & Bridge). Die Kalenderdatei hängt
+jetzt als gewöhnliche Datei an; die Erinnerung lautet „Matchunt-Demo in 15 Minuten“ statt „Interview …“.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Edge Function `demo-termin` neu deployen (verify_jwt = false wie bisher).
+> 4. Keine Secrets anlegen oder ändern. Kein Publish nötig (nur die Function ändert sich).
+> 5. Am Code nichts ändern. Am Ende melden: Function deployt.
+
+---
+
+## 72 — Demo-Termine: Liste zum Anklicken, Absagen im Admin, Absage-Mail, kurzer Teams-Link (01.12.2026)
+
+Commit siehe `git log` („Demo-Termine: Liste zum Anklicken, Absagen, Absage-Mail, kurzer Teams-Link“). Nach Nr. 71.
+Admin › Demo-Termine zeigt die Demos als ruhige Liste; ein Klick öffnet rechts alle Angaben. Dort steht „Demo absagen“: Der Termin verschwindet aus dem Kalender des Gastgebers, die Firma bekommt
+auf Wunsch eine Absage-Mail mit Knopf „Neuen Termin wählen“ (matchunt.ai/w/de#demo). Löscht der Gastgeber eine Demo
+direkt in Outlook, ist die Zeit auf der Website wieder frei und die Demo verschwindet aus dem Admin. In der
+Bestätigung steht unter „Teams beitreten“ nur noch „Button funktioniert nicht? Link im Browser öffnen“.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Edge Function `demo-termin` neu deployen (verify_jwt = false wie bisher; die Admin-Aktionen prüfen die Anmeldung selbst).
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish (Admin-Seite und Sprungmarke #demo auf der Startseite).
+> 6. Am Code nichts ändern. Am Ende melden: Function deployt, Publish durch.
+
+---
+
+## 74 — Website: Matchunt-Symbole statt Lovable-Herz, alte Seiten weiterleiten, Google-Bestätigung (01.12.2026)
+
+Commit siehe `git log` („Website: Matchunt-Symbole statt Lovable-Herz, alte Seiten sauber weiterleiten“). Nach Nr. 73.
+Google zeigte bei matchunt.ai das Herz-Symbol von Lovable und alte Texte („KI-gestütztes Recruiting“) von /press und
+/about. Neu: Matchunt-Zeichen als favicon.ico, favicon.svg und apple-touch-icon; alte Adressen leiten richtig auf die
+Startseite um; unbekannte Adressen sagen Google „nicht aufnehmen“; Bestätigungsdatei für die Google Search Console.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish. Danach müssen diese Adressen erreichbar sein: https://matchunt.ai/googlec0b5920e7f7a7c13.html,
+>    https://matchunt.ai/apple-touch-icon.png, https://matchunt.ai/favicon.ico (Matchunt-Zeichen, nicht mehr das Herz).
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
+## 76 — Website: Symbole vervollständigt (PNG, Manifest, iPhone-Name), Seitenkopf ohne Fremdnamen (01.12.2026)
+
+Commits siehe `git log` („Website: Symbole vervollständigt …“, „Website: Hinweis auf alte Symbole im Seitenkopf ohne
+Fremdnamen“). Nach Nr. 75. Ein Symbol-Prüfer meldete fehlendes PNG-Symbol und fehlendes Web-App-Manifest; dazu der
+Name unter dem Symbol auf dem iPhone-Home-Bildschirm. Alles nur Dateien in `public/` und Angaben in `index.html`.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish. Danach müssen erreichbar sein: https://matchunt.ai/site.webmanifest, https://matchunt.ai/favicon-96x96.png,
+>    https://matchunt.ai/icon-192.png, https://matchunt.ai/icon-512.png.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
 ## Wichtig: wie Migrationen bei diesem Projekt überhaupt laufen
 
 Lovable führt Migrationen **nicht per Dateiscan** aus, sondern nur die, die explizit über
@@ -1471,3 +2105,571 @@ Migrationen würden „selektiv und außer der Reihe" angewandt.
 
 **Konsequenz für jede neue Migration:** erst pushen, dann hier einen Prompt dafür anlegen
 und ihn in Lovable ausführen. Ohne den zweiten Schritt passiert nichts.
+
+## 73 — Nutzung & Verhalten: Admin-Auswertung, Herkunft der Anfragen, Einwilligung und PostHog für Website und Aufnahme (01.12.2026)
+
+Commit siehe `git log` („Nutzung & Verhalten …“, „Heatmap vorgezogen …“, „PostHog EU eingerichtet …“). Nach Nr. 72.
+Neu im Admin: „Nutzung & Verhalten“ (Übersicht, Weg, Kunden, Headhunter, Seiten mit Heatmap, Personen,
+Aufzeichnungen) aus Server-Daten; „Website & Besucher“ mit Herkunft der Anfragen und Auswertung der Einwilligungen.
+Aufnahme: freiwillige Frage „Wie sind Sie auf uns gekommen?“. Website: neue Einwilligung (erste Frage + Einstellungen),
+gilt auch für die Aufnahme; erst danach lädt PostHog (EU, Frankfurt), alles geschwärzt. Datenschutzerklärung 9, 9a, 9b.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Diese Migrationen in genau dieser Reihenfolge ausführen und keine anderen:
+>    `20261124120000_herkunft_anfragen.sql`, `20261130180000_nutzung_etappe1.sql`, `20261201090000_nutzung_einwilligung.sql`.
+>    Die zweite legt einen täglichen Lauf `nutzung-aktive-tage` an (einmal pro Nacht, 01:15 UTC).
+> 3. Edge Functions deployen: `intake-draft`, `intake-start`, `intake-resume`, `intake-verify-email`, `intake-submit`
+>    (geändert: `_shared/intake-core.ts`), neu: `nutzung-posthog` (verify_jwt = true, prüft die Admin-Rolle selbst).
+> 4. Secret `POSTHOG_PERSONAL_API_KEY` anlegen. Den Wert gibt Marko selbst ein. Keine anderen Secrets ändern.
+> 5. Abhängigkeiten aus `package.json` installieren (neu: `posthog-js`, `fflate`), dann Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Migrationen angewendet (Journal-Nummern), Functions deployt, Secret gesetzt, Publish durch.
+
+---
+
+## 75 — Nutzung & Verhalten: Korrektur Reiter „Headhunter“ (Akademie optional), Aufzeichnungen nur von matchunt.ai (01.12.2026)
+
+Commit siehe `git log` („Nutzung & Verhalten: Akademie-Tabelle optional …“). Nach Nr. 74.
+Live brach Admin › Nutzung & Verhalten › Headhunter (und die Zeitleiste eines Headhunters) ab, weil die
+Akademie-Tabellen live noch nicht angelegt sind. Die Kurse kommen jetzt über eine Hilfsfunktion, die nur liest,
+wenn es die Tabelle gibt. Die Liste der Aufzeichnungen zeigt nur noch Aufnahmen von matchunt.ai.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese Migration ausführen: `20261201130000_nutzung_akademie_optional.sql`.
+> 3. Edge Function `nutzung-posthog` neu deployen (verify_jwt = true wie bisher).
+> 4. Keine Secrets anlegen oder ändern. Publish ist nicht nötig (nur Datenbank und Function).
+> 5. Am Code nichts ändern. Am Ende melden: Migration angewendet (Journal-Nummer), Function deployt.
+
+---
+
+## 77 — Nutzung & Verhalten: Abbruch je Aufnahme-Seite richtig zählen (01.12.2026)
+
+Commit siehe `git log` („Nutzung & Verhalten: Abbruch je Seite …“). Nach Nr. 76 (Website-Symbole).
+Admin › Nutzung & Verhalten › Seiten zeigte bei der Aufnahme „200 % Abbruch“: Die Abbrüche kamen aus allen
+Sitzungen (auch lokale Tests), geteilt wurde durch Besucher. Jetzt werden Abbrüche und Sitzungen gleich gezählt,
+nur auf matchunt.ai; der Anteil bleibt zwischen 0 und 100 %.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Edge Function `nutzung-posthog` neu deployen (verify_jwt = true wie bisher).
+> 3. Keine Migration, keine Secrets.
+> 4. Publish (die Admin-Seite hat sich geändert).
+> 5. Am Code nichts ändern. Am Ende melden: Function deployt, Publish erledigt.
+
+---
+
+## 78 — Nutzung & Verhalten A–Z: Abbrecher, Besucher, Steuern, Einwilligung 2, Chat, Suche, Werbung, Technik, Tests, Faden, Plattform (01.12.2026)
+
+Commits siehe `git log` (ae38196 … ecf13df). Nach Nr. 77.
+Baut alles aus Konzept Abschnitt 19 (NUTZUNG_VERHALTEN_KONZEPT.md). Zusätzliche Werkzeuge sind aus, bis sie unter
+Admin › Nutzung & Verhalten › Steuern eingeschaltet werden.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese Migrationen in dieser Reihenfolge ausführen:
+>    `20261201160000_abbrecher_zurueckholen.sql`, `20261201170000_nutzung_steuern.sql`,
+>    `20261201180000_einwilligung_marketing_chat.sql`, `20261201190000_kampagnen_kosten.sql`,
+>    `20261201200000_technik_tests.sql`, `20261201210000_faden_bis_besetzung.sql`,
+>    `20261201220000_plattform_einwilligung_mails.sql`.
+> 3. Neue Edge Functions deployen: `abbrecher-melden` (verify_jwt = false), `abbrecher-mail` (verify_jwt = true),
+>    `nutzung-bericht` (verify_jwt = false), `website-chat` (verify_jwt = false).
+> 4. Geänderte Edge Functions neu deployen: `nutzung-posthog`, `intake-draft`, `match-v41`, `extract-candidate-cv`,
+>    `extract-candidate-dossier`, `interview-understand`, `termin-seite` (gemeinsame Dateien `_shared/ai.ts`,
+>    `_shared/posthog.ts`, `_shared/teams.ts`).
+> 5. Secrets: keine Pflicht. Optional später `TEAMS_WEBHOOK_URL` (Teams-Kanal-Webhook für Abbrecher, Chat, Alarme) –
+>    nur anlegen, wenn Marko den Wert gibt. Nicht erfinden.
+> 6. Publish.
+> 7. Am Code nichts ändern. Am Ende melden: Migrationen angewendet (Journal-Nummern), Functions deployt, Publish erledigt.
+
+---
+
+## 79 — Seitenleiste im Admin scrollbar (02.12.2026)
+
+Commits siehe `git log` („Seitenleiste scrollt für sich …“, „Seitenleiste: Scrollen nur im Admin“). Nach Nr. 78.
+Nur im Admin; Kunden und Headhunter bleiben wie bisher. Die Seitenleiste war fest angeheftet und
+konnte nicht scrollen; im Admin waren auf kleineren Bildschirmen alle Einträge ab „Analytics“ (u. a. „Nutzung &
+Verhalten“, „Website & Besucher“, „Einstellungen“) nicht erreichbar. Eine Zeile in `src/components/layout/DashboardLayout.tsx`.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
+## 80 — Website: Markensatz ohne Hintergrund, Vorschaubild und Text bei Google (02.12.2026)
+
+Commit siehe `git log` („Website: Markensatz ohne Hintergrund und neuer Text bei Google“). Nach Nr. 79.
+Nur Dateien in `public/`, `index.html` und eine Textzeile je Sprache in `src/pages/Startseite.tsx`:
+Browser-Symbol nur das Zeichen (schwarz, im dunklen Modus weiß), iPhone und Android weiße Fläche,
+neues Vorschaubild `og-matchunt-2026-12.png` für WhatsApp und LinkedIn, Titel
+„Matchunt – die Plattform für erfolgsbasiertes Headhunting“ und neue Beschreibung für Google.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
+## 81 — Website: neue Seite „Für Headhunter“ (Seite D aus dem Website-Labor) (03.12.2026)
+
+Commit siehe `git log` („Website: Headhunter-Seite D ersetzt die bisherige Seite“). Nach Nr. 80.
+Die Seite `/headhunter` zeigt jetzt die 14 Sektionen von „Für Headhunter D“ aus dem Website-Labor
+(`src/startseite/neu/hd*`, `src/pages/Headhunter.tsx`); die elf bisherigen Sektionen sind entfernt.
+Der Einstieg zeichnet in 3D und braucht dafür die Bibliothek `three` – sie steht neu in `package.json`
+(`three` und `@types/three`, je `^0.180.0`). Keine Datenbank, keine Functions, keine Secrets.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Abhängigkeiten installieren: neu sind `three` und `@types/three` (stehen schon in `package.json`).
+>    Die Lock-Datei darfst du dafür aktualisieren.
+> 3. Keine Migration ausführen.
+> 4. Keine Edge Function deployen.
+> 5. Keine Secrets anlegen oder ändern.
+> 6. Publish.
+> 7. Am Code sonst nichts ändern. Am Ende melden: Publish durch, und ob `three` installiert wurde.
+
+---
+
+## 83 — Website: Headhunter-Seite mit Menü, in vier Sprachen, neuer erster Satz (03.12.2026)
+
+Commit siehe `git log` („Website: Headhunter-Seite mit Menü und Übersetzung“). Nach Nr. 81 (Lovable hat ihn im
+Commit als „Nr. 82“ benannt; die Nummer 82 bleibt deshalb frei).
+Die Seite `/headhunter` bekommt oben den Kopf der Website mit Menü, Anmelde-Auswahl und Sprachwahl. Alle
+14 Sektionen sind in Englisch, Schwedisch und Norwegisch übersetzt (`src/startseite/website/uebersetzung/hd-*.ts`).
+Erster Satz neu: „Führende Unternehmen suchen bei Matchunt ihre Fach- und Führungskräfte.“ Die Tinte in den
+Überschriften des Einstiegs läuft von selbst. Nur Dateien unter `src/startseite/` und `src/pages/Headhunter.tsx`.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
+## 84 — Website: doppeltes Logo unter der Kopfzeile der Headhunter-Seite entfernt (03.12.2026)
+
+Commit siehe `git log` („Website: doppeltes Logo auf der Headhunter-Seite entfernt“). Nach Nr. 83.
+Eine Zeile in `src/startseite/neu/hd16-einstieg/Einstieg.tsx`: Die unsichtbare Logo-Vorlage für die 3D-Box war
+auf `/headhunter` unter der Kopfzeile zu sehen (am Handy deutlich).
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
+## 85 — Website: Headhunter-Seite in neuer Gliederung (Seite F) (03.12.2026)
+
+Commit siehe `git log` („Website: Headhunter-Seite F“). Nach Nr. 84. Nur Frontend unter `src/startseite/` und
+`src/pages/Headhunter.tsx`: zwölf statt vierzehn Sektionen, Honorar mit Regler, Bereiche mit Zeichen und Tinte,
+„Dein Kandidat bleibt deiner“, Anbindungen kompakt. Keine neuen Pakete.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
+## 86 — Testkonten Luca (Headhunter Greeners) und Kanna Medics (Kunde) restlos löschen (03.12.2026)
+
+Commit siehe `git log` („Testkonten Greeners und Kanna Medics löschen …“). Nach Nr. 85.
+Luca soll sich als Headhunter und als Kunde neu registrieren und den Ablauf von vorn testen. Einmalige
+Bereinigung per Migration: beide Anmeldekonten, die Firma Kanna Medics GmbH und alles, was daran hängt
+(Kandidaten, Einreichungen, Stellen, Aufnahme, Rahmenvertrag, Einzelauftrag, Besetzung, Rechnungsentwurf,
+Protokolle). Die 63 Feedback-Tickets bleiben und werden nur vom Konto gelöst. Das Skript bricht ohne Änderung ab,
+wenn es fremde Firmen, Stellen, Kandidaten, Einreichungen oder Rollen treffen würde, eine nicht-Entwurfs-Rechnung
+löschen würde oder ein verwaister Verweis übrig bliebe; ohne Wirkung, wenn die Konten schon weg sind.
+Lokal an zwei Testkonten geprüft (zurückgerollt). Bewusst mit Daten-Löschung in der Migration.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese Migration ausführen: `20261203160000_testkonten_greeners_kanna_loeschen.sql`.
+>    Sie löscht absichtlich Daten (zwei Testkonten samt Anhang) und läuft als ein Block: alles oder nichts.
+>    Nicht umschreiben, nicht aufteilen. Bricht sie mit „Bereinigung abgebrochen: …“ ab, nichts anpassen,
+>    sondern den Wortlaut der Meldung zurückmelden.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Kein Publish nötig (kein Frontend geändert).
+> 6. Am Code nichts ändern. Am Ende melden: Migration angewendet (Journal-Nummer) und die NOTICE-Zeilen
+>    („Bereinigung Testkonten: … Zeilen werden gelöscht …“, „… fertig …“), falls sichtbar.
+
+---
+
+## 91 — Kalender: IT-Erklärung auch nach „Zurück zur App“; App startet überall hell (03.12.2026)
+
+Commit siehe `git log` („Kalender: IT-Erklärung auch nach ‚Zurück zur App‘ …“). Nach Nr. 90.
+Luca (kein Admin) kam von Microsofts Seite „Administratorgenehmigung erforderlich“ zurück und sah die neue
+Erklärung nicht: Microsoft meldet dann AADSTS65004 („User declined“), der Rücksprung erkannte nur 65001/90094.
+Jetzt führt auch 65004 zur IT-Erklärung (mit vorsichtigem Text). Wer ganz ohne Rücksprung wiederkommt
+(Zurück-Taste, neuer Tab), bekommt sie binnen 30 Minuten ebenfalls. Edge Function `calendar-oauth-callback`
+(über `_shared/calendar-connect-service.ts`) und Frontend.
+Dazu Commit „App startet überall hell, dunkel nur nach eigener Wahl“: Auch die Kandidatenseite
+(`/interview/respond/…`) und alle übrigen Seiten starten hell; dunkel nur, wer es selbst gewählt hat.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Genau diese Edge Function deployen: `calendar-oauth-callback`.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Deploy und Publish durch.
+
+---
+
+## 92 — Rechnungsdaten im Admin; Liga sofort; Original-Lebenslauf; Besetzung in „Dein Geld“ (04.12.2026)
+
+Fünf Commits siehe `git log` (nach Nr. 91): „Kunde: Original-Lebenslauf …“, „Headhunter: Besetzung sofort in Dein Geld …“,
+„Liga: Punkte sofort …“, „Rechnungsdaten im Admin …“.
+* Rechnungen: Bankverbindung und Nummernkreise trägt der Admin jetzt direkt im Fenster „Rechnung prüfen“ ein
+  (Tabelle `billing_settings`, nur Admins). Die Secrets `BILLING_*` bleiben Rückfall. Muster ohne Jahr zählen
+  fortlaufend (Zähler-Jahr 0). Ein Nummernkreis mit vergebenen Nummern ist gesperrt.
+* Liga: `liga_refresh()` rechnet die laufende Saison beim Öffnen neu (höchstens einmal pro Minute), statt nur nachts.
+* Kunde: Original-Lebenslauf über die schon deployte Function `client-candidate-cv`; „Kandidatenprofil (PDF)“.
+* Headhunter: „Dein Geld“ zeigt Geld aus Besetzungen sofort; Prozess-Karten kennen „placed“.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese 2 Migrationen in dieser Reihenfolge ausführen, keine andere:
+>    1. `supabase/migrations/20261204100000_liga_sofort.sql` (Spalte `computed_at` an `liga_seasons`, Funktion
+>       `liga_refresh`)
+>    2. `supabase/migrations/20261204110000_rechnungsdaten_admin.sql` (Tabelle `billing_settings` mit RLS, Funktionen
+>       `iban_valid`, `billing_number_template_valid`, `admin_billing_settings_save`, `admin_billing_numbers_in_use`;
+>       Prüfregel für `document_counters.year` erlaubt zusätzlich 0)
+>    Keine Daten-Einfügungen, kein Cron, keine neuen Secrets. Beide mehrfach ausführbar.
+> 3. Genau diese 10 Edge Functions deployen (laden jetzt die Rechnungsdaten, Modul `_shared/billing-config.ts`
+>    geändert): `abrechnung`, `buchhaltung`, `buchhaltung-taeglich`, `client-tasks`, `contract-followups`,
+>    `contract-sign`, `contract-status`, `employment-contract`, `employment-docusign-webhook`, `placement`.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Falls etwas nicht durchläuft, alle Befunde gesammelt mit Grund melden. Am Ende melden:
+>    beide Migrationen im Journal (Nummern), welche Functions deployt sind, Publish durch.
+
+---
+
+## 93 — Aufgaben-Mail für Kunde, Headhunter und Admin; recruiter_tasks.source (04.12.2026)
+
+Commit siehe `git log` („Aufgaben-Mail …“). Nach Nr. 92 (beide aus demselben Stand von `main`).
+Wer eine neue Aufgabe bekommt, bekommt eine Mail: alle 15 Minuten ein Lauf (Edge Function `aufgaben-mail`,
+pg_cron), mehrere neue Aufgaben in einer Mail, jede höchstens einmal, Standard an, abstellbar in den
+Einstellungen. Kunde: wie seine Seite „Aufgaben“. Headhunter: was nicht schon eine eigene Mail auslöst
+(Nachgespräch fällig, Kunde reagiert nicht, Angebotsfrist vorbei, Zusage unbestätigt, Stelle besetzt …).
+Admin: alles Ungelesene in der Glocke. Beim Start wird schon Offenes nicht nachgeschickt.
+Dazu Spalte `recruiter_tasks.source`: Sie fehlte live, dadurch schlugen „Hat X angefangen?“, die Halbzeit-
+Aufgabe und „Nachfassen“ (Bitte des Kunden an den Headhunter) fehl.
+
+> 1. Aktuellen Stand von `main` übernehmen (Nr. 92 vorher oder im selben Zug).
+> 2. Genau diese Migration ausführen: `supabase/migrations/20261204120000_aufgaben_mail.sql`
+>    (Spalte `source` an `recruiter_tasks` mit Rückfüllung, Tabellen `task_mail_log`, `task_mail_users`,
+>    `task_mail_settings` mit RLS, pg_cron-Job `aufgaben-mail` alle 15 Minuten mit Schlüssel über
+>    `private.cron_token_for('aufgaben-mail')`). Mehrfach ausführbar.
+> 3. Diese Edge Function neu deployen: `aufgaben-mail` (`verify_jwt = false` laut `supabase/config.toml`; sie
+>    prüft selbst den Cron-Schlüssel bzw. die Admin-Anmeldung). Außerdem `client-tasks` (Modul geändert).
+> 4. Keine Secrets anlegen oder ändern (nutzt das vorhandene `RESEND_API_KEY`).
+> 5. Publish (Schalter „Neue Aufgaben per Mail“ in den Einstellungen von Kunde, Headhunter und Admin).
+> 6. Am Code nichts ändern. Am Ende melden: Migration im Journal (Nummer), Cron-Job `aufgaben-mail` angelegt,
+>    Functions deployt, Publish durch.
+
+---
+
+## 94 — Korrektur Rechnungsdaten: im vorhandenen Speicher billing_settings unter 'rechnungsdaten' (04.12.2026)
+
+Commit siehe `git log` („Rechnungsdaten: im vorhandenen Speicher …“). Nach Nr. 92/93.
+„Nummernkreis speichern“ scheiterte live mit `column "id" of relation "billing_settings" does not exist`:
+Die Tabelle `billing_settings` gab es schon als Schlüssel-Wert-Speicher (Buchhaltungs-Umbau, Schlüssel
+`conditions_v2`), Migration 20261204110000 hat sie deshalb nicht angelegt. Jetzt liegen Bankverbindung und
+Nummernkreise dort unter dem Schlüssel `rechnungsdaten`; `conditions_v2` bleibt unberührt.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese Migration ausführen: `supabase/migrations/20261204130000_rechnungsdaten_schluessel.sql`
+>    (Funktion `admin_billing_settings_save` neu mit Rückgabe jsonb, doppelte Lese-Regel entfernt; mehrfach ausführbar).
+>    Keine Daten-Einfügungen außer der eigenen Zeile `rechnungsdaten` beim ersten Speichern.
+> 3. Genau diese 10 Edge Functions erneut deployen (Modul `_shared/billing-config.ts` liest jetzt den Schlüssel):
+>    `abrechnung`, `buchhaltung`, `buchhaltung-taeglich`, `client-tasks`, `contract-followups`, `contract-sign`,
+>    `contract-status`, `employment-contract`, `employment-docusign-webhook`, `placement`.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Migration im Journal (Nummer), Functions deployt, Publish durch.
+
+---
+
+## 95 — Stelle nach der Besetzung: Kunde wählt „besetzt“ oder „weiter suchen“ (04.12.2026)
+
+Commit siehe `git log` („Stelle nach der Besetzung …“). Nach Nr. 94.
+Bisher fragte nur ein kleines, schon angehaktes Kästchen beim Vertrag; meldete der Headhunter die Unterschrift,
+fragte niemand, und die Stelle blieb still offen. Jetzt: Pflicht-Wahl ohne Vorauswahl im Vertragsfenster
+(gespeichert in `employment_contracts.job_decision`). Ohne Wahl bekommt der Kunde nach der Besetzung die Aufgabe
+„Ist die Stelle damit besetzt?“ (auch per Aufgaben-Mail). „Besetzt“ schließt wie „Stelle schließen“
+(besetzt über Matchunt; der Trigger auf `jobs` beendet die Suchen und informiert die Headhunter).
+In der Aufgaben-Mail an Headhunter wird „Stelle besetzt“/„Stelle geschlossen“ je Stelle zusammengefasst.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese Migration ausführen: `supabase/migrations/20261204140000_stelle_nach_besetzung.sql`
+>    (Spalte `job_decision` an `employment_contracts` mit Prüfregel; mehrfach ausführbar).
+> 3. Genau diese 7 Edge Functions deployen (Module `client-tasks`, `contract-service`, `aufgaben-mail-quellen`
+>    geändert, neu `stelle-danach`): `client-tasks`, `aufgaben-mail`, `contract-followups`, `contract-sign`,
+>    `contract-status`, `employment-contract`, `employment-docusign-webhook`.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Migration im Journal (Nummer), Functions deployt, Publish durch.
+
+---
+
+## 96 — Stelle wieder aktivieren mit vorbefüllter Aufnahme; feste Reihenfolge der Etappen (04.12.2026)
+
+Commit siehe `git log` („Stelle wieder aktivieren …“). Nach Nr. 95.
+„Wieder aktivieren“ im Archiv legt einen Entwurf mit der ganzen Aufnahme der alten Stelle an und öffnet die
+normale Aufnahme von Schritt 1: jede Antwort vorausgewählt, leicht blau markiert („wie bei Ihrer letzten Stelle“).
+Die Etappen-Leiste der Aufnahme lässt nicht mehr vorspringen (zurück jederzeit), und auf dem Handy steht
+„Es fehlt noch …“ ungekürzt über den Knöpfen. Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
+## 97 — Notfall: Stelle aus dem Archiv wieder aktivieren (04.12.2026)
+
+Commit siehe `git log` („Notfall: Stelle aus dem Archiv wieder aktivieren scheiterte“). Nach Nr. 96.
+„Wieder aktivieren“ im Archiv endete live mit „Fehler beim Duplizieren“: Der Entwurf wurde mit
+`.select('id').single()` angelegt, und bei Stellen prüft das Zurückgeben die Lese-Regel `can_access_job`,
+die die eben angelegte Zeile im selben Befehl noch nicht sieht (42501). Jetzt vergibt der Browser die ID
+selbst und legt ohne Zurückgeben an, wie die normale Aufnahme. Archiv-Karte und Knopf bleiben wie bisher.
+Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+## 98 — Notfall: „Wieder aktivieren“ öffnete eine abstürzende Aufnahme (04.12.2026)
+
+Commit siehe `git log` („Notfall: Aufnahme nach ‚Wieder aktivieren‘ stürzte ab“). Nach Nr. 97, vor allem anderen.
+Nach Nr. 97 legt „Wieder aktivieren“ den Entwurf an, aber bei Stellen ohne gespeicherte Aufnahme (z. B. über den
+Aufnahme-Link entstanden) fehlten im Entwurf die leeren Listen des Fragenkatalogs. Die Aufnahme las
+`katalog.conflicts.map` und zeigte „Da ist etwas schiefgelaufen“. Jetzt ist der Katalog immer vollständig, auch für
+Entwürfe, die schon so angelegt wurden. Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
+## 99 — Länderregel: Land Pflicht, Steuernummer je Land, Rechnung/Storno/Mahnung in vier Sprachen, Export mit ZM (04.12.2026)
+
+Commits siehe `git log` („Rechnung prüfen: Land des Kunden …“, „Länderregel …“ und „Export: Erlöskonto, Land, Zusammenfassende Meldung“). Nach Nr. 98.
+Eine Länderregel (`supabase/functions/_shared/laender.ts`) für alles, was vom Land des Kunden abhängt:
+- Land ist Pflicht für die Freigabe (kein Raten mehr über die PLZ; schwedische PLZ haben auch fünf Ziffern).
+  Im Prüfen-Fenster „Land und Steuer“: Vorschlag aus Steuernummer oder Kontosprache, alle Länder der Welt,
+  Steuernummer im Format des Landes (Momsreg.nr, Org.nr. MVA, UID …), neue Admin-Aktion `invoice_customer_tax`.
+- Steuerfall: Deutschland 19 %; EU mit gültiger USt-IdNr. Reverse Charge (§ 13b, Hinweis ZM); Norwegen und
+  Drittländer nicht steuerbar (§ 3a Abs. 2). BIC ist Pflicht bei Kunden im Ausland.
+- Rechnung, Storno und Mahnung als PDF und Mail auf Deutsch, Englisch, Schwedisch oder Norwegisch (vorgewählt aus
+  dem Konto des Kunden, im Prüfen-Fenster umstellbar). Die Sprache wird an der Rechnung gemerkt (neue Spalte).
+- Kundenformular „Rechnungsdaten“: alle Länder in der Sprache der Oberfläche, kein stilles „Deutschland“.
+- Export für den Steuerberater: Buchungsstapel mit Land und Erlöskonto (SKR03 8400/8336/8338), Erlöse je Konto,
+  Zusammenfassende Meldung je Quartal als Liste und als Datei fürs BZSt-Portal (neue Admin-Aktion `export_zm`).
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese Migration ausführen: `supabase/migrations/20261204150000_rechnung_sprache.sql`
+>    (Spalte `invoices.document_language` mit Prüfregel de/en/sv/nb; mehrfach ausführbar). Keine Daten ändern.
+> 3. Genau diese 11 Edge Functions deployen (Module `laender`, `invoice-texte`, `zusammenfassende-meldung` neu;
+>    `billing-config`, `invoice-pdf`, `placement-service`, `buchhaltung-service`, `buchhaltung-export`,
+>    `billing-service`, `mahnwesen` geändert):
+>    `abrechnung`, `aufgaben-mail`, `buchhaltung`, `buchhaltung-taeglich`, `client-tasks`, `contract-followups`,
+>    `contract-sign`, `contract-status`, `employment-contract`, `employment-docusign-webhook`, `placement`.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Migration im Journal (Nummer), Functions deployt, Publish durch.
+
+---
+
+## 100 — Kunden-Dashboard: „Erste Stelle“ blieb offen, obwohl schon besetzt (04.12.2026)
+
+Commit siehe `git log` („Dashboard: erste Stelle zählt auch, wenn sie besetzt oder geschlossen ist“). Nach Nr. 99.
+„Ihr Start bei Matchunt“ zeigte bei Luca wieder „Beschreiben Sie Ihre erste Stelle“, obwohl seine erste Stelle besetzt
+ist und die nächste gerade als Entwurf entsteht. Der Schritt galt nur als erledigt, solange eine Stelle veröffentlicht
+war. Jetzt zählen auch besetzte, geschlossene und pausierte Stellen. Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
+## 101 — „Wieder aktivieren“: Antworten der alten Stelle kommen mit, auch bei Link-Aufnahmen (04.12.2026)
+
+Commit siehe `git log` („Wieder aktivieren: Antworten aus der veröffentlichten Stelle übernehmen“). Nach Nr. 100.
+Luca musste in der wieder aktivierten Stelle vieles neu ausfüllen. Stellen, die über den Aufnahme-Link entstanden sind,
+haben keinen gespeicherten Aufnahme-Zustand in der Stelle (der liegt in `intake_drafts`, für Kunden nicht lesbar).
+Jetzt werden die Antworten des Fragenkatalogs aus den Spalten der veröffentlichten Stelle zurückgelesen (Warum vakant,
+Bis wann, Homeoffice-Tage, Betriebsrat, Monatsgehälter, Team, Alltag, Ablauf der Gespräche, Muss-Kriterien …) und
+als „wie bei Ihrer letzten Stelle“ vorausgewählt. Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
+## 102 — Kunden-Dashboard: „Ihr Start bei Matchunt“ verschwindet bei 4 von 4 von selbst (04.12.2026)
+
+Commit siehe `git log` („Dashboard: ‚Ihr Start‘ verschwindet, wenn alles erledigt ist“). Nach Nr. 101.
+Bisher blieb bei 4 von 4 eine Zeile „Alles erledigt · Ausblenden“ oben stehen, bis der Kunde sie wegklickte.
+Jetzt verschwindet die Karte von selbst; wird ein Schritt wieder offen, erscheint sie mit diesem Schritt. Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
+## 103 — „Ihr Start bei Matchunt“ blieb bei „4 von 4“ stehen (04.12.2026)
+
+Commit siehe `git log` („Dashboard: ‚Ihr Start‘ verschwindet auch ohne verbundenen Kalender“). Nach Nr. 102.
+Die Karte zählt ohne den Kalender (der hat seine eigene Karte darunter) und zeigte bei Luca „4 von 4“, verschwand
+aber erst, wenn auch der Kalender verbunden war. Jetzt entscheidet dieselbe Zählung wie in der Anzeige. Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
+## 105 — Kunden-Dashboard: „Bevor die ersten Kandidaten kommen: Kalender verbinden“ blieb trotz Kandidaten (05.12.2026)
+
+Commit siehe `git log` („Dashboard: Kalender-Zeile weg, sobald Kandidaten da sind“). Nach Nr. 103; Nr. 104 (Auftrag aus dem
+Rahmenvertrag) kommt aus einer anderen Sitzung. Luca hatte schon Kandidaten bekommen und eingestellt, die Zeile stand trotzdem da,
+weil sie nur am Kalenderstand hing. Jetzt entfällt der Hinweis „nicht verbunden“, sobald Kandidaten eingegangen sind; abgelaufen
+oder „IT wartet“ bleiben sichtbar. Nur Frontend.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
+## 104 — Auftrag aus dem Rahmenvertrag bei der Freigabe (05.12.2026)
+
+Commit siehe `git log` („Freigabe: Auftrag aus dem Rahmenvertrag, Konditionen fest statt 20 %“). Nach Nr. 103 und 105 (105 lag schon auf `main`); beide sind unabhängig.
+Stellen, die Kunden mit Rahmenvertrag im Dashboard einreichen, hatten keinen Auftrag: Die Freigabe zeigte die 20 % der
+Standardvorlage, und die Besetzung hätte nach Core abgerechnet (bei Luca: Rahmenvertrag Continuity 90 mit 23 %).
+Jetzt zeigt die Freigabe die Konditionen aus dem Rahmenvertrag fest an (oder das Upgrade, das der Kunde beim Einreichen
+nur für diese Stelle gewählt hat, nie ein günstigeres Paket), und „Genehmigen & Veröffentlichen“ legt den Auftrag an
+(neue Aktion `position_auftrag` in `client-tasks`, nur Admins). Keine Migration.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Genau diese Edge Function deployen: `client-tasks` (neues Modul `_shared/position-auftrag.ts`).
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Function deployt, Publish durch.
+
+---
+
+## 107 — Website: Sitemap mit Änderungsdatum je Seite (10.12.2026)
+
+Commit siehe `git log` („Sitemap: Änderungsdatum je Seite, damit Google Neues schneller findet“).
+Nur `public/sitemap.xml`: jede Seite trägt jetzt `lastmod`, damit Google Änderungen schneller findet
+(neues Symbol und neuer Text bei Google). Unabhängig von Nr. 106.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
+## 108 — Startseite: Plattform-Galerie neu; Headhunter-Seite: zehn Bereiche (10.–12.12.2026)
+
+Commit siehe `git log` („Startseite: Plattform-Galerie aus dem Labor übernommen“). Nach Nr. 107. Nur Frontend.
+Aus dem Website-Labor übernommen (nur diese Sektion, nicht der ganze Labor-Stand):
+- Vergleichskarte mit Logo, vier Beispiel-Gesichtern und „+“, am Rechner 7 Punkte, bis 767 px Breite 5.
+- „Aufnahme aus Ihrer Anzeige“ zeigt den ganzen Weg: die Anzeige wird eingelesen, alle übernommenen Angaben stehen in
+  einem Raster (offen bleibt nur das Gehalt, ein Klick), darunter, was nach dem Einreichen passiert; Texte auf en/sv/nb.
+- Kreisbahnen („Ihre Stelle geht an alle Headhunter.“): das Plus am Ende der Gesichter-Reihe dreht sich zu „Sie?“ und
+  zeigt leise „Headhunter werden ›“ (Link zur Bewerbung) – wenn die Maus in die Nähe kommt, und wenn die Seite mit der
+  Reihe im Bild stillsteht (höchstens dreimal je Besuch); am Handy erster Tipp dreht, zweiter führt hin. Klicks zählt
+  PostHog als Ziel „headhunter_plus“ (nur mit Einwilligung).
+- Kreisbahnen: zwei echte Headhunter-Fotos (Leon Benko, Danny Kostić-Bağci, mit ihrer Zustimmung) vorne in der
+  Gesichter-Reihe und auf dem inneren Ring; neue Bilder `public/headhunter/leon-benko.jpg` und `danny-kostic-bagci.jpg`.
+- Einstieg (Suchfeld oben): in der Kopf-Reihe unter dem Suchfeld Leon auf Platz 4, Danny auf Platz 5.
+- Honorar-Sektion (neue Fassung 15.5): „Über Geld spricht man nicht.“ steht als Zitat erst groß in der Mitte und geht
+  an seinen Platz, dann bauen sich „Wir schon: 20 % Honorar.“ und die Säulen auf; scrollt man von oben herein, hält die
+  Seite an, bis das durch ist (3,6 s, einmal je Besuch). Die blaue Säule dreht sich beim Drüberfahren/Antippen und
+  zeigt ein Rechenbeispiel; Knopf „Headhunter beauftragen“. Texte auf en/sv/nb.
+- Kopfzeile der Website: „Ablauf“ und „Honorar“ raus, neu „Akademie“ (akademie.matchunt.ai); „Anmelden“ ist ein
+  einziger Link ohne Auswahl (Kunden-Seiten → /anmelden, Headhunter-Seite → /recruiter/login). Auf beiden
+  Anmeldeseiten steht unten ein Querverweis auf die jeweils andere.
+- „Sie sehen, wer für Ihre Stelle sucht“ zeigt unten den Weg bis zur Unterschrift.
+- Neue Karte „Für diese Bereiche suchen unsere Headhunter.“ mit zehn Bereichen; jede Kachel führt auf den Aufnahme-Link.
+- Neues Zeichen „Zahnrad“ (zwei Zahnräder), auch auf der Headhunter-Seite in „Deine Bereiche“.
+- Headhunter-Seite, „Such dort, wo du dich auskennst.“: zehn statt acht Bereiche (neu Medizin und Pharma, Recht und
+  Compliance, je mit Zeichen und Tinte), über den Beispielen steht „Typische Stellen“; Texte auf en/sv/nb übersetzt.
+
+> Nicht einzeln ausführen: Dieser Stand wird mit Auftrag 109 veröffentlicht (dort erst die Edge Function, dann
+> Publish). Grund: Die neue Anmeldeseite im selben Stand braucht die Function schon beim Publish.
+
+---
+
+## 109 — Eine Anmeldung für alle (/anmelden) – erst Edge Function, dann Publish (13.12.2026)
+
+Commit siehe `git log` („Eine Anmeldung für Kunden und Headhunter“). Nach Nr. 107; enthält auch alles aus Nr. 108.
+- `/anmelden` ist die gemeinsame Anmeldung: nur E-Mail, der Server wählt den Weg (Kundenkonto oder unbekannt →
+  Kundenanmeldung, reines Headhunter-Konto → Headhunter-Anmeldung) und meldet die Rolle; danach geht es ins
+  Dashboard, in den Headhunter-Bereich oder ins Admin. Kein „Kundenbereich“ mehr im Kopf.
+- Neue Aktionen `code-any` / `verify-any` in der Edge Function `client-login` (neues Modul
+  `_shared/login-any.ts`; `_shared/recruiter-code.ts` exportiert `findRecruiter`, sonst unverändert).
+- `/recruiter/login` ohne persönlichen Link leitet auf `/anmelden` weiter (mit `next`); die Links aus den
+  Willkommensmails (`/recruiter/login#…`) funktionieren wie bisher.
+- Website-Kopfzeile: „Anmelden“ führt überall auf `/anmelden`.
+
+Dazu (13.–14.12.2026, nur Frontend, im selben Publish):
+- Headhunter-Seite: eine durchsichtige Kopfzeile über dem Einstieg (Grund und Linie erst danach), Menü nur noch
+  Akademie und Für Unternehmen; genau Seite F aus dem Baukasten (neun Sektionen, ohne Liga, Akademie und Abschluss),
+  „in allen zehn Bereichen“, HubSpot-Logo in den Anbindungen (`public/logos/werkzeuge/hubspot.svg`).
+- Kunden-Seiten: „Akademie“ wieder aus der Kopfzeile.
+- Fuß der Website: ohne Ablauf und Honorar, ein „Anmelden“ für alle, Satz aus der Google-Beschreibung statt
+  „Headhunter für Ihre Stelle.“, ohne E-Mail und Telefon (stehen im Impressum).
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Genau diese Edge Function deployen: `client-login`. Erst wenn der Deploy durch ist, weiter.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Function deployt, Publish durch.
+
+---

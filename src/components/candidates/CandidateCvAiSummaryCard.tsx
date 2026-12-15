@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Sparkles, ChevronDown, ChevronUp, FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from 'react-i18next';
 
 interface CandidateCvAiSummaryCardProps {
   summary: string | null;
@@ -11,6 +12,7 @@ interface CandidateCvAiSummaryCardProps {
 }
 
 export function CandidateCvAiSummaryCard({ summary, bullets }: CandidateCvAiSummaryCardProps) {
+  const { t } = useTranslation('candidateDetail');
   const [expanded, setExpanded] = useState(false);
 
   // Parse bullets safely
@@ -24,12 +26,12 @@ export function CandidateCvAiSummaryCard({ summary, bullets }: CandidateCvAiSumm
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
             <FileText className="h-4 w-4 text-muted-foreground" />
-            AI-Zusammenfassung
+            {t('cvSummary.title')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            Kein CV geparst – laden Sie einen Lebenslauf hoch für automatische Analyse.
+            {t('cvSummary.empty')}
           </p>
         </CardContent>
       </Card>
@@ -45,11 +47,10 @@ export function CandidateCvAiSummaryCard({ summary, bullets }: CandidateCvAiSumm
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-primary" />
-          AI-Zusammenfassung
-          <Badge variant="secondary" className="text-xs ml-auto">
-            aus CV
+        <CardTitle className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
+          {t('cvSummary.title')}
+          <Badge variant="secondary" className="ml-auto rounded-full text-xs font-normal text-muted-foreground">
+            {t('cvSummary.fromCv')}
           </Badge>
         </CardTitle>
       </CardHeader>
@@ -66,20 +67,10 @@ export function CandidateCvAiSummaryCard({ summary, bullets }: CandidateCvAiSumm
               <Button
                 variant="ghost"
                 size="sm"
-                className="px-0 h-auto text-xs mt-1"
+                className="mt-1 h-auto px-0 text-xs font-medium text-klick hover:bg-transparent hover:text-klick hover:underline"
                 onClick={() => setExpanded(!expanded)}
               >
-                {expanded ? (
-                  <>
-                    <ChevronUp className="h-3 w-3 mr-1" />
-                    Weniger anzeigen
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown className="h-3 w-3 mr-1" />
-                    Mehr anzeigen
-                  </>
-                )}
+                {expanded ? t('common.showLess') : `${t('common.showMore')} ›`}
               </Button>
             )}
           </div>
@@ -87,7 +78,7 @@ export function CandidateCvAiSummaryCard({ summary, bullets }: CandidateCvAiSumm
 
         {parsedBullets.length > 0 && (
           <div className="pt-2 border-t">
-            <p className="text-xs text-muted-foreground mb-2">Highlights</p>
+            <p className="text-xs text-muted-foreground mb-2">{t('cvSummary.highlights')}</p>
             <ul className="space-y-1">
               {parsedBullets.slice(0, expanded ? undefined : 3).map((bullet, idx) => (
                 <li key={idx} className="flex items-start gap-2 text-sm">
@@ -100,11 +91,10 @@ export function CandidateCvAiSummaryCard({ summary, bullets }: CandidateCvAiSumm
               <Button
                 variant="ghost"
                 size="sm"
-                className="px-0 h-auto text-xs mt-1"
+                className="mt-1 h-auto px-0 text-xs font-medium text-klick hover:bg-transparent hover:text-klick hover:underline"
                 onClick={() => setExpanded(true)}
               >
-                <ChevronDown className="h-3 w-3 mr-1" />
-                +{parsedBullets.length - 3} weitere
+                {t('cvSummary.more', { count: parsedBullets.length - 3 })} ›
               </Button>
             )}
           </div>

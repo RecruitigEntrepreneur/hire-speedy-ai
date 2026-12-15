@@ -1,7 +1,10 @@
+import type { VideoTool } from '@/lib/interviewScheduling';
 import { supabase } from '@/integrations/supabase/client';
+import i18n, { currentLanguage } from '@/i18n';
 import type { InterviewHoursRules } from '@/lib/interviewScheduling';
 import type { AnonymFund } from '../../supabase/functions/_shared/linkedin-anonym';
 import type { Steckbrief } from '../../supabase/functions/_shared/termin-seite';
+import type { LinkedinVorschlag } from '../../supabase/functions/_shared/linkedin-profil';
 
 /**
  * Anbindung der Terminseite und des LinkedIn-Beitrags (21.10.2026):
@@ -14,7 +17,10 @@ export class FunktionsFehler extends Error {
   constructor(message: string, public grund: string | null, public extra: Record<string, unknown>) { super(message); }
 }
 
-async function rufe<T>(name: string, body: Record<string, unknown>, fallback = 'Das hat gerade nicht geklappt. Versuch es gleich noch einmal.'): Promise<T> {
+// Ersatzmeldungen beim Aufruf übersetzt (Namespace interviews); Meldungen der Function kommen, wie sie sind.
+const fx = (key: string) => i18n.t(`interviews:termin.${key}`);
+
+async function rufe<T>(name: string, body: Record<string, unknown>, fallback: string = fx('generic')): Promise<T> {
   const { data, error } = await supabase.functions.invoke(name, { body });
   if (error) {
     const ctx = (error as { context?: unknown }).context;
@@ -34,20 +40,24 @@ export interface TerminTag { tag: string; zeiten: string[] }
 export interface SeitenDaten {
   headhunter: HeadhunterOeffentlich; stelle: Steckbrief | null; stelle_gefunden: boolean; offen: boolean; pausiert: boolean;
   kalender: boolean; dauer: number; arten: Gespraechsart[]; tage: TerminTag[];
+  /** Video-Werkzeug des Headhunters ('teams' = Gesprächsart Video) */
+  werkzeug?: VideoTool;
+  /** Headhunter ohne verbundenen Kalender (nur seine Buchungszeiten) */
+  ohne_kalender?: boolean;
 }
 export interface BuchungsDaten {
   start: string; mode: Gespraechsart; first_name: string; last_name: string; email: string; phone?: string; linkedin_url?: string;
   note?: string; consent: boolean; upload_id?: string | null; website?: string;
 }
 export interface TerminAnsicht {
-  status: 'booked' | 'cancelled' | 'vorbei'; start: string; ende: string; mode: Gespraechsart; join_url: string | null; vorname: string;
+  status: 'booked' | 'cancelled' | 'vorbei'; start: string; ende: string; mode: Gespraechsart; werkzeug?: VideoTool; join_url: string | null; vorname: string;
   headhunter: HeadhunterOeffentlich; stelle: string | null; dauer: number; tage: TerminTag[];
 }
 
 /** Persönliche Einladung /t/einladung/<token> aus Sicht des Kandidaten. */
 export interface EinladungsDaten {
   stand: 'offen' | 'gebucht' | 'abgelaufen' | 'zurueckgezogen'; offen: boolean; pausiert: boolean; kalender: boolean; tage: TerminTag[];
-  dauer: number; arten: Gespraechsart[]; headhunter: HeadhunterOeffentlich; vorname: string; email_maskiert: string | null; telefon_bekannt: boolean;
+  dauer: number; arten: Gespraechsart[]; werkzeug?: VideoTool; headhunter: HeadhunterOeffentlich; vorname: string; email_maskiert: string | null; telefon_bekannt: boolean;
   /** 'angefragt': Der Headhunter bittet um den Lebenslauf und es liegt noch keiner vor (05.11.2026). */
   lebenslauf?: 'angefragt' | null;
   /** Bei „gebucht“: der Termin, für die Seite „Du hast schon einen Termin“. */
@@ -65,20 +75,20 @@ export interface AnfrageDaten {
 export type LebenslaufZiel = { slug: string } | { einladung: string } | { anfrage: string };
 
 export const terminSeiteApi = {
-  seite: (slug: string, stelle?: string) => rufe<SeitenDaten>('termin-seite', { action: 'seite', slug, stelle }),
+  seite: (slug: string, stelle?: string) => rufe<SeitenDaten>('termin-seite', { action: 'seite', slug, stelle, lang: currentLanguage() }),
   einladung: (token: string) => rufe<EinladungsDaten>('termin-seite', { action: 'einladung', token }),
   buchenEinladung: (token: string, d: { start: string; mode: Gespraechsart; consent: boolean; email?: string; phone?: string; website?: string; upload_id?: string | null; linkedin_url?: string }) =>
     rufe<{ ok: true; termin: { start: string; ende: string; mode: Gespraechsart; join_url: string | null; headhunter: string } | null }>(
-      'termin-seite', { action: 'buchen', einladung: token, ...d }),
+      'termin-seite', { action: 'buchen', einladung: token, ...d, lang: currentLanguage() }),
   lebenslauf: (ziel: string | LebenslaufZiel, datei: { name: string; typ: string; base64: string | null; text?: string }) =>
     rufe<{ upload_id: string; gelesen: boolean; felder: { first_name: string; last_name: string; email: string; phone: string; linkedin_url: string } }>(
-      'termin-seite', { action: 'lebenslauf', ...(typeof ziel === 'string' ? { slug: ziel } : ziel), name: datei.name, typ: datei.typ, datei: datei.base64, text: datei.text }, 'Der Lebenslauf konnte nicht gelesen werden. Du kannst trotzdem buchen.'),
+      'termin-seite', { action: 'lebenslauf', ...(typeof ziel === 'string' ? { slug: ziel } : ziel), name: datei.name, typ: datei.typ, datei: datei.base64, text: datei.text }, fx('cvRead')),
   anfrage: (token: string) => rufe<AnfrageDaten>('termin-seite', { action: 'anfrage', token }),
   lebenslaufSenden: (ziel: { einladung: string } | { anfrage: string }, d: { upload_id?: string | null; linkedin_url?: string; consent: boolean }) =>
-    rufe<{ ok: true; lebenslauf: boolean; linkedin: boolean }>('termin-seite', { action: 'lebenslauf_senden', ...ziel, ...d }, 'Das hat gerade nicht geklappt. Versuch es gleich noch einmal.'),
+    rufe<{ ok: true; lebenslauf: boolean; linkedin: boolean }>('termin-seite', { action: 'lebenslauf_senden', ...ziel, ...d }, fx('generic')),
   buchen: (slug: string, stelle: string | undefined, d: BuchungsDaten) =>
     rufe<{ ok: true; termin: { start: string; ende: string; mode: Gespraechsart; join_url: string | null; headhunter: string } | null; verwalten_url?: string }>(
-      'termin-seite', { action: 'buchen', slug, stelle, ...d }),
+      'termin-seite', { action: 'buchen', slug, stelle, ...d, lang: currentLanguage() }),
   termin: (token: string) => rufe<TerminAnsicht>('termin-seite', { action: 'termin', token }),
   verschieben: (token: string, start: string) => rufe<{ ok: true; start: string; join_url: string | null }>('termin-seite', { action: 'verschieben', token, start }),
   absagen: (token: string, grund: string) => rufe<{ ok: true }>('termin-seite', { action: 'absagen', token, grund }),
@@ -89,16 +99,23 @@ export const terminSeiteApi = {
 // ---------------------------------------------------------------------------
 export const einladungApi = {
   senden: (d: { candidate_id: string; arten: Gespraechsart[]; weg: 'mail' | 'selbst'; text?: string; lebenslauf?: boolean }) =>
-    rufe<{ ok: true; id: string; token: string }>('termin-einladung', { action: 'senden', ...d }, 'Die Einladung konnte nicht verschickt werden.'),
+    rufe<{ ok: true; id: string; token: string }>('termin-einladung', { action: 'senden', ...d }, fx('inviteSend')),
   link: (candidate_id: string) => rufe<{ ok: true; id: string; token: string }>('termin-einladung', { action: 'link', candidate_id }),
-  erinnern: (candidate_id: string) => rufe<{ ok: true }>('termin-einladung', { action: 'erinnern', candidate_id }, 'Die Erinnerung konnte nicht verschickt werden.'),
+  erinnern: (candidate_id: string) => rufe<{ ok: true }>('termin-einladung', { action: 'erinnern', candidate_id }, fx('reminderSend')),
   zurueckziehen: (candidate_id: string) => rufe<{ ok: true }>('termin-einladung', { action: 'zurueckziehen', candidate_id }),
   /** Lebenslauf anfragen ohne Termin (05.11.2026): eigener Link, per Mail oder zum selbst Verschicken. */
   lebenslaufAnfragen: (d: { candidate_id: string; weg: 'mail' | 'selbst'; text?: string }) =>
-    rufe<{ ok: true; id: string; token: string }>('termin-einladung', { action: 'lebenslauf_anfragen', ...d }, 'Die Anfrage konnte nicht verschickt werden.'),
+    rufe<{ ok: true; id: string; token: string }>('termin-einladung', { action: 'lebenslauf_anfragen', ...d }, fx('requestSend')),
   lebenslaufErinnern: (candidate_id: string) =>
-    rufe<{ ok: true }>('termin-einladung', { action: 'lebenslauf_erinnern', candidate_id }, 'Die Erinnerung konnte nicht verschickt werden.'),
+    rufe<{ ok: true }>('termin-einladung', { action: 'lebenslauf_erinnern', candidate_id }, fx('reminderSend')),
+  /** Lebenslauf hochgeladen (12.11.2026): drei Häkchen als Nachweis, auf Wunsch Hinweis von Matchunt an den Kandidaten. */
+  lebenslaufNachweis: (d: { candidate_id: string; hinweis: boolean; datei: string }) =>
+    rufe<{ ok: true; hinweis: HinweisErgebnis; am?: string; message?: string }>('termin-einladung',
+      { action: 'lebenslauf_nachweis', ...d, user_agent: navigator.userAgent }, fx('proofSave')),
 };
+
+/** Ergebnis des Hinweises von Matchunt nach dem Hochladen. */
+export type HinweisErgebnis = 'gesendet' | 'schon' | 'ohne_email' | 'selbst' | 'fehler';
 
 /** Fertiger Link zur Lebenslauf-Anfrage. */
 export const lebenslaufLink = (token: string) => `${window.location.origin}/t/lebenslauf/${token}`;
@@ -118,7 +135,14 @@ export const linkedinApi = {
   trennen: () => rufe<{ ok: true }>('linkedin', { action: 'trennen' }),
   posten: (d: PostenDaten) => rufe<{ ok: true; post_id: string; urn: string; url: string; gepostet: string }>('linkedin', { action: 'posten', ...d }),
   loeschen: (post_id: string) => rufe<{ ok: true }>('linkedin', { action: 'loeschen', post_id }),
+  /** Profil › Über dich (16.11.2026): was LinkedIn über dich weiß, als Vorschlag. */
+  abgleich: () => rufe<LinkedinAbgleich>('linkedin', { action: 'abgleich' }, fx('linkedinRead')),
+  fotoUebernehmen: () => rufe<{ ok: true; avatar_path: string }>('linkedin', { action: 'foto_uebernehmen' }, fx('photoAdopt')),
 };
+
+/** Datenfreigabe: aus = nicht eingeschaltet, in_arbeit = LinkedIn stellt die Daten noch zusammen. */
+export type LinkedinDatenfreigabe = 'aus' | 'bereit' | 'in_arbeit' | 'nicht_freigegeben';
+export interface LinkedinAbgleich { name: string | null; bild: string | null; dma: LinkedinDatenfreigabe; vorschlag: LinkedinVorschlag | null }
 export type { AnonymFund };
 
 // ---------------------------------------------------------------------------
@@ -127,6 +151,8 @@ export type { AnonymFund };
 export interface TerminseiteZeile {
   recruiter_id: string; slug: string; active: boolean; rules: InterviewHoursRules | Record<string, never>;
   duration_minutes: number; allow_teams: boolean; allow_phone: boolean;
+  /** Video-Werkzeug der Seite (26.11.2026); fehlt, solange die Migration nicht live ist */
+  video_tool?: 'teams' | 'meet' | 'zoom';
 }
 
 const tabelle = () => (supabase as unknown as { from: (t: string) => any }).from('recruiter_booking_pages'); // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -139,7 +165,7 @@ export async function meineTerminseite(userId: string): Promise<TerminseiteZeile
 
 export async function speichereTerminseite(zeile: TerminseiteZeile): Promise<void> {
   const { error } = await tabelle().upsert({ ...zeile, updated_at: new Date().toISOString() }, { onConflict: 'recruiter_id' });
-  if (error) throw new Error(error.code === '23505' ? 'Diese Adresse ist schon vergeben.' : error.message);
+  if (error) throw new Error(error.code === '23505' ? fx('slugTaken') : error.message);
 }
 
 export async function slugFrei(slug: string): Promise<boolean> {

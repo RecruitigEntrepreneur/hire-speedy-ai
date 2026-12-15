@@ -10,7 +10,10 @@ import { intakeResumeUrl } from '../_shared/app-url.ts';
 import { accountForEmail, lastAccessMail, notifyAccessProblem, sendClientAccess } from '../_shared/client-access.ts';
 import { linkFramework, notifyFrameworkConflict } from '../_shared/framework-link.ts';
 import { firmenprofilAusAufnahme, firmaAusAufnahme } from '../_shared/firmenprofil.ts';
+import { createClientAccount } from '../_shared/client-account.ts';
 import { holeFirmenlogo } from '../_shared/firmenlogo.ts';
+import { customerMailLanguage, profileLanguage, seedProfileLanguage } from '../_shared/intake-language.ts';
+import { reviewMailTexts } from '../_shared/intake-i18n.ts';
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined;
 
@@ -30,7 +33,10 @@ async function deliverAccess(supabase: Db, draft: Record<string, any>, mandate: 
   }
   // An die Adresse des Kontos: nur für sie öffnet der Link die Anmeldung.
   const { data } = await supabase.auth.admin.getUserById(userId);
+  // In der Sprache des Kunden: Entwurf, sonst Link, sonst Profil des Kontos.
+  const lang = await customerMailLanguage(supabase, draft) ?? await profileLanguage(supabase, userId);
   const result = await sendClientAccess(supabase, {
+    lang,
     userId, email: data?.user?.email ?? draft.contact_email, name: draft.contact_name ?? null,
     title: draftSummary(draft).title, mandateNumber: mandate.mandate_number ?? null,
     signed: signed || mandate.signature_status === 'not_required',
@@ -166,38 +172,19 @@ serve(async (req) => {
           return fail('conflict',
             'Für diese Adresse existiert kein Konto. Ohne Konto kann keine Stelle angelegt werden.');
         }
-        const { data: created, error: createErr } = await supabase.auth.admin.createUser({
-          email: draft.contact_email,
-          email_confirm: true,
-          user_metadata: { full_name: draft.contact_name, role: 'client' },
-        });
-        if (createErr || !created?.user) {
-          console.error('[intake-admin] Konto nicht angelegt:', createErr?.message);
-          return fail('internal_error', `Konto konnte nicht angelegt werden: ${createErr?.message ?? 'unbekannt'}`);
+        try {
+          clientUserId = await createClientAccount(supabase, draft);
+        } catch (e) {
+          const grund = e instanceof Error ? e.message : 'unbekannt';
+          console.error('[intake-admin] Konto nicht angelegt:', grund);
+          return fail('internal_error', `Konto konnte nicht angelegt werden: ${grund}`);
         }
-        clientUserId = created.user.id;
         accountCreated = true;
-
-        // handle_new_user() vergibt die Rolle 'client'. Der Trigger kann je
-        // nach Fassung ausbleiben; deshalb hier absichern -- aber nur genau
-        // eine Rollenzeile, sonst liefert das maybeSingle() in
-        // src/lib/auth.tsx:53-63 einen Fehler und der Login haengt.
-        const { data: roles } = await supabase
-          .from('user_roles').select('id, role').eq('user_id', clientUserId);
-        if (!roles || roles.length === 0) {
-          await supabase.from('user_roles').insert({ user_id: clientUserId, role: 'client' });
-        }
-        const { data: prof } = await supabase
-          .from('profiles').select('id').eq('user_id', clientUserId).maybeSingle();
-        if (!prof) {
-          await supabase.from('profiles').insert({
-            user_id: clientUserId,
-            email: draft.contact_email,
-            full_name: draft.contact_name,
-            company_name: draft.company_name,
-          });
-        }
       }
+
+      // Sprache der Aufnahme ans Profil, wenn dort noch keine steht: In ihr
+      // öffnet sich das Dashboard, und die Anmeldecodes gehen in ihr raus.
+      await seedProfileLanguage(supabase, clientUserId, await customerMailLanguage(supabase, draft));
 
       // ---- Uebergang, atomar in der Datenbank ------------------------------
       const jobRow = draftToJobRow(draft);
@@ -370,25 +357,26 @@ serve(async (req) => {
       }
 
       if (draft.contact_email) {
+        // Der Rahmen der Mail in der Sprache des Kunden (Entwurf, sonst Link). Der
+        // Grund steht so da, wie der Admin ihn geschrieben hat.
+        const mailLang = await customerMailLanguage(supabase, draft);
+        const text = reviewMailTexts(mailLang, { reject: isReject });
         const html = layout({
-          preheader: isReject ? 'Zu Ihrer Anfrage' : 'Wir haben noch eine Rückfrage.',
-          heading: isReject ? 'Zu Ihrer Anfrage' : 'Eine Rückfrage zu Ihrer Anfrage',
+          lang: mailLang,
+          preheader: text.preheader,
+          heading: text.heading,
           body: `
-            <p style="margin:0 0 16px 0;">Guten Tag ${esc(draft.contact_name ?? '')},</p>
+            <p style="margin:0 0 16px 0;">${text.hello} ${esc(draft.contact_name ?? '')},</p>
             <p style="margin:0 0 16px 0;">
-              ${
-                isReject
-                  ? `wir können Ihre Anfrage für <strong>${esc(summary.title)}</strong> derzeit leider nicht annehmen.`
-                  : `zu Ihrer Anfrage für <strong>${esc(summary.title)}</strong> haben wir noch eine Rückfrage.`
-              }
+              ${text.lead(`<strong>${esc(summary.title)}</strong>`)}
             </p>
             <div style="margin:0 0 16px 0;padding:14px 16px;background:#f9fafb;border-left:3px solid #d1d5db;">${esc(reason).replace(/\n/g, '<br/>')}</div>
-            ${isReject ? '<p style="margin:0;">Für Rückfragen erreichen Sie uns jederzeit über diese Adresse.</p>' : ''}`,
-          cta: resumeUrl ? { label: 'Aufnahme ergänzen', url: resumeUrl } : undefined,
+            ${isReject ? `<p style="margin:0;">${text.closing}</p>` : ''}`,
+          cta: resumeUrl ? { label: text.cta, url: resumeUrl } : undefined,
         });
         await sendIntakeMail(supabase, {
           to: draft.contact_email,
-          subject: isReject ? 'Zu Ihrer Beauftragungsanfrage' : 'Rückfrage zu Ihrer Beauftragungsanfrage',
+          subject: text.subject,
           html,
           template: isReject ? 'intake_rejected' : 'intake_changes_requested',
           replyTo: adminEmail,

@@ -91,7 +91,7 @@ Deno.serve(async (req) => {
       return fail('internal_error', 'Die Schwärzung war nicht vollständig, deshalb wurde nichts an die KI geschickt.', { leaks });
     }
 
-    const result = await aiChat({
+    const result = await aiChat({ zweck: 'Dossier lesen',
       system: buildSystemPrompt(),
       user: `Werte diese Interview-Quellen aus:\n\n${sourceText}`,
       temperature: 0.1,

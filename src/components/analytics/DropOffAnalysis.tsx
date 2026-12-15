@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FunnelMetrics } from '@/hooks/useFunnelAnalytics';
 import { AlertTriangle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface DropOffAnalysisProps {
   metrics: FunnelMetrics | null;
@@ -8,11 +9,12 @@ interface DropOffAnalysisProps {
 }
 
 export function DropOffAnalysis({ metrics, isLoading }: DropOffAnalysisProps) {
+  const { t } = useTranslation('clientDashboard');
   if (isLoading) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Drop-off Analysis</CardTitle>
+          <CardTitle>{t('analytics.dropOff')}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="animate-pulse space-y-4">
@@ -34,30 +36,19 @@ export function DropOffAnalysis({ metrics, isLoading }: DropOffAnalysisProps) {
   const totalDropOffs = Object.values(dropOffs).reduce((sum, val) => sum + (val as number), 0);
   const totalReasons = Object.values(reasons).reduce((sum, val) => sum + (val as number), 0);
 
-  const stageLabels: Record<string, string> = {
-    screening: 'Screening',
-    opt_in: 'Opt-In',
-    interview: 'Interview',
-    offer: 'Offer',
-  };
-
-  const reasonLabels: Record<string, string> = {
-    salary: 'Gehalt',
-    culture: 'Kultur',
-    location: 'Standort',
-    skills_mismatch: 'Skills',
-    other_offer: 'Anderes Angebot',
-    no_response: 'Keine Antwort',
-    unknown: 'Unbekannt',
-  };
+  // Gespeicherte Schlüssel; Anzeige unter clientDashboard:analytics.dropStage / dropReason.
+  const STAGES = ['screening', 'opt_in', 'interview', 'offer'];
+  const REASONS = ['salary', 'culture', 'location', 'skills_mismatch', 'other_offer', 'no_response', 'unknown'];
+  const stageLabel = (s: string) => (STAGES.includes(s) ? t(`analytics.dropStage.${s}`) : s);
+  const reasonLabel = (r: string) => (REASONS.includes(r) ? t(`analytics.dropReason.${r}`) : r);
 
   const getStageColor = (stage: string) => {
     switch (stage) {
-      case 'screening': return 'bg-red-500';
-      case 'opt_in': return 'bg-orange-500';
-      case 'interview': return 'bg-yellow-500';
-      case 'offer': return 'bg-amber-500';
-      default: return 'bg-gray-500';
+      case 'screening': return 'bg-destructive/70';
+      case 'opt_in': return 'bg-destructive/70';
+      case 'interview': return 'bg-destructive/70';
+      case 'offer': return 'bg-destructive/70';
+      default: return 'bg-destructive/70';
     }
   };
 
@@ -65,16 +56,16 @@ export function DropOffAnalysis({ metrics, isLoading }: DropOffAnalysisProps) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <AlertTriangle className="w-5 h-5 text-amber-500" />
-          Drop-off Analysis
+          <AlertTriangle className="w-5 h-5 text-destructive" />
+          {t('analytics.dropOff')}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* By Stage */}
         <div>
-          <h4 className="text-sm font-medium text-muted-foreground mb-3">By Stage</h4>
+          <h4 className="text-sm font-medium text-muted-foreground mb-3">{t('analytics.byStage')}</h4>
           {totalDropOffs === 0 ? (
-            <p className="text-sm text-muted-foreground">No drop-offs recorded</p>
+            <p className="text-sm text-muted-foreground">{t('analytics.noDropOffs')}</p>
           ) : (
             <div className="space-y-2">
               {Object.entries(dropOffs)
@@ -85,7 +76,7 @@ export function DropOffAnalysis({ metrics, isLoading }: DropOffAnalysisProps) {
                   return (
                     <div key={stage} className="space-y-1">
                       <div className="flex justify-between text-sm">
-                        <span>{stageLabels[stage] || stage}</span>
+                        <span>{stageLabel(stage)}</span>
                         <span className="font-medium">{count as number} ({percentage.toFixed(0)}%)</span>
                       </div>
                       <div className="h-2 bg-muted rounded-full overflow-hidden">
@@ -103,9 +94,9 @@ export function DropOffAnalysis({ metrics, isLoading }: DropOffAnalysisProps) {
 
         {/* By Reason */}
         <div>
-          <h4 className="text-sm font-medium text-muted-foreground mb-3">Top Reasons</h4>
+          <h4 className="text-sm font-medium text-muted-foreground mb-3">{t('analytics.topReasons')}</h4>
           {totalReasons === 0 ? (
-            <p className="text-sm text-muted-foreground">No rejection reasons recorded</p>
+            <p className="text-sm text-muted-foreground">{t('analytics.noReasons')}</p>
           ) : (
             <div className="space-y-2">
               {Object.entries(reasons)
@@ -114,11 +105,11 @@ export function DropOffAnalysis({ metrics, isLoading }: DropOffAnalysisProps) {
                 .slice(0, 5)
                 .map(([reason, count], index) => {
                   const percentage = totalReasons > 0 ? ((count as number) / totalReasons) * 100 : 0;
-                  const colors = ['bg-red-500', 'bg-orange-500', 'bg-yellow-500', 'bg-blue-500', 'bg-gray-500'];
+                  const colors = ['bg-destructive/80', 'bg-destructive/65', 'bg-destructive/50', 'bg-destructive/40', 'bg-destructive/30'];
                   return (
                     <div key={reason} className="flex items-center gap-3">
                       <div className={`w-3 h-3 rounded-full ${colors[index]}`} />
-                      <span className="flex-1 text-sm">{reasonLabels[reason] || reason}</span>
+                      <span className="flex-1 text-sm">{reasonLabel(reason)}</span>
                       <span className="text-sm font-medium">{percentage.toFixed(0)}%</span>
                     </div>
                   );
@@ -131,16 +122,16 @@ export function DropOffAnalysis({ metrics, isLoading }: DropOffAnalysisProps) {
         <div className="pt-4 border-t">
           <div className="grid grid-cols-2 gap-4 text-center">
             <div>
-              <p className="text-2xl font-bold text-red-600">{totalDropOffs}</p>
-              <p className="text-xs text-muted-foreground">Total Drop-offs</p>
+              <p className="text-2xl font-bold text-destructive">{totalDropOffs}</p>
+              <p className="text-xs text-muted-foreground">{t('analytics.totalDropOffs')}</p>
             </div>
             <div>
-              <p className="text-2xl font-bold text-amber-600">
+              <p className="text-2xl font-bold text-destructive">
                 {metrics?.total_submissions && totalDropOffs > 0
                   ? ((totalDropOffs / metrics.total_submissions) * 100).toFixed(0)
                   : 0}%
               </p>
-              <p className="text-xs text-muted-foreground">Drop-off Rate</p>
+              <p className="text-xs text-muted-foreground">{t('analytics.dropOffRate')}</p>
             </div>
           </div>
         </div>

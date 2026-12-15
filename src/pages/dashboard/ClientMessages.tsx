@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { fmtTime } from '@/lib/localeFormat';
 import { candidateAnonCode } from '@/lib/anonymization';
 import { getJobSearchers } from '@/lib/jobSearch';
 import { useAuth } from '@/lib/auth';
@@ -14,6 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import { 
+  ArrowLeft,
   Loader2, 
   Send, 
   Search,
@@ -22,7 +25,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { format } from 'date-fns';
-import { de } from 'date-fns/locale';
+import { dfLocale } from '@/lib/localeFormat';
 
 interface Message {
   id: string;
@@ -52,12 +55,15 @@ interface Conversation {
 }
 
 export default function ClientMessages() {
+  const { t } = useTranslation('clientDashboard');
   const { user } = useAuth();
   const { toast } = useToast();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
+  // Handy und Tablet (16.11.2026): erst die Liste, ein Tipp öffnet das Gespräch, „Alle Nachrichten“ führt zurück
+  const [handyGespraech, setHandyGespraech] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [messagesLoading, setMessagesLoading] = useState(false);
@@ -128,7 +134,7 @@ export default function ClientMessages() {
           participant: {
             id: data.participantId,
             full_name: profile?.full_name || null,
-            email: profile?.email || 'Unbekannt',
+            email: profile?.email || t('messages.unknown'),
           },
           lastMessage: data.messages[0] || null,
           unreadCount,
@@ -161,7 +167,7 @@ export default function ClientMessages() {
           conv.code = candidateAnonCode(m.candidate_id);
           conv.jobTitle = (jobsRes.data ?? []).find((j) => j.id === m.job_id)?.title ?? null;
           conv.submissionId = (subsRes.data ?? []).find((x) => x.job_id === m.job_id && x.candidate_id === m.candidate_id)?.id ?? null;
-          if (!conv.participant.full_name) conv.participant.full_name = names.get(conv.participant.id) ?? 'Ihr Headhunter';
+          if (!conv.participant.full_name) conv.participant.full_name = names.get(conv.participant.id) ?? t('messages.yourHeadhunter');
         }
       }
 
@@ -169,11 +175,12 @@ export default function ClientMessages() {
       const linked = linkedConversation ? convList.find((c) => c.id === linkedConversation) : null;
       if (linked) {
         setSelectedConversation(linked);
+        setHandyGespraech(true);
         fetchMessages(linked.id);
       }
     } catch (error) {
       console.error('Error fetching conversations:', error);
-      toast({ title: 'Fehler beim Laden', variant: 'destructive' });
+      toast({ title: t('messages.loadError'), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -211,6 +218,7 @@ export default function ClientMessages() {
 
   const handleSelectConversation = (conv: Conversation) => {
     setSelectedConversation(conv);
+    setHandyGespraech(true);
     fetchMessages(conv.id);
   };
 
@@ -244,7 +252,7 @@ export default function ClientMessages() {
       fetchMessages(selectedConversation.id);
     } catch (error) {
       console.error('Error sending message:', error);
-      toast({ title: 'Fehler beim Senden', variant: 'destructive' });
+      toast({ title: t('messages.sendError'), variant: 'destructive' });
     } finally {
       setSending(false);
     }
@@ -269,18 +277,18 @@ export default function ClientMessages() {
     <DashboardLayout>
         <div className="space-y-6">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Nachrichten</h1>
-            <p className="text-muted-foreground">Ihre Fragen an die Headhunter, je Kandidat</p>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t('messages.title')}</h1>
+            <p className="text-muted-foreground">{conversations.length > 0 ? t('messages.count', { count: conversations.length }) : t('messages.subtitle')}</p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100vh-250px)]">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:h-[calc(100vh-250px)]">
             {/* Conversations List */}
-            <Card className="lg:col-span-1">
+            <Card className={handyGespraech ? 'max-lg:hidden lg:col-span-1' : 'lg:col-span-1'}>
               <CardHeader className="pb-3">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
-                    placeholder="Suchen..."
+                    placeholder={t('messages.searchPh')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-9"
@@ -288,20 +296,21 @@ export default function ClientMessages() {
                 </div>
               </CardHeader>
               <CardContent className="p-0">
-                <ScrollArea className="h-[calc(100vh-380px)]">
+                {/* Handy: Radix legt den Inhalt in eine display:table-Hülle, die mit langen Texten breiter wird als die Liste; als Block kürzt „truncate“ wieder mit „…“. */}
+                <ScrollArea className="lg:h-[calc(100vh-380px)] [&_[data-radix-scroll-area-viewport]>div]:!block">
                   {filteredConversations.length === 0 ? (
                     <div className="text-center py-8">
                       <MessageSquare className="h-12 w-12 mx-auto text-muted-foreground/50" />
-                      <p className="text-muted-foreground mt-2">Noch keine Fragen</p>
-                      <p className="text-xs text-muted-foreground mt-1 px-6">Fragen stellen Sie im Bewerberprofil über „Frage an …“.</p>
+                      <p className="text-muted-foreground mt-2">{t('messages.empty')}</p>
+                      <p className="text-xs text-muted-foreground mt-1 px-6">{t('messages.emptyLead')}</p>
                     </div>
                   ) : (
                     filteredConversations.map((conv) => (
                       <div
                         key={conv.id}
                         onClick={() => handleSelectConversation(conv)}
-                        className={`flex items-start gap-3 p-4 cursor-pointer hover:bg-muted/50 transition-colors border-b ${
-                          selectedConversation?.id === conv.id ? 'bg-muted' : ''
+                        className={`mx-2 mb-1 flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
+                          selectedConversation?.id === conv.id ? 'border-foreground ring-1 ring-foreground' : 'border-transparent hover:bg-accent/40'
                         }`}
                       >
                         <Avatar>
@@ -320,12 +329,12 @@ export default function ClientMessages() {
                               {conv.participant.full_name || conv.participant.email}
                             </p>
                             {conv.unreadCount > 0 && (
-                              <Badge className="bg-primary">{conv.unreadCount}</Badge>
+                              <span className="h-2 w-2 shrink-0 rounded-full bg-klick" aria-label={String(conv.unreadCount)} />
                             )}
                           </div>
                           {conv.code && (
                             <p className="text-xs text-muted-foreground truncate">
-                              {conv.code}{conv.jobTitle ? ` · ${conv.jobTitle}` : ''}
+                              {[conv.jobTitle, conv.code].filter(Boolean).join(' · ')}
                             </p>
                           )}
                           {conv.lastMessage && (
@@ -334,7 +343,7 @@ export default function ClientMessages() {
                                 {conv.lastMessage.content}
                               </p>
                               <p className="text-xs text-muted-foreground mt-1">
-                                {format(new Date(conv.lastMessage.created_at), 'PP', { locale: de })}
+                                {format(new Date(conv.lastMessage.created_at), 'PP', { locale: dfLocale() })}
                               </p>
                             </>
                           )}
@@ -347,11 +356,14 @@ export default function ClientMessages() {
             </Card>
 
             {/* Messages Area */}
-            <Card className="lg:col-span-2 flex flex-col">
+            <Card className={handyGespraech ? 'lg:col-span-2 flex flex-col' : 'lg:col-span-2 flex flex-col max-lg:hidden'}>
               {selectedConversation ? (
                 <>
                   <CardHeader className="border-b">
-                    <div className="flex items-center gap-3">
+                    <button type="button" onClick={() => setHandyGespraech(false)} className="-mt-1 mb-3 inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground lg:hidden">
+                      <ArrowLeft className="h-4 w-4" />{t('messages.backToList')}
+                    </button>
+                    <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
                       <Avatar>
                         <AvatarFallback>
                           {(selectedConversation.participant.full_name || selectedConversation.participant.email)
@@ -362,50 +374,48 @@ export default function ClientMessages() {
                             .slice(0, 2)}
                         </AvatarFallback>
                       </Avatar>
-                      <div>
+                      {/* Handy: Name und Stelle nehmen die ganze Zeile, der Knopf rutscht darunter */}
+                      <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-3.25rem)]">
                         <CardTitle className="text-base">
                           {selectedConversation.participant.full_name || selectedConversation.participant.email}
                         </CardTitle>
                         <p className="text-sm text-muted-foreground">
-                          Headhunter{selectedConversation.code ? ` · zu ${selectedConversation.code}` : ''}
-                          {selectedConversation.jobTitle ? ` · ${selectedConversation.jobTitle}` : ''}
+                          {[t('messages.headhunter'), selectedConversation.jobTitle, selectedConversation.code].filter(Boolean).join(' · ')}
                         </p>
                       </div>
                       {selectedConversation.submissionId && (
-                        <Button asChild variant="outline" size="sm" className="ml-auto">
-                          <Link to={`/dashboard/candidates/${selectedConversation.submissionId}`}>Zum Bewerberprofil</Link>
-                        </Button>
+                        <Link to={`/dashboard/candidates/${selectedConversation.submissionId}`} className="ml-auto shrink-0 text-sm text-klick hover:underline max-sm:ml-[3.25rem]">
+                          {t('messages.profileLink')} ›
+                        </Link>
                       )}
                     </div>
                   </CardHeader>
                   <CardContent className="flex-1 p-4 overflow-hidden">
-                    <ScrollArea className="h-[calc(100vh-480px)] pr-4">
+                    <ScrollArea className="lg:h-[calc(100vh-480px)] pr-4">
                       {messagesLoading ? (
                         <div className="flex items-center justify-center h-full">
                           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                         </div>
                       ) : (
                         <div className="space-y-4">
-                          {messages.map((msg) => {
+                          {messages.map((msg, i) => {
                             const isMine = msg.sender_id === user?.id;
+                            const tag = new Date(msg.created_at).toDateString();
+                            const neuerTag = i === 0 || new Date(messages[i - 1].created_at).toDateString() !== tag;
+                            const wartet = isMine && i === messages.length - 1;
                             return (
-                              <div
-                                key={msg.id}
-                                className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}
-                              >
-                                <div
-                                  className={`max-w-[70%] rounded-lg px-4 py-2 ${
-                                    isMine
-                                      ? 'bg-primary text-primary-foreground'
-                                      : 'bg-muted'
-                                  }`}
-                                >
-                                  <p className="text-sm">{msg.content}</p>
-                                  <p className={`text-xs mt-1 ${
-                                    isMine ? 'text-primary-foreground/70' : 'text-muted-foreground'
-                                  }`}>
-                                    {format(new Date(msg.created_at), 'HH:mm', { locale: de })}
-                                  </p>
+                              <div key={msg.id}>
+                                {neuerTag && (
+                                  <p className="pb-3 text-center text-xs text-muted-foreground">{format(new Date(msg.created_at), 'PP', { locale: dfLocale() })}</p>
+                                )}
+                                <div className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
+                                  {/* Eigene Frage grau, Antwort des Headhunters als helle Karte mit Rand */}
+                                  <div className={`max-w-[85%] rounded-2xl px-4 py-2 sm:max-w-[70%] ${isMine ? 'bg-secondary' : 'border bg-card'}`}>
+                                    <p className="whitespace-pre-wrap text-sm">{msg.content}</p>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                      {fmtTime(msg.created_at)}{wartet && <> · {t('messages.noReply')}</>}
+                                    </p>
+                                  </div>
                                 </div>
                               </div>
                             );
@@ -418,18 +428,15 @@ export default function ClientMessages() {
                   <div className="p-4 border-t">
                     <div className="flex gap-2">
                       <Input
-                        placeholder={selectedConversation.submissionId ? 'Weitere Frage …' : 'Nachricht schreiben …'}
+                        placeholder={selectedConversation.submissionId ? t('messages.morePh') : t('messages.writePh')}
                         value={newMessage}
                         onChange={(e) => setNewMessage(e.target.value)}
                         onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
                         disabled={sending}
                       />
-                      <Button onClick={handleSendMessage} disabled={sending || !newMessage.trim()}>
-                        {sending ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Send className="h-4 w-4" />
-                        )}
+                      <Button onClick={handleSendMessage} disabled={sending || !newMessage.trim()} className="gap-2">
+                        {sending && <Loader2 className="h-4 w-4 animate-spin" />}
+                        {t('messages.send')}
                       </Button>
                     </div>
                   </div>
@@ -439,7 +446,7 @@ export default function ClientMessages() {
                   <div className="text-center">
                     <MessageSquare className="h-16 w-16 mx-auto text-muted-foreground/50" />
                     <p className="text-muted-foreground mt-4">
-                      Wählen Sie links ein Gespräch aus
+                      {t('messages.pick')}
                     </p>
                   </div>
                 </div>

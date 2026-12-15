@@ -16,9 +16,11 @@ import {
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow, format, isToday, isTomorrow, isPast } from 'date-fns';
-import { de } from 'date-fns/locale';
+import { useTranslation } from 'react-i18next';
+import { dateFnsLocale } from './search/dateLocale';
 import { useNavigate } from 'react-router-dom';
 import { SubmissionDetailDialog } from '@/components/influence/SubmissionDetailDialog';
+import { initialen } from '@/lib/initialen';
 
 // Stage pipeline config (same as CandidateActiveProcesses)
 const STAGE_ORDER = [
@@ -27,31 +29,39 @@ const STAGE_ORDER = [
   'interview', 'offer', 'hired',
 ] as const;
 
-const STAGE_CONFIG: Record<string, { label: string; shortLabel: string; className: string; dotColor: string }> = {
-  new:                  { label: 'Neu',                shortLabel: 'Neu',       className: 'bg-muted text-muted-foreground',                      dotColor: 'bg-muted-foreground' },
-  submitted:            { label: 'Eingereicht',        shortLabel: 'Einger.',   className: 'bg-blue-500/10 text-blue-600 border-blue-500/20',     dotColor: 'bg-blue-500' },
-  screening:            { label: 'Screening',          shortLabel: 'Screen.',   className: 'bg-violet-500/10 text-violet-600 border-violet-500/20', dotColor: 'bg-violet-500' },
-  shortlisted:          { label: 'Shortlisted',        shortLabel: 'Short.',    className: 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20', dotColor: 'bg-indigo-500' },
-  interview_requested:  { label: 'Interview angefragt', shortLabel: 'Angefr.',  className: 'bg-amber-500/10 text-amber-600 border-amber-500/20',  dotColor: 'bg-amber-500' },
-  candidate_opted_in:   { label: 'Opt-In erteilt',     shortLabel: 'Opt-In',    className: 'bg-cyan-500/10 text-cyan-600 border-cyan-500/20',     dotColor: 'bg-cyan-500' },
-  interview:            { label: 'Interview',          shortLabel: 'Interv.',   className: 'bg-amber-500/10 text-amber-600 border-amber-500/20',  dotColor: 'bg-amber-500' },
-  interview_scheduled:  { label: 'Interview geplant',  shortLabel: 'Geplant',   className: 'bg-green-500/10 text-green-600 border-green-500/20',  dotColor: 'bg-green-500' },
-  offer:                { label: 'Angebot',            shortLabel: 'Angebot',   className: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', dotColor: 'bg-emerald-500' },
-  hired:                { label: 'Eingestellt',        shortLabel: 'Eingest.',  className: 'bg-green-500/10 text-green-700 border-green-500/30',  dotColor: 'bg-green-600' },
+// Texte der Stufen: Namespace recruiterJobs, stages.<key>.label / .short
+const STAGE_CONFIG: Record<string, { key: string; className: string; dotColor: string }> = {
+  new:                  { key: 'new',                 className: 'bg-muted text-muted-foreground',                      dotColor: 'bg-muted-foreground' },
+  submitted:            { key: 'submitted',           className: 'bg-blue-500/10 text-blue-600 border-blue-500/20',     dotColor: 'bg-blue-500' },
+  screening:            { key: 'screening',           className: 'bg-violet-500/10 text-violet-600 border-violet-500/20', dotColor: 'bg-violet-500' },
+  shortlisted:          { key: 'shortlisted',         className: 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20', dotColor: 'bg-indigo-500' },
+  interview_requested:  { key: 'interview_requested', className: 'bg-amber-500/10 text-amber-600 border-amber-500/20',  dotColor: 'bg-amber-500' },
+  candidate_opted_in:   { key: 'candidate_opted_in',  className: 'bg-cyan-500/10 text-cyan-600 border-cyan-500/20',     dotColor: 'bg-cyan-500' },
+  interview:            { key: 'interview',           className: 'bg-amber-500/10 text-amber-600 border-amber-500/20',  dotColor: 'bg-amber-500' },
+  interview_scheduled:  { key: 'interview_scheduled', className: 'bg-green-500/10 text-green-600 border-green-500/20',  dotColor: 'bg-green-500' },
+  offer:                { key: 'offer',               className: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', dotColor: 'bg-emerald-500' },
+  hired:                { key: 'hired',               className: 'bg-green-500/10 text-green-700 border-green-500/30',  dotColor: 'bg-green-600' },
 };
 
+// Besetzt (04.12.2026): Die letzte Stufe heißt „placed“, die Karten kannten nur „hired“ (zeigten „Eingereicht“).
+const normStage = (stage: string | null) => (stage === 'placed' ? 'hired' : stage);
+
 function getStageInfo(stage: string | null) {
-  return STAGE_CONFIG[stage || 'submitted'] || STAGE_CONFIG.submitted;
+  const s = normStage(stage);
+  return STAGE_CONFIG[s || 'submitted'] || STAGE_CONFIG.submitted;
 }
 
 function getStageIndex(stage: string | null): number {
-  const idx = STAGE_ORDER.indexOf((stage || 'submitted') as any);
+  const idx = STAGE_ORDER.indexOf((normStage(stage) || 'submitted') as any);
   return idx >= 0 ? idx : 1;
 }
 
-function MiniStagePipeline({ currentStage }: { currentStage: string | null }) {
+function MiniStagePipeline({ currentStage: raw }: { currentStage: string | null }) {
+  const currentStage = normStage(raw);
   const currentIndex = getStageIndex(currentStage);
+  const fertig = currentStage === 'hired';
   const keyStages = ['submitted', 'screening', 'interview', 'offer', 'hired'];
+  const { t } = useTranslation('recruiterJobs');
 
   return (
     <div className="flex items-center gap-0.5">
@@ -70,15 +80,18 @@ function MiniStagePipeline({ currentStage }: { currentStage: string | null }) {
                 className={cn(
                   'h-1.5 rounded-full transition-all',
                   isActive ? 'w-5' : 'w-2.5',
-                  isActive ? stageConfig.dotColor :
-                  isPassed ? 'bg-green-400' :
+                  // Apple-Stil (24.11.2026): Fortschritt blau, nur „Eingestellt“ grün
+                  fertig ? 'bg-green-600' :
+                  isActive ? 'bg-klick' :
+                  isPassed ? 'bg-klick' :
                   'bg-muted-foreground/20'
                 )}
               />
             </TooltipTrigger>
             <TooltipContent side="bottom" className="text-xs">
-              {stageConfig.label}
-              {isActive && ' (aktuell)'}
+              {isActive
+                ? t('list.stageCurrent', { stage: t(`stages.${stageConfig.key}.label`) })
+                : t(`stages.${stageConfig.key}.label`)}
               {isPassed && ' ✓'}
             </TooltipContent>
           </Tooltip>
@@ -109,6 +122,7 @@ interface JobCandidateProcessCardsProps {
 
 export function JobCandidateProcessCards({ submissions, onOpenSubmitForm }: JobCandidateProcessCardsProps) {
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation('recruiterJobs');
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -147,17 +161,17 @@ export function JobCandidateProcessCards({ submissions, onOpenSubmitForm }: JobC
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Users className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-            Meine Kandidaten ({submissions.length})
+          <span className="text-sm font-medium">
+            {t('processCards.title', { count: submissions.length })}
           </span>
         </div>
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 text-xs text-muted-foreground hover:text-foreground"
+          className="h-7 text-sm font-medium text-klick hover:bg-transparent hover:text-klick hover:underline"
           onClick={onOpenSubmitForm}
         >
-          + Weiteren einreichen
+          {t('processCards.submitAnother')}
         </Button>
       </div>
 
@@ -177,10 +191,9 @@ export function JobCandidateProcessCards({ submissions, onOpenSubmitForm }: JobC
         >
           {submissions.map((sub) => {
             const stageInfo = getStageInfo(sub.stage);
-            const initials = sub.candidates?.full_name
-              ?.split(' ').map(n => n[0]).join('').toUpperCase() || '?';
+            const initials = initialen(sub.candidates?.full_name) || '?';
             const timeSince = sub.submitted_at
-              ? formatDistanceToNow(new Date(sub.submitted_at), { locale: de, addSuffix: true })
+              ? formatDistanceToNow(new Date(sub.submitted_at), { locale: dateFnsLocale(i18n.language), addSuffix: true })
               : null;
 
             return (
@@ -188,14 +201,14 @@ export function JobCandidateProcessCards({ submissions, onOpenSubmitForm }: JobC
                 key={sub.id}
                 onClick={() => { setSelectedSubmissionId(sub.id); setDialogOpen(true); }}
                 className={cn(
-                  'shrink-0 w-56 rounded-lg border p-2.5 transition-all hover:shadow-sm group cursor-pointer',
+                  'shrink-0 w-56 rounded-xl border bg-card p-3 transition-all hover:shadow-sm group cursor-pointer',
                   'hover:border-muted-foreground/30'
                 )}
               >
                 {/* Row 1: Avatar + Name + Navigate */}
                 <div className="flex items-center gap-2 min-w-0">
                   <Avatar className="h-6 w-6 shrink-0">
-                    <AvatarFallback className="bg-primary/10 text-primary text-[10px]">
+                    <AvatarFallback className="bg-secondary text-foreground text-[10px]">
                       {initials}
                     </AvatarFallback>
                   </Avatar>
@@ -206,6 +219,7 @@ export function JobCandidateProcessCards({ submissions, onOpenSubmitForm }: JobC
                     variant="ghost"
                     size="icon"
                     className="h-5 w-5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                    aria-label={t('processCards.openCandidate')}
                     onClick={(e) => {
                       e.stopPropagation();
                       navigate(`/recruiter/candidates/${sub.candidate_id}`);
@@ -225,9 +239,9 @@ export function JobCandidateProcessCards({ submissions, onOpenSubmitForm }: JobC
                   <MiniStagePipeline currentStage={sub.stage} />
                   <Badge
                     variant="outline"
-                    className={cn('shrink-0 text-[9px] px-1.5 py-0 leading-4', stageInfo.className)}
+                    className={cn('shrink-0 rounded-full border-transparent px-2 py-0 text-[10px] font-normal leading-4', stageInfo.key === 'hired' ? 'bg-green-500/10 text-green-700 dark:text-green-500' : 'bg-secondary text-muted-foreground')}
                   >
-                    {stageInfo.shortLabel}
+                    {t(`stages.${stageInfo.key}.short`)}
                   </Badge>
                 </div>
 
@@ -242,10 +256,9 @@ export function JobCandidateProcessCards({ submissions, onOpenSubmitForm }: JobC
                   {sub.match_score != null && (
                     <span className={cn(
                       'font-medium tabular-nums',
-                      sub.match_score >= 80 ? 'text-emerald-600' :
-                      sub.match_score >= 60 ? 'text-amber-600' : 'text-muted-foreground'
+                      sub.match_score >= 80 ? 'text-foreground' : 'text-muted-foreground'
                     )}>
-                      {sub.match_score}% Match
+                      {t('processCards.match', { score: sub.match_score })}
                     </span>
                   )}
                 </div>

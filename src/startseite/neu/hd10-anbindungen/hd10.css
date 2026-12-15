@@ -1,0 +1,69 @@
+/* Neue Sektion HD10 „Anbindungen für Headhunter“ (Für Headhunter, 02.12.2026): Fassung von V1 „Verbindungen“
+   (neu/v1-verbindungen/v1.css), alle Klassen, Variablen und Keyframes auf hd10- umbenannt. Matchunt als Knoten,
+   darüber und darunter je eine Schiene mit drei Gruppen. Farben und Schriften nur aus stil.css; die Logo-Felder
+   bleiben weiß wie in V1. Neu ist nur die Namens-Kachel für Werkzeuge ohne Logo-Datei (data-schrift). */
+.hd10 { --hd10-takt: 4.5s; padding: clamp(72px, 9vw, 144px) 0; }
+.hd10-kopf { display: grid; gap: 20px; justify-items: center; text-align: center; margin-bottom: clamp(40px, 5vw, 72px); }
+.hd10-bild { display: grid; justify-items: center; }
+.hd10-kern { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 12px; height: 72px; padding: 0 28px 0 20px; border-radius: var(--mu-rk); background: var(--mu-feld); color: var(--mu-feld-tx); font-size: 20px; }
+.hd10-kern b { font-weight: 600; }
+.hd10-schiene { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; margin: 0; padding: 44px 0 0; list-style: none; }
+/* senkrechtes Stück vom Kern zur Schiene, dann die Schiene selbst */
+.hd10-schiene::before { content: ""; position: absolute; left: 50%; top: 0; width: 2px; height: 44px; margin-left: -1px; background: var(--mu-ln); }
+.hd10-schiene::after { content: ""; position: absolute; left: calc((100% - 32px) / 6); right: calc((100% - 32px) / 6); top: 43px; height: 2px; background: var(--mu-ln); }
+.hd10-werk { display: grid; grid-template-rows: 44px 1fr; justify-items: center; min-width: 0; }
+.hd10-leitung { position: relative; width: 2px; height: 100%; background: var(--mu-ln); }
+.hd10-werk[data-fertig="false"] .hd10-leitung { background: repeating-linear-gradient(to bottom, var(--mu-ln) 0 5px, transparent 5px 10px); }
+.hd10-leitung i { position: absolute; left: 50%; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--mu-ak); opacity: 0; animation: hd10-ab var(--hd10-takt) infinite; animation-delay: calc(var(--i) * 0.9s); }
+@keyframes hd10-ab { 0% { top: 0; opacity: 0; } 6% { top: 0; opacity: 1; } 26% { top: 100%; opacity: 1; } 32%, 100% { top: 100%; opacity: 0; } }
+.hd10-kachel { display: grid; gap: 8px; align-content: start; justify-items: start; width: 100%; height: 100%; padding: 22px 20px 20px; border: 1px solid transparent; border-radius: var(--mu-r); background: var(--mu-fl); }
+.hd10-werk[data-fertig="false"] .hd10-kachel { border: 1px dashed var(--mu-ln); background: transparent; }
+/* je Gruppe eine Liste der Werkzeuge: echtes Logo in Originalfarben auf weißem Feld, Name, Stand rechts */
+.hd10-liste { display: grid; gap: 8px; width: 100%; margin: 12px 0 0; padding: 0; list-style: none; align-self: start; }
+.hd10-zeile { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px 8px 8px; border-radius: 12px; background: var(--mu-bg); border: 1px solid transparent; }
+.hd10-zeile[data-fertig="false"] { background: transparent; border: 1px dashed var(--mu-ln); }
+.hd10-zeile b { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; line-height: 1.2; }
+.hd10-ik { display: grid; place-items: center; flex: none; height: 36px; min-width: 36px; padding: 5px; border-radius: 9px; background: #fff; }
+.hd10-ik img { display: block; height: 26px; width: auto; max-width: 100%; }
+.hd10-ik svg { width: 22px; height: 22px; fill: none; stroke: var(--mu-ls); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.hd10-ik[data-breit="true"] { padding: 5px 9px; margin-right: auto; }
+.hd10-ik[data-breit="true"] img { height: 18px; }
+/* Namens-Kachel für Werkzeuge ohne Logo-Datei: der Name als Schriftzug, in den Farben der Seite statt eines Logos */
+.hd10-ik[data-schrift="true"] { padding: 5px 11px; margin-right: auto; background: var(--mu-bg); box-shadow: inset 0 0 0 1px var(--mu-ln); }
+.hd10-ik[data-schrift="true"] span { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; line-height: 1; color: var(--mu-tx); white-space: nowrap; }
+.hd10-zeile[data-fertig="false"] .hd10-ik { box-shadow: inset 0 0 0 1px var(--mu-ln); }
+.hd10-nur-leser { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hd10-kachel h3 { margin: 0; font-family: var(--mu-fh), sans-serif; font-size: 19px; font-weight: var(--mu-hw); letter-spacing: -0.01em; line-height: 1.2; }
+.hd10-kachel p { margin: 0; min-height: 2.8em; font-size: 16px; line-height: 1.4; color: var(--mu-ls); }
+.hd10-stand { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 13px; font-weight: 600; color: var(--mu-ak); white-space: nowrap; }
+.hd10-stand::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.hd10-zeile[data-fertig="false"] .hd10-stand { color: var(--mu-ls); font-weight: 500; }
+.hd10-zeile[data-fertig="false"] .hd10-stand::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+.hd10-kachel { grid-template-rows: auto auto 1fr; }
+
+/* obere Schiene (nur breit): Karten oben, Leitungen laufen nach unten zu Matchunt, der Punkt läuft von Matchunt hinauf */
+@media (min-width: 1100px) {
+  .hd10-schiene[data-oben] { padding: 0 0 44px; }
+  .hd10-schiene[data-oben]::before { top: auto; bottom: 0; }
+  .hd10-schiene[data-oben]::after { top: auto; bottom: 43px; }
+  .hd10-schiene[data-oben] .hd10-werk { grid-template-rows: 1fr 44px; }
+  .hd10-schiene[data-oben] .hd10-leitung { order: 2; }
+  .hd10-schiene[data-oben] .hd10-leitung i { animation-name: hd10-auf; }
+}
+@keyframes hd10-auf { 0% { top: 100%; opacity: 0; } 6% { top: 100%; opacity: 1; } 26% { top: 0; opacity: 1; } 32%, 100% { top: 0; opacity: 0; } }
+
+.hd10[data-lauf="false"] * { animation-play-state: paused !important; }
+
+@media (max-width: 1099px) {
+  .hd10-schiene { grid-template-columns: minmax(0, 1fr); gap: 0; max-width: 520px; padding-top: 0; }
+  .hd10-schiene::before, .hd10-schiene::after { display: none; }
+  .hd10-werk { grid-template-rows: 28px auto; }
+  .hd10-kachel { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; row-gap: 4px; padding: 18px; }
+  .hd10-kopf { justify-items: start; text-align: left; }
+  .hd10-bild { justify-items: start; }
+  .hd10-kern { margin-left: 0; order: -1; }
+  .hd10-schiene + .hd10-kern + .hd10-schiene .hd10-werk:first-child { margin-top: 0; }
+  .hd10-werk { justify-items: start; }
+  .hd10-leitung { margin-left: 39px; }
+}
+@media (prefers-reduced-motion: reduce) { .hd10 * { animation: none !important; } }

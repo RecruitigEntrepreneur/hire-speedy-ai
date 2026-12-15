@@ -10,7 +10,8 @@ import '@/index.css';
 
 // Separate Vite-Entwicklungsseite für den Freigabedialog „Job zur Genehmigung“.
 // Ruft keinen Server auf; Daten und Anmeldung sind nachgestellt.
-//   /__preview/admin-approval.html?scenario=contracting|luca-alt|fest
+//   /__preview/admin-approval.html?scenario=contracting|luca-alt|fest|rahmen|rahmen-upgrade
+//   rahmen: Dashboard-Stelle ohne Auftrag, Kunde mit Rahmenvertrag Continuity 90 (Lucas PTA-Stelle, 05.12.2026)
 if (!import.meta.env.DEV) throw new Error('This preview is only available in development.');
 
 const scenario = new URLSearchParams(location.search).get('scenario') ?? 'contracting';
@@ -62,7 +63,22 @@ const SZENARIEN: Record<string, { job: Record<string, unknown>; mandat: Record<s
     rahmen: { agreement_number: 'RV-2026-001011', status: 'active', template_version: 2, countersigned_at: '2026-09-24T10:30:00Z' },
   },
 };
+// Dashboard-Stelle eines Kunden mit Rahmenvertrag: noch kein Auftrag, der Server liefert die Konditionen (Vorschau)
+const ptaStelle = {
+  ...stelle, title: 'PTA (m/w/d) Medizinalcannabis', company_name: 'Beispiel Apotheken GmbH', location: 'München-Nymphenburg', remote_type: 'onsite',
+  experience_level: 'mid', skills: ['Medizinalcannabis', 'Rezeptur', 'Defektur', 'E-Rezept'], employment_type: 'full-time',
+  salary_min: 39600, salary_max: 45600, day_rate_min: null, day_rate_max: null, mandate_id: null, intake_draft_id: null, fee_percentage: 20, recruiter_fee_percentage: 15,
+};
+SZENARIEN.rahmen = { job: ptaStelle, mandat: null, rahmen: null };
+SZENARIEN['rahmen-upgrade'] = { job: ptaStelle, mandat: null, rahmen: null };
 const s = SZENARIEN[scenario] ?? SZENARIEN.contracting;
+const c90 = { packageKey: 'continuity_90', publicName: 'Matchunt Continuity 90', clientFeePct: 23, recruiterInitialPct: 10, recruiterRetentionPct: 5, matchuntPct: 8, continuityDays: 90 };
+const c180 = { packageKey: 'continuity_180', publicName: 'Matchunt Continuity 180', clientFeePct: 26, recruiterInitialPct: 10, recruiterRetentionPct: 5, matchuntPct: 11, continuityDays: 180 };
+const positionAuftragAntwort = (anlegen: boolean) => ({
+  zustand: anlegen ? 'angelegt' : 'vorschau', mandateId: anlegen ? 'm-neu' : null, mandateNumber: anlegen ? 'MV-2026-000042' : null,
+  agreementNumber: 'RV-2026-001002', ...(scenario === 'rahmen-upgrade' ? c180 : c90), upgrade: scenario === 'rahmen-upgrade',
+  rahmenPaket: { publicName: 'Matchunt Continuity 90', clientFeePct: 23 }, bestaetigtAm: '2026-12-05T09:00:00Z', grund: null,
+});
 const rows = (table: string): unknown[] => ({
   user_roles: [{ role: 'admin' }],
   commercial_terms_templates: [{ key: 'standard', fee_percentage: 20, recruiter_fee_percentage: 15, min_fee_percentage: 15, max_fee_percentage: 30, min_recruiter_fee_percentage: 10, max_recruiter_fee_percentage: 25, fee_basis: 'annual_target_salary' }],
@@ -84,7 +100,12 @@ Object.assign(supabase, { from: (table: string) => {
 // format-job-for-recruiters mit entwurf: true -- nachgestellte KI-Antwort samt Prüfung.
 // `supabase.functions` ist ein Getter, der jedes Mal einen neuen Client baut --
 // deshalb die Eigenschaft selbst ersetzen, sonst geht der Aufruf an den Server.
-Object.defineProperty(supabase, 'functions', { configurable: true, value: { invoke: async (name: string) => {
+Object.defineProperty(supabase, 'functions', { configurable: true, value: { invoke: async (name: string, o?: { body?: Record<string, unknown> }) => {
+  if (name === 'client-tasks' && o?.body?.action === 'position_auftrag') {
+    await new Promise(r => setTimeout(r, 300));
+    if (!String(scenario).startsWith('rahmen')) return { data: { zustand: 'ohne_rahmenvertrag', grund: 'Vorschau' }, error: null };
+    return { data: positionAuftragAntwort(o.body.anlegen === true), error: null };
+  }
   if (name !== 'format-job-for-recruiters') return { data: null, error: null };
   await new Promise(r => setTimeout(r, 800));
   return { data: {

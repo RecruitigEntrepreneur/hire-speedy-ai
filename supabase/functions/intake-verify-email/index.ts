@@ -7,6 +7,10 @@ import {
 } from '../_shared/domain.ts';
 import { serviceClient, resolveDraft, touchDraft, logEvent, publicDraft } from '../_shared/intake-core.ts';
 import { sendIntakeMail, layout, esc } from '../_shared/intake-mail.ts';
+import { callLanguage, customerMailLanguage, rememberDraftLanguage, withIntakeLang } from '../_shared/intake-language.ts';
+import { verifyCodeMailTexts } from '../_shared/intake-i18n.ts';
+import { issueSessionTicket } from '../_shared/client-session-ticket.ts';
+import { mitarbeitInfo, rolleVon } from '../_shared/aufnahme-mitarbeit.ts';
 
 /**
  * intake-verify-email — Nachweis der Geschaefts-E-Mail. Ohne Login.
@@ -25,7 +29,7 @@ import { sendIntakeMail, layout, esc } from '../_shared/intake-mail.ts';
 const CODE_TTL_MINUTES = 15;
 const MAX_ATTEMPTS = 5;
 
-serve(async (req) => {
+serve(withIntakeLang(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
 
@@ -42,14 +46,21 @@ serve(async (req) => {
     if (!found.ok) return fail(found.reason!, found.message!);
     const draft = found.draft!;
     const tokenId = found.token?.id ?? null;
+    // Der Kunde hat im Menü eine Sprache gewählt: am Entwurf merken.
+    const lang = callLanguage(body);
+    await rememberDraftLanguage(supabase, draft, lang);
 
     if (['pending_admin', 'accepted', 'rejected'].includes(draft.review_state)) {
       return fail('conflict', 'Dieser Vorgang ist abgeschlossen.');
     }
 
     // ------------------------------------------------------------------ send
+    // Eingeladene Kollegin (Rolle „beschreiben“): Code an die Adresse ihres Zugangs,
+    // gebunden an diesen Zugang. Ändert den Ansprechpartner der Aufnahme nicht.
+    const helferToken = rolleVon(found.token) === 'beschreiben' ? found.token! : null;
+
     if (action === 'send') {
-      const email = String(body?.email ?? draft.contact_email ?? '').trim().toLowerCase();
+      const email = String(helferToken ? helferToken.recipient_email ?? '' : body?.email ?? draft.contact_email ?? '').trim().toLowerCase();
       if (!isPlausibleEmail(email)) {
         return fail('invalid_request', 'Bitte geben Sie eine gültige E-Mail-Adresse an.');
       }
@@ -107,13 +118,17 @@ serve(async (req) => {
       const codeHash = await hashCode(draft.id, code);
 
       // Aeltere offene Codes entwerten: sonst waeren mehrere gleichzeitig gueltig.
-      await supabase
+      // Je Zugang getrennt: der Code der Kollegin entwertet nicht den des Ansprechpartners.
+      let alt = supabase
         .from('intake_email_verifications')
         .update({ consumed: true })
         .eq('draft_id', draft.id)
         .eq('consumed', false);
+      alt = helferToken ? alt.eq('token_id', helferToken.id) : alt.is('token_id', null);
+      await alt;
 
       const { error: insErr } = await supabase.from('intake_email_verifications').insert({
+        token_id: helferToken?.id ?? null,
         draft_id: draft.id,
         email,
         code_hash: codeHash,
@@ -126,21 +141,24 @@ serve(async (req) => {
         return fail('internal_error', 'Der Code konnte nicht erzeugt werden.');
       }
 
+      // In der Sprache des Entwurfs, sonst des Links, sonst des Aufrufs.
+      const mailLang = await customerMailLanguage(supabase, draft, lang);
+      const text = verifyCodeMailTexts(mailLang, { code, minutes: CODE_TTL_MINUTES });
       const html = layout({
-        preheader: `Ihr Bestätigungscode: ${code}`,
-        heading: 'Ihr Bestätigungscode',
+        lang: mailLang,
+        preheader: text.preheader,
+        heading: text.heading,
         body: `
-          <p style="margin:0 0 16px 0;">Guten Tag${draft.contact_name ? ' ' + esc(draft.contact_name) : ''},</p>
-          <p style="margin:0 0 20px 0;">bitte bestätigen Sie Ihre geschäftliche E-Mail-Adresse mit diesem Code:</p>
+          <p style="margin:0 0 16px 0;">${text.hello}${draft.contact_name ? ' ' + esc(draft.contact_name) : ''},</p>
+          <p style="margin:0 0 20px 0;">${text.intro}</p>
           <div style="font-size:34px;font-weight:700;letter-spacing:10px;padding:18px 0;color:#111827;">${esc(code)}</div>
-          <p style="margin:12px 0 0 0;">Der Code ist ${CODE_TTL_MINUTES} Minuten gültig.</p>`,
-        footnote:
-          'Wenn Sie keine Stellenaufnahme bei Matchunt begonnen haben, können Sie diese Nachricht ignorieren. Der Code allein gibt niemandem Zugriff.',
+          <p style="margin:12px 0 0 0;">${text.validity}</p>`,
+        footnote: text.footnote,
       });
 
       const mail = await sendIntakeMail(supabase, {
         to: email,
-        subject: `${code} ist Ihr Matchunt-Bestätigungscode`,
+        subject: text.subject,
         html,
         template: 'intake_verify_code',
         meta: { draft_id: draft.id, link_id: draft.link_id },
@@ -153,7 +171,8 @@ serve(async (req) => {
           'Die Bestätigungsmail konnte nicht versendet werden. Bitte versuchen Sie es in einigen Minuten erneut.');
       }
 
-      await touchDraft(supabase, draft.id, {
+      // Die Adresse der eingeladenen Kollegin wird NICHT Ansprechpartner der Aufnahme.
+      await touchDraft(supabase, draft.id, helferToken ? {} : {
         contact_email: email,
         is_freemail: isFreemailAddress(email),
         ...(draft.identity_state === 'anonymous' && draft.contact_name
@@ -183,11 +202,13 @@ serve(async (req) => {
           : 'Zu viele Eingaben. Bitte in einigen Minuten erneut probieren — Ihre Angaben sind gespeichert.');
     }
 
-    const { data: row } = await supabase
+    let offen = supabase
       .from('intake_email_verifications')
       .select('*')
       .eq('draft_id', draft.id)
-      .eq('consumed', false)
+      .eq('consumed', false);
+    offen = helferToken ? offen.eq('token_id', helferToken.id) : offen.is('token_id', null);
+    const { data: row } = await offen
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -217,6 +238,35 @@ serve(async (req) => {
       .from('intake_email_verifications')
       .update({ verified_at: new Date().toISOString(), consumed: true, attempts: (row.attempts ?? 0) + 1 })
       .eq('id', row.id);
+
+    // ---- Eingeladene Kollegin: bestätigt ist ihr Zugang, nicht der Ansprechpartner ----
+    if (helferToken) {
+      await supabase
+        .from('intake_draft_tokens')
+        .update({ bestaetigt_am: new Date().toISOString(), bestaetigt_email: row.email })
+        .eq('id', helferToken.id);
+      const { error: consentErrH } = await supabase.from('consents').insert({
+        subject_type: 'intake_draft',
+        subject_id: draft.id,
+        consent_type: 'email_verification',
+        version: '2026-09-v1',
+        granted: true,
+        ip_address: ipHash,
+        user_agent: ua,
+        granted_at: new Date().toISOString(),
+      });
+      if (consentErrH) console.warn('[intake-verify-email] consents:', consentErrH.message);
+      await touchDraft(supabase, draft.id, {}, tokenId);
+      const { data: frisch } = await supabase.from('intake_drafts').select('*').eq('id', draft.id).single();
+      const { data: tok } = await supabase.from('intake_draft_tokens').select('*').eq('id', helferToken.id).single();
+      return json({
+        verified: true,
+        session_ticket: null,
+        known_company: null,
+        draft: frisch ? publicDraft(frisch) : null,
+        mitarbeit: frisch ? await mitarbeitInfo(supabase, frisch, tok ?? helferToken) : null,
+      });
+    }
 
     // ---- Bestandskunden erkennen -- als Hinweis, nicht als Zuordnung -------
     const domain = normalizeDomain(draft.company_website) ?? domainFromEmail(row.email);
@@ -301,13 +351,16 @@ serve(async (req) => {
 
     return json({
       verified: true,
+      // Bindet die Anmeldung beim Absenden an diesen Browser (client-session-ticket.ts).
+      session_ticket: fresh?.contact_email ? await issueSessionTicket(draft.id, fresh.contact_email) : null,
       // Nur die Tatsache, dass wir das Unternehmen kennen — nie, dass es im
       // Akquise-Bestand liegt. Das ist Innensicht.
       known_company: knownCompany ? { name: knownCompany.name } : null,
       draft: fresh ? publicDraft(fresh) : null,
+      mitarbeit: fresh ? await mitarbeitInfo(supabase, fresh, found.token) : null,
     });
   } catch (e) {
     console.error('[intake-verify-email]', e);
     return fail('internal_error', 'Unerwarteter Fehler.');
   }
-});
+}));
