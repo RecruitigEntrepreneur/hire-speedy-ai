@@ -26,7 +26,7 @@ CREATE TRIGGER trg_academy_notification_prefs_updated_at BEFORE UPDATE ON public
 
 ALTER TABLE public.academy_notification_prefs ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "academy_notification_prefs_own" ON public.academy_notification_prefs
-  FOR ALL USING (user_id = (select auth.uid())) WITH CHECK (user_id = (select auth.uid()));
+  FOR ALL TO authenticated USING (user_id = (select auth.uid())) WITH CHECK (user_id = (select auth.uid()));
 GRANT ALL ON public.academy_notification_prefs TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.academy_notification_prefs TO authenticated;
 

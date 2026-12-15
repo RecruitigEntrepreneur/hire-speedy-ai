@@ -155,12 +155,12 @@ ALTER TABLE public.academy_calibration          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.academy_calibration_answers  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.academy_peer_reviews         ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "academy_calibration_select" ON public.academy_calibration FOR SELECT
+CREATE POLICY "academy_calibration_select" ON public.academy_calibration FOR SELECT TO authenticated
   USING ((select auth.uid()) IS NOT NULL);
-CREATE POLICY "academy_calibration_answers_select" ON public.academy_calibration_answers FOR SELECT
+CREATE POLICY "academy_calibration_answers_select" ON public.academy_calibration_answers FOR SELECT TO authenticated
   USING (user_id = (select auth.uid()));
 -- Reviews: eigene · zum eigenen Stück · fremde zum selben Stück erst nach dem eigenen · Trainerin.
-CREATE POLICY "academy_peer_reviews_select" ON public.academy_peer_reviews FOR SELECT USING (
+CREATE POLICY "academy_peer_reviews_select" ON public.academy_peer_reviews FOR SELECT TO authenticated USING (
   reviewer_id = (select auth.uid())
   OR EXISTS (SELECT 1 FROM public.academy_submissions s WHERE s.id = submission_id AND s.user_id = (select auth.uid()))
   OR public.academy_lp_review_gegeben(submission_id)

@@ -466,30 +466,30 @@ ALTER TABLE public.academy_exam_ratings   ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.academy_exam_decisions ENABLE ROW LEVEL SECURITY;
 
 -- Fälle: direkt nur Admin; Lernende sehen ihren Fall über academy_arbeitsprobe(), Prüfende über academy_pruefen_fall().
-CREATE POLICY "academy_exam_cases_admin" ON public.academy_exam_cases FOR ALL
+CREATE POLICY "academy_exam_cases_admin" ON public.academy_exam_cases FOR ALL TO authenticated
   USING (has_role((select auth.uid()), 'admin'::app_role)) WITH CHECK (has_role((select auth.uid()), 'admin'::app_role));
 
-CREATE POLICY "academy_exam_attempts_select" ON public.academy_exam_attempts FOR SELECT USING (
+CREATE POLICY "academy_exam_attempts_select" ON public.academy_exam_attempts FOR SELECT TO authenticated USING (
   user_id = (select auth.uid()) OR has_role((select auth.uid()), 'admin'::app_role)
 );
-CREATE POLICY "academy_exam_receipts_select" ON public.academy_exam_receipts FOR SELECT USING (
+CREATE POLICY "academy_exam_receipts_select" ON public.academy_exam_receipts FOR SELECT TO authenticated USING (
   user_id = (select auth.uid()) OR has_role((select auth.uid()), 'admin'::app_role)
 );
-CREATE POLICY "academy_exam_slots_admin" ON public.academy_exam_slots FOR ALL
+CREATE POLICY "academy_exam_slots_admin" ON public.academy_exam_slots FOR ALL TO authenticated
   USING (has_role((select auth.uid()), 'admin'::app_role)) WITH CHECK (has_role((select auth.uid()), 'admin'::app_role));
-CREATE POLICY "academy_exam_bookings_select" ON public.academy_exam_bookings FOR SELECT USING (
+CREATE POLICY "academy_exam_bookings_select" ON public.academy_exam_bookings FOR SELECT TO authenticated USING (
   user_id = (select auth.uid()) OR has_role((select auth.uid()), 'admin'::app_role)
 );
-CREATE POLICY "academy_pruefer_select" ON public.academy_pruefer FOR SELECT USING (
+CREATE POLICY "academy_pruefer_select" ON public.academy_pruefer FOR SELECT TO authenticated USING (
   user_id = (select auth.uid()) OR has_role((select auth.uid()), 'admin'::app_role)
 );
-CREATE POLICY "academy_pruefer_admin" ON public.academy_pruefer FOR ALL
+CREATE POLICY "academy_pruefer_admin" ON public.academy_pruefer FOR ALL TO authenticated
   USING (has_role((select auth.uid()), 'admin'::app_role)) WITH CHECK (has_role((select auth.uid()), 'admin'::app_role));
 -- Bögen: jede prüfende Person sieht nur den eigenen (unabhängiges Urteil).
-CREATE POLICY "academy_exam_ratings_select" ON public.academy_exam_ratings FOR SELECT USING (
+CREATE POLICY "academy_exam_ratings_select" ON public.academy_exam_ratings FOR SELECT TO authenticated USING (
   pruefer_id = (select auth.uid()) OR has_role((select auth.uid()), 'admin'::app_role)
 );
-CREATE POLICY "academy_exam_decisions_select" ON public.academy_exam_decisions FOR SELECT USING (
+CREATE POLICY "academy_exam_decisions_select" ON public.academy_exam_decisions FOR SELECT TO authenticated USING (
   user_id = (select auth.uid()) OR public.academy__zl_habe_bewertet(attempt_id) OR has_role((select auth.uid()), 'admin'::app_role)
 );
 

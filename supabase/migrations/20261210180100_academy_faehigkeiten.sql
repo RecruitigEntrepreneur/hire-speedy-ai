@@ -238,7 +238,7 @@ $$;
 ALTER TABLE public.academy_skill_confirmations ENABLE ROW LEVEL SECURITY;
 
 -- Lesen: die Person selbst, ihre Trainerin, Admin. Geschrieben wird nur über die Funktionen unten.
-CREATE POLICY "academy_skill_confirmations_select" ON public.academy_skill_confirmations FOR SELECT USING (
+CREATE POLICY "academy_skill_confirmations_select" ON public.academy_skill_confirmations FOR SELECT TO authenticated USING (
   user_id = (select auth.uid())
   OR public.academy__fk_bin_trainerin_von(user_id)
   OR has_role((select auth.uid()), 'admin'::app_role)

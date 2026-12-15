@@ -94,14 +94,14 @@ $$;
 ALTER TABLE public.academy_credentials ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.academy_objections  ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "academy_credentials_select" ON public.academy_credentials FOR SELECT USING (
+CREATE POLICY "academy_credentials_select" ON public.academy_credentials FOR SELECT TO authenticated USING (
   user_id = (select auth.uid()) OR has_role((select auth.uid()), 'admin'::app_role)
 );
-CREATE POLICY "academy_objections_select" ON public.academy_objections FOR SELECT USING (
+CREATE POLICY "academy_objections_select" ON public.academy_objections FOR SELECT TO authenticated USING (
   user_id = (select auth.uid()) OR has_role((select auth.uid()), 'admin'::app_role)
 );
 -- Einsprüche beantwortet ein Mensch (Admin). Status und Antwort schreibt nur er.
-CREATE POLICY "academy_objections_admin" ON public.academy_objections FOR UPDATE
+CREATE POLICY "academy_objections_admin" ON public.academy_objections FOR UPDATE TO authenticated
   USING (has_role((select auth.uid()), 'admin'::app_role)) WITH CHECK (has_role((select auth.uid()), 'admin'::app_role));
 
 REVOKE ALL ON public.academy_credentials, public.academy_objections FROM anon, authenticated;

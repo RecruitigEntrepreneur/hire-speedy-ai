@@ -40,11 +40,11 @@ $$;
 
 ALTER TABLE public.academy_training_sessions ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "academy_training_sessions_own" ON public.academy_training_sessions FOR ALL
+CREATE POLICY "academy_training_sessions_own" ON public.academy_training_sessions FOR ALL TO authenticated
   USING (user_id = (select auth.uid()))
   WITH CHECK (user_id = (select auth.uid()));
 
-CREATE POLICY "academy_training_sessions_geteilt" ON public.academy_training_sessions FOR SELECT USING (
+CREATE POLICY "academy_training_sessions_geteilt" ON public.academy_training_sessions FOR SELECT TO authenticated USING (
   geteilt AND (public.academy_betreue_ich(user_id) OR public.academy__tr_ist_lernpartner(user_id))
 );
 

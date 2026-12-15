@@ -43,7 +43,7 @@ CREATE TRIGGER trg_academy_plans_updated_at BEFORE UPDATE ON public.academy_plan
 -- später eine eigene Funktion (W7 Gruppe), die nur dieses Feld und nur für die eigene Gruppe gibt.
 ALTER TABLE public.academy_plans ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "academy_plans_own" ON public.academy_plans
-  FOR ALL USING (user_id = (select auth.uid())) WITH CHECK (user_id = (select auth.uid()));
+  FOR ALL TO authenticated USING (user_id = (select auth.uid())) WITH CHECK (user_id = (select auth.uid()));
 
 GRANT ALL ON public.academy_plans TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.academy_plans TO authenticated;
