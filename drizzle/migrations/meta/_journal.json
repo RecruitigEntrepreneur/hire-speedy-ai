@@ -596,6 +596,27 @@
       "when": 1796387720847,
       "tag": "0084_stelle_nach_besetzung",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1797347505502,
+      "tag": "0085_academy_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797347538277,
+      "tag": "0086_academy_ausbildung",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797347555811,
+      "tag": "0087_academy_lernweg",
+      "breakpoints": true
     }
   ]
 }
