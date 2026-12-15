@@ -56,9 +56,9 @@ CREATE TRIGGER trg_academy_video_max_steigt BEFORE INSERT OR UPDATE ON public.ac
 
 ALTER TABLE public.academy_video_progress ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "academy_video_progress_select_own" ON public.academy_video_progress
-  FOR SELECT USING (user_id = (select auth.uid()));
+  FOR SELECT TO authenticated USING (user_id = (select auth.uid()));
 CREATE POLICY "academy_video_progress_admin_all" ON public.academy_video_progress
-  FOR ALL USING (has_role((select auth.uid()), 'admin'::app_role));
+  FOR ALL TO authenticated USING (has_role((select auth.uid()), 'admin'::app_role));
 
 GRANT ALL ON public.academy_video_progress TO service_role;
 GRANT SELECT ON public.academy_video_progress TO authenticated;

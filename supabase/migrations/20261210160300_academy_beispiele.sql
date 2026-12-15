@@ -34,10 +34,10 @@ CREATE TRIGGER trg_academy_examples_updated_at BEFORE UPDATE ON public.academy_e
 
 ALTER TABLE public.academy_examples ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "academy_examples_select" ON public.academy_examples FOR SELECT USING (
+CREATE POLICY "academy_examples_select" ON public.academy_examples FOR SELECT TO authenticated USING (
   (aktiv AND (select auth.uid()) IS NOT NULL) OR public.academy_ist_trainerin()
 );
-CREATE POLICY "academy_examples_trainerin_all" ON public.academy_examples FOR ALL
+CREATE POLICY "academy_examples_trainerin_all" ON public.academy_examples FOR ALL TO authenticated
   USING (public.academy_ist_trainerin())
   WITH CHECK (public.academy_ist_trainerin());
 

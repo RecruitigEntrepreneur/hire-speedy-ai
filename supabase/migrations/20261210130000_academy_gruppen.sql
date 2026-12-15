@@ -109,19 +109,19 @@ LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = public
 AS $$ SELECT public.academy__gleiche_gruppe(auth.uid(), p_user); $$;
 
-CREATE POLICY "academy_groups_select" ON public.academy_groups FOR SELECT USING (
+CREATE POLICY "academy_groups_select" ON public.academy_groups FOR SELECT TO authenticated USING (
   public.academy_ist_trainerin()
   OR EXISTS (SELECT 1 FROM public.academy_group_members m WHERE m.group_id = academy_groups.id AND m.user_id = (select auth.uid()))
 );
-CREATE POLICY "academy_groups_trainerin_all" ON public.academy_groups FOR ALL
+CREATE POLICY "academy_groups_trainerin_all" ON public.academy_groups FOR ALL TO authenticated
   USING (public.academy_ist_trainerin())
   WITH CHECK (public.academy_ist_trainerin());
 
-CREATE POLICY "academy_group_members_select" ON public.academy_group_members FOR SELECT USING (
+CREATE POLICY "academy_group_members_select" ON public.academy_group_members FOR SELECT TO authenticated USING (
   public.academy_ist_trainerin()
   OR public.academy_in_meiner_gruppe(user_id)
 );
-CREATE POLICY "academy_group_members_trainerin_all" ON public.academy_group_members FOR ALL
+CREATE POLICY "academy_group_members_trainerin_all" ON public.academy_group_members FOR ALL TO authenticated
   USING (public.academy_ist_trainerin())
   WITH CHECK (public.academy_ist_trainerin());
 

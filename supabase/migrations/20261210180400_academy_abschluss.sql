@@ -118,22 +118,22 @@ ALTER TABLE public.academy_alumni_mitglieder ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.academy_alumni_faelle     ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.academy_alumni_antworten  ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "academy_wartung_versuche_select" ON public.academy_wartung_versuche FOR SELECT USING (
+CREATE POLICY "academy_wartung_versuche_select" ON public.academy_wartung_versuche FOR SELECT TO authenticated USING (
   user_id = (select auth.uid()) OR has_role((select auth.uid()), 'admin'::app_role)
 );
-CREATE POLICY "academy_alumni_gruppen_select" ON public.academy_alumni_gruppen FOR SELECT USING (
+CREATE POLICY "academy_alumni_gruppen_select" ON public.academy_alumni_gruppen FOR SELECT TO authenticated USING (
   public.academy_hat_aktiven_abschluss() OR has_role((select auth.uid()), 'admin'::app_role)
 );
-CREATE POLICY "academy_alumni_gruppen_admin" ON public.academy_alumni_gruppen FOR ALL
+CREATE POLICY "academy_alumni_gruppen_admin" ON public.academy_alumni_gruppen FOR ALL TO authenticated
   USING (has_role((select auth.uid()), 'admin'::app_role)) WITH CHECK (has_role((select auth.uid()), 'admin'::app_role));
-CREATE POLICY "academy_alumni_mitglieder_select" ON public.academy_alumni_mitglieder FOR SELECT USING (
+CREATE POLICY "academy_alumni_mitglieder_select" ON public.academy_alumni_mitglieder FOR SELECT TO authenticated USING (
   (user_id = (select auth.uid()) AND public.academy_hat_aktiven_abschluss()) OR has_role((select auth.uid()), 'admin'::app_role)
 );
 -- Fälle und Antworten: lesen nur mit aktivem Abschluss; die Spalte autor_id ist für Angemeldete gar nicht lesbar.
-CREATE POLICY "academy_alumni_faelle_select" ON public.academy_alumni_faelle FOR SELECT USING (
+CREATE POLICY "academy_alumni_faelle_select" ON public.academy_alumni_faelle FOR SELECT TO authenticated USING (
   public.academy_hat_aktiven_abschluss() OR has_role((select auth.uid()), 'admin'::app_role)
 );
-CREATE POLICY "academy_alumni_antworten_select" ON public.academy_alumni_antworten FOR SELECT USING (
+CREATE POLICY "academy_alumni_antworten_select" ON public.academy_alumni_antworten FOR SELECT TO authenticated USING (
   public.academy_hat_aktiven_abschluss() OR has_role((select auth.uid()), 'admin'::app_role)
 );
 

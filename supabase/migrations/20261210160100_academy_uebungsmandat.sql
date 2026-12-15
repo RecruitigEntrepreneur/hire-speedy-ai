@@ -78,14 +78,14 @@ $$;
 ALTER TABLE public.academy_submissions         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.academy_submission_comments ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "academy_submissions_select" ON public.academy_submissions FOR SELECT USING (
+CREATE POLICY "academy_submissions_select" ON public.academy_submissions FOR SELECT TO authenticated USING (
   user_id = (select auth.uid())
   OR public.academy_betreue_ich(user_id)
   OR (status <> 'entwurf' AND sichtbarkeit = 'gruppe' AND public.academy__um_gleiche_gruppe(user_id))
 );
 
 -- Rückmeldungen sieht, wer das Stück sehen darf (die Unterabfrage läuft selbst unter RLS).
-CREATE POLICY "academy_submission_comments_select" ON public.academy_submission_comments FOR SELECT USING (
+CREATE POLICY "academy_submission_comments_select" ON public.academy_submission_comments FOR SELECT TO authenticated USING (
   autor_id = (select auth.uid())
   OR EXISTS (SELECT 1 FROM public.academy_submissions s WHERE s.id = submission_id)
 );

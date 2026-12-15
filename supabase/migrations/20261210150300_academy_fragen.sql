@@ -31,14 +31,14 @@ CREATE INDEX idx_academy_lesson_absaetze_tsv ON public.academy_lesson_absaetze U
 ALTER TABLE public.academy_lesson_absaetze ENABLE ROW LEVEL SECURITY;
 -- Lesen wie die Lektionen selbst: angemeldet und nur aus veröffentlichten Kursen
 CREATE POLICY "academy_lesson_absaetze_read_published" ON public.academy_lesson_absaetze
-  FOR SELECT USING (EXISTS (
+  FOR SELECT TO authenticated USING (EXISTS (
     SELECT 1 FROM public.academy_lessons l
     JOIN public.academy_modules m ON m.id = l.module_id
     JOIN public.academy_courses c ON c.id = m.course_id
     WHERE l.id = academy_lesson_absaetze.lesson_id AND c.published = true
   ));
 CREATE POLICY "academy_lesson_absaetze_admin_all" ON public.academy_lesson_absaetze
-  FOR ALL USING (has_role((select auth.uid()), 'admin'::app_role));
+  FOR ALL TO authenticated USING (has_role((select auth.uid()), 'admin'::app_role));
 GRANT ALL ON public.academy_lesson_absaetze TO service_role;
 GRANT SELECT ON public.academy_lesson_absaetze TO authenticated;
 
@@ -135,9 +135,9 @@ CREATE TABLE public.academy_suchwort_synonyme (
 );
 ALTER TABLE public.academy_suchwort_synonyme ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "academy_suchwort_synonyme_read" ON public.academy_suchwort_synonyme
-  FOR SELECT USING ((select auth.uid()) IS NOT NULL);
+  FOR SELECT TO authenticated USING ((select auth.uid()) IS NOT NULL);
 CREATE POLICY "academy_suchwort_synonyme_admin_all" ON public.academy_suchwort_synonyme
-  FOR ALL USING (has_role((select auth.uid()), 'admin'::app_role))
+  FOR ALL TO authenticated USING (has_role((select auth.uid()), 'admin'::app_role))
   WITH CHECK (has_role((select auth.uid()), 'admin'::app_role));
 GRANT ALL ON public.academy_suchwort_synonyme TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.academy_suchwort_synonyme TO authenticated;
@@ -331,9 +331,9 @@ CREATE INDEX idx_academy_frag_feedback_created ON public.academy_frag_feedback(c
 
 ALTER TABLE public.academy_frag_feedback ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "academy_frag_feedback_own" ON public.academy_frag_feedback
-  FOR ALL USING (user_id = (select auth.uid())) WITH CHECK (user_id = (select auth.uid()));
+  FOR ALL TO authenticated USING (user_id = (select auth.uid())) WITH CHECK (user_id = (select auth.uid()));
 CREATE POLICY "academy_frag_feedback_admin_select" ON public.academy_frag_feedback
-  FOR SELECT USING (has_role((select auth.uid()), 'admin'::app_role));
+  FOR SELECT TO authenticated USING (has_role((select auth.uid()), 'admin'::app_role));
 GRANT ALL ON public.academy_frag_feedback TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.academy_frag_feedback TO authenticated;
 

@@ -104,12 +104,12 @@ ALTER TABLE public.academy_prompts             ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.academy_prompt_assignments  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.academy_prompt_answers      ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "academy_prompts_select" ON public.academy_prompts FOR SELECT
+CREATE POLICY "academy_prompts_select" ON public.academy_prompts FOR SELECT TO authenticated
   USING (public.academy_gr_trainerin_von(group_id) OR public.academy_gf_mir_zugeteilt(id));
-CREATE POLICY "academy_prompt_assignments_select" ON public.academy_prompt_assignments FOR SELECT
+CREATE POLICY "academy_prompt_assignments_select" ON public.academy_prompt_assignments FOR SELECT TO authenticated
   USING (user_id = (select auth.uid()) OR public.academy_gf_trainerin_der_frage(prompt_id));
 -- Antworten direkt nur die eigenen. Die der anderen gibt es nur namenlos über academy_gruppenfrage_thema().
-CREATE POLICY "academy_prompt_answers_select" ON public.academy_prompt_answers FOR SELECT
+CREATE POLICY "academy_prompt_answers_select" ON public.academy_prompt_answers FOR SELECT TO authenticated
   USING (user_id = (select auth.uid()));
 
 REVOKE ALL ON public.academy_prompts, public.academy_prompt_assignments, public.academy_prompt_answers FROM anon, authenticated;

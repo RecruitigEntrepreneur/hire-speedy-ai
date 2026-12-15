@@ -187,17 +187,17 @@ ALTER TABLE public.academy_reflection_answers  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.academy_reactions           ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.academy_partner_absprachen  ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "academy_group_events_select" ON public.academy_group_events FOR SELECT
+CREATE POLICY "academy_group_events_select" ON public.academy_group_events FOR SELECT TO authenticated
   USING (public.academy_gr_mitglied(group_id));
-CREATE POLICY "academy_posts_select" ON public.academy_posts FOR SELECT
+CREATE POLICY "academy_posts_select" ON public.academy_posts FOR SELECT TO authenticated
   USING (public.academy_gr_mitglied(group_id));
-CREATE POLICY "academy_reflections_select" ON public.academy_reflections FOR SELECT
+CREATE POLICY "academy_reflections_select" ON public.academy_reflections FOR SELECT TO authenticated
   USING (public.academy_gr_mitglied(group_id));
-CREATE POLICY "academy_reflection_answers_select" ON public.academy_reflection_answers FOR SELECT
+CREATE POLICY "academy_reflection_answers_select" ON public.academy_reflection_answers FOR SELECT TO authenticated
   USING (user_id = (select auth.uid()) OR public.academy_gr_antwort_sichtbar(id));
-CREATE POLICY "academy_reactions_select" ON public.academy_reactions FOR SELECT
+CREATE POLICY "academy_reactions_select" ON public.academy_reactions FOR SELECT TO authenticated
   USING (public.academy_gr_antwort_sichtbar(answer_id));
-CREATE POLICY "academy_partner_absprachen_select" ON public.academy_partner_absprachen FOR SELECT
+CREATE POLICY "academy_partner_absprachen_select" ON public.academy_partner_absprachen FOR SELECT TO authenticated
   USING ((select auth.uid()) IN (user_a, user_b) OR public.academy_gr_trainerin_von(group_id));
 
 -- Supabase gibt neuen Tabellen alle Rechte: zurücknehmen, dann nur Lesen freigeben.
