@@ -226,7 +226,7 @@ function Inhalt({ stand, reiter, geheZu, oeffneNachricht, oeffneFrage, oeffneGeg
       </div>
 
       {/* Sechs Schritte vom ersten Kontakt bis zur Besetzung */}
-      <ol className="handy-wischen -mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-6 md:px-0 [&::-webkit-scrollbar]:hidden" aria-label="Stand der Firma">
+      <ol className="handy-wischen relative -mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-6 md:px-0 [&::-webkit-scrollbar]:hidden" aria-label="Stand der Firma">
         {stufen.map((s, i) => (
           <li key={s.name} className="min-w-[7.5rem] shrink-0 space-y-1.5 md:min-w-0">
             <div className={cn('h-1 rounded-full', s.erreicht ? 'bg-foreground' : 'bg-muted')} />
@@ -240,7 +240,7 @@ function Inhalt({ stand, reiter, geheZu, oeffneNachricht, oeffneFrage, oeffneGeg
         ))}
       </ol>
 
-      <nav aria-label="Bereiche der Akte" className="handy-wischen -mx-4 flex gap-5 overflow-x-auto border-b px-4 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden">
+      <nav aria-label="Bereiche der Akte" className="handy-wischen relative -mx-4 flex gap-5 overflow-x-auto border-b px-4 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden">
         {REITER.map((r) => (
           <button key={r} type="button" onClick={() => geheZu(r)} aria-current={r === reiter ? 'page' : undefined}
             className={cn('-mb-px inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',

@@ -2773,6 +2773,9 @@ Code-Mail kommt an).
 
 ## 114 — Admin-Umbau: sieben Bereiche, „Heute“, Kunden mit Kundenakte (16.12.2026)
 
+> Stand 16.12.2026: durch. Migrationen im Journal als `0111_zentrale` und `0112_kundenakte` (unverändert),
+> Publish live seit 22:49; alle 41 Admin-Seiten live geladen, ohne Fehler.
+
 Nach Nr. 113 (Journal 0110). Marko: „schau das wir das mal live bringen und den lovable ausführen“.
 
 - Admin-Menü in sieben Bereichen: Heute, Kunden, Headhunter, Vermittlung, Geld, Auswertung, System; jede Seite
@@ -2821,3 +2824,31 @@ alle genutzten Tabellen, Spalten und Funktionen stehen in `types.ts` von `main`)
 **Danach:** `drizzle/migrations/meta/_journal.json` zeigt zwei neue Einträge (`zentrale`, `kundenakte`). Live als
 Admin prüfen: `matchunt.ai/admin` zeigt „Heute“ ohne Hinweis „noch nicht live“, Kennzahlen und Aufgaben laden,
 `/admin/kunden` zeigt den Kunden-Weg, eine Kundenakte öffnet sich.
+
+## 115 — Admin: iPad hochkant ohne Seitwärts-Schieben, Kleinigkeiten (16.12.2026)
+
+Live-Durchklick nach Nr. 114: Auf iPad hochkant (820 px) ließen sich 8 von 41 Admin-Seiten seitlich verschieben.
+- Tabellen-Box des Seiten-Bausatzes (`tabelleKlasse` in `src/components/admin/seite/Seite.tsx`) jetzt `relative`:
+  der unsichtbare Spaltentitel „Aktion(en)“ (`sr-only`, absolut) schob die Seite breiter (Kundenliste, Konten,
+  Stellen, Firmen prüfen, Aufnahme-Links). Dasselbe für die zwei Wischleisten der Kundenakte.
+- Interviews: Kalender und Liste dürfen schmaler werden (`[&>*]:min-w-0`), die Tabelle scrollt in ihrer Box.
+- Protokoll: lange Einträge brechen um (`min-w-0`, `overflow-wrap:anywhere`).
+- Matching-Konfiguration: zwei Spalten erst ab `lg`, darunter eine.
+- Firmen prüfen: doppelter Punkt nach dem Datum („seit 15. Okt..“) entfernt.
+Keine Migration, keine Edge Function.
+
+**Prompt für Lovable:**
+
+> **Auftrag Nr. 115 — Admin: iPad hochkant ohne Seitwärts-Schieben, Kleinigkeiten (16.12.2026)**
+>
+> Worum es geht: Nach dem Admin-Umbau (Nr. 114) ließen sich auf dem iPad hochkant acht Admin-Seiten seitlich
+> verschieben (Kundenliste, Konten, Stellen, Firmen prüfen, Aufnahme-Links, Interviews, Protokoll, Matching).
+> Behoben nur im Layout, dazu ein doppelter Punkt bei „Firmen prüfen“. Der Code liegt auf `main`.
+>
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen. Keine Secrets anlegen oder ändern.
+> 4. Publish.
+> 5. Am Code nichts ändern. Am Ende melden: Auftrag Nr. 115 – Publish durch.
+
+**Danach:** live auf 820 px Breite die acht Seiten öffnen; keine lässt sich seitlich schieben.

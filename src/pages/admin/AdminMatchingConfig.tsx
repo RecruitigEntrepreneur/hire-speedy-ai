@@ -366,7 +366,7 @@ export default function AdminMatchingConfig() {
               </CardContent>
             </Card>
 
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid gap-6 lg:grid-cols-2">
               {/* Fit Breakdown */}
               <Card>
                 <CardHeader>
@@ -501,7 +501,7 @@ export default function AdminMatchingConfig() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="grid gap-6 md:grid-cols-2">
+                <div className="grid gap-6 lg:grid-cols-2">
                   {/* Salary Gates */}
                   <div className="space-y-4">
                     <h3 className="font-semibold">Gehalts-Abweichung</h3>

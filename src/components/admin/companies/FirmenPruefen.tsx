@@ -267,7 +267,7 @@ function FirmenPruefenSeite() {
 
   const satz = [
     !q.data ? null : rows.length === 0 ? 'Kein Antrag offen.'
-      : `${rows.length} ${rows.length === 1 ? 'Antrag offen, seit' : 'Anträge offen, ältester seit'} ${tag(rows[0].requested_at)}.`,
+      : `${rows.length} ${rows.length === 1 ? 'Antrag offen, seit' : 'Anträge offen, ältester seit'} ${tag(rows[0].requested_at).replace(/\.$/, '')}.`,
     tests.length ? `${tests.length} davon von Test-Konten${mitTests ? '' : ' (ausgeblendet)'}.` : null,
     'Erst nach der Prüfung darf ein Kunde Stellen für die Firma einreichen.',
   ].filter(Boolean).join(' ');

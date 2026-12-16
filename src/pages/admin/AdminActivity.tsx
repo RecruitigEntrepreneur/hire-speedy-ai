@@ -259,7 +259,7 @@ export default function AdminActivity() {
                       <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
                         {getEntityIcon(log.entity_type)}
                       </div>
-                      <div className="flex-1 space-y-1">
+                      <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
                         <div className="flex items-center gap-2">
                           <p className="font-medium">{formatAction(log)}</p>
                           {getActionBadge(log.action)}

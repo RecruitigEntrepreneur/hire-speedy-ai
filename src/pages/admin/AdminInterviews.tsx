@@ -296,7 +296,7 @@ export default function AdminInterviews() {
             </Card>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-4">
+          <div className="grid gap-6 lg:grid-cols-4 [&>*]:min-w-0">
             {/* Calendar Sidebar */}
             <Card className="lg:col-span-1">
               <CardHeader>

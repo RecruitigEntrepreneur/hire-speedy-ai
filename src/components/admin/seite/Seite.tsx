@@ -96,7 +96,7 @@ export function Liste({ children, className }: { children: ReactNode; className?
 }
 
 /** Tabelle ab md; am Handy dieselben Daten als Karten (eigene Darstellung je Seite). */
-export const tabelleKlasse = 'hidden overflow-x-auto rounded-xl border bg-card md:block';
+export const tabelleKlasse = 'relative hidden overflow-x-auto rounded-xl border bg-card md:block';
 export const thKlasse = 'px-3 py-2 text-left text-xs font-medium text-muted-foreground';
 export const tdKlasse = 'px-3 py-2.5 align-middle';
 
