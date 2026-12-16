@@ -6,6 +6,7 @@ import { Toaster as Sonner } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { akademieBasis } from '@/akademiePfad';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import './academy.css';
 
@@ -115,7 +116,7 @@ const AcademyApp = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <BrowserRouter>
+      <BrowserRouter basename={akademieBasis() || undefined}>
         <AuthProvider>
           <div className="academy-shell">
             <AcademyRoutes />

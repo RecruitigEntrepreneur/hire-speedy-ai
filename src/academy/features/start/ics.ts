@@ -121,7 +121,7 @@ export function kalenderDatei(eingabe: KalenderEingabe, jetzt = new Date()): str
       `DTEND;TZID=Europe/Berlin:${tag}T${zeitText(b.bis)}`,
       wiederholung(b.tag),
       `SUMMARY:${escape('Lernblock · Matchunt Akademie')}`,
-      `DESCRIPTION:${escape(`Dein Lernblock am ${TAGE_KURZ[b.tag - 1]}. Lernweg: https://akademie.matchunt.de/dashboard`)}`,
+      `DESCRIPTION:${escape(`Dein Lernblock am ${TAGE_KURZ[b.tag - 1]}. Lernweg: https://matchunt.ai/akademie/dashboard`)}`,
       'TRANSP:OPAQUE',
       'END:VEVENT',
     );

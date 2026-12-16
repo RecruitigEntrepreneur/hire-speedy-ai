@@ -2,7 +2,9 @@ import { ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, matchPath, useLocation } from 'react-router-dom';
 import { ArrowRight, ListChecks, LogOut, Menu, NotebookPen, Repeat } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { WEBSITE } from '../lib/adressen';
 import { useAuth } from '@/lib/auth';
+import { akademieBasis } from '@/akademiePfad';
 import { MatchuntLogo } from '@/components/ui/MatchuntLogo';
 import { useReviewToday } from '../lib/ausbildung';
 import { useIstTrainerin } from '../lib/gruppe';
@@ -170,7 +172,7 @@ export function AcademyLayout({ children }: { children: ReactNode }) {
           <nav className="ak-nav" aria-label="Akademie">
             {loading ? null : user ? <Eingeloggt gesperrt={!!stand} /> : (
               <>
-                <a href="/#lehrplan" className="ak-nav-text">Lehrplan</a>
+                <a href={`${akademieBasis()}/#lehrplan`} className="ak-nav-text">Lehrplan</a>
                 <Link to="/auth">Anmelden</Link>
                 <Link to="/einstieg" className="ak-knopf ak-klein-knopf" style={{ color: 'var(--ak-akt)', background: 'var(--ak-ak)' }}>Akademie starten</Link>
               </>
@@ -194,9 +196,9 @@ export function AcademyLayout({ children }: { children: ReactNode }) {
         <div className="ak-wrap ak-fuss-innen">
           <p className="m-0 max-w-xl">Matchunt Akademie · Ausbildung zum Headhunter auf Matchunt. Abschluss der Matchunt Akademie, keine staatliche oder IHK-Prüfung.</p>
           <div className="flex gap-5">
-            <a href="https://matchunt.de/impressum">Impressum</a>
-            <a href="https://matchunt.de/datenschutz">Datenschutz</a>
-            <a href="https://matchunt.de/agb">AGB</a>
+            <a href={`${WEBSITE}/impressum`}>Impressum</a>
+            <a href={`${WEBSITE}/datenschutz`}>Datenschutz</a>
+            <a href={`${WEBSITE}/agb`}>AGB</a>
           </div>
         </div>
       </footer>

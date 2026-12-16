@@ -7,6 +7,7 @@ import "./index.css";
 import { i18nReady, i18nTeile } from "./i18n";
 import "./i18n/profileSync";
 import { istWebsitePfad } from "./websitePfade";
+import { istAkademieHost, istAkademiePfad } from "./akademiePfad";
 
 // Host-/Port-basierter App-Split: akademie.* (Prod) oder Dev-Port :8081 -> AcademyApp,
 // sonst Matchunt. Beide teilen Supabase, Typen & i18n. Lazy geladen -> getrennte Bundles.
@@ -27,13 +28,9 @@ if (!dunkelGewaehlt) {
   document.documentElement.classList.add('light');
 }
 
+/** Akademie-App: live unter <domain>/akademie/…, lokal auch auf akademie.* oder Dev-Port 8081 (src/akademiePfad.ts). */
 function isAcademyHost(): boolean {
-  const { hostname, port } = window.location;
-  // Produktion: akademie.matchunt.* -> Akademie.
-  if (hostname.startsWith("akademie.")) return true;
-  // Dev: die Akademie läuft auf einem eigenen Port (npm run dev:academy -> :8081).
-  if (port === "8081") return true;
-  return false;
+  return istAkademieHost() || istAkademiePfad(window.location.pathname);
 }
 
 /** Der Aufnahme-Link läuft auf der kanonischen Domain, aber in eigenem Bundle. */

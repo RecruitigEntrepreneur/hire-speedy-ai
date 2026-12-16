@@ -11,12 +11,10 @@ export const SEITEN = {
   "anmeldenHeadhunter": "/recruiter/login"
 };
 
-/** Akademie-App (15.12.2026): läuft auf akademie.<domain> derselben App (src/main.tsx). Aus dem Host abgeleitet,
- *  damit die Knöpfe live, in der Vorschau und lokal (akademie.localhost) stimmen. */
+/** Akademie-App (16.12.2026): läuft auf derselben Adresse unter /akademie/… (src/akademiePfad.ts, src/main.tsx).
+ *  Keine eigene Adresse mehr nötig; die Knöpfe stimmen live, in der Vorschau und lokal. */
 const ORT = typeof window !== 'undefined' ? window.location : null;
-export const AKADEMIE_APP = ORT
-  ? `${ORT.protocol}//akademie.${ORT.hostname.replace(/^www\./, '')}${ORT.port ? `:${ORT.port}` : ''}`
-  : 'https://akademie.matchunt.ai';
+export const AKADEMIE_APP = ORT ? `${ORT.origin}/akademie` : 'https://matchunt.ai/akademie';
 /** Anmeldung der Akademie: nach dem Anmelden direkt auf den Lernweg. */
 // 16.12.2026: ohne „next“, die Akademie bringt jeden an seine Stelle (Bewerbung, Zusage oder Lernweg).
 export const AKADEMIE_ANMELDEN = `${AKADEMIE_APP}/auth`;
