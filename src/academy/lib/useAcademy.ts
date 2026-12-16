@@ -1,3 +1,4 @@
+import { akademieBasis } from '@/akademiePfad';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth';
@@ -68,7 +69,7 @@ export interface AcademyEnrollment {
 
 /** Akademie-Registrierung — vergibt KEINE Plattform-Rolle (account_type=academy). */
 export async function academySignUp(email: string, password: string, fullName: string) {
-  const redirectUrl = `${window.location.origin}/dashboard`;
+  const redirectUrl = `${window.location.origin}${akademieBasis()}/dashboard`;
   const { error } = await supabase.auth.signUp({
     email,
     password,

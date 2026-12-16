@@ -2679,7 +2679,9 @@ Dazu (13.–14.12.2026, nur Frontend, im selben Publish):
 ## 111 — Akademie: Weg in die Akademie (Funnel), Freigabe im Admin, Gutscheine (16.12.2026)
 
 Commit siehe `git log` („Akademie: Weg in die Akademie“). Nach Nr. 110 (Akademie-Migrationen 1 bis 23).
-- Alle Knöpfe der Akademie-Seite führen auf `akademie.<domain>/einstieg`. Weg: Name und E-Mail → Code →
+- Alle Knöpfe der Akademie-Seite führen auf `<domain>/akademie/einstieg`. Die Akademie-App läuft seit 16.12.2026 unter
+  `/akademie/…` auf derselben Adresse (`src/akademiePfad.ts`), keine eigene Adresse nötig; `/akademie` selbst bleibt die
+  Website-Seite. Ein reines Akademie-Konto wird von der Plattform in die Akademie geleitet (`App.tsx`). Weg: Name und E-Mail → Code →
   Eignungscheck (klickbarer Anruf) → Paket wählen → Akademie gesperrt mit Band → Zusage durch einen Menschen →
   Rückzahlung lesen → Bezahlen → Akademie offen. Im Blatt-Design wie bei Kunde und Headhunter
   (`src/academy/components/FunnelBlatt.tsx`).
@@ -2709,5 +2711,5 @@ Zwei Migrationen, in dieser Reihenfolge:
 >    Publish durch.
 
 Danach selbst prüfen: `drizzle/migrations/meta/_journal.json` zeigt zwei neue Einträge (`academy_funnel`,
-`academy_gutscheine`). Die Adresse `akademie.matchunt.ai` braucht einen DNS-Eintrag und muss im Lovable-Projekt als
-Domain verbunden sein, sonst ist der Weg live nicht erreichbar (Stand 16.12.2026: kein DNS-Eintrag).
+`academy_gutscheine`). Danach live prüfen: `matchunt.ai/akademie/einstieg` öffnet den Einstieg (nicht die Website-Seite und
+keine 404).

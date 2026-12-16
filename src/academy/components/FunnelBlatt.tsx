@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { WEBSITE } from '../lib/adressen';
 import { useAuth } from '@/lib/auth';
 import { AkademieMarke } from './AcademyLayout';
 
@@ -48,8 +49,8 @@ export function FunnelBlatt({ stufe, icon: Icon, titel, text, zurueck, children 
       </main>
       <footer className="fb-fuss">
         <span>Matchunt Akademie · Abschluss der Matchunt Akademie, keine staatliche oder IHK-Prüfung.</span>
-        <a href="https://matchunt.de/impressum">Impressum</a>
-        <a href="https://matchunt.de/datenschutz">Datenschutz</a>
+        <a href={`${WEBSITE}/impressum`}>Impressum</a>
+        <a href={`${WEBSITE}/datenschutz`}>Datenschutz</a>
       </footer>
     </div>
   );

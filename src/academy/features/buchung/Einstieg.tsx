@@ -4,6 +4,7 @@ import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { Mail } from 'lucide-react';
 import { z } from 'zod';
 import { useAuth } from '@/lib/auth';
+import { akademieBasis } from '@/akademiePfad';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { FunnelBlatt } from '../../components/FunnelBlatt';
 import { WEBSITE_AKADEMIE } from '../../lib/adressen';
@@ -138,8 +139,8 @@ export default function Einstieg({ modus = 'neu' }: { modus?: 'neu' | 'anmelden'
 
               <p className="ak-klein fb-mitte mt-5 mb-0">
                 {modus === 'neu'
-                  ? <>Du hast schon ein Konto? <a className="ak-link" href={`/auth${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Anmelden</a></>
-                  : <>Noch kein Konto? <a className="ak-link" href="/einstieg">Akademie starten</a></>}
+                  ? <>Du hast schon ein Konto? <a className="ak-link" href={`${akademieBasis()}/auth${next ? `?next=${encodeURIComponent(next)}` : ''}`}>Anmelden</a></>
+                  : <>Noch kein Konto? <a className="ak-link" href={`${akademieBasis()}/einstieg`}>Akademie starten</a></>}
               </p>
             </form>
           )}

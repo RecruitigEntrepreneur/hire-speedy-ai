@@ -1,3 +1,4 @@
+import { akademieBasis } from '@/akademiePfad';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -123,7 +124,7 @@ function Abschluss({ b, setzen }: { b: Bescheid; setzen: (neu: Bescheid) => void
         <div className="grid content-start gap-3">
           <p className="m-0">Ausgestellt am {tagMonatJahr(n.ausgestellt_at)} · Status: {STATUS_TEXT[n.status]}</p>
           <div className="flex flex-wrap gap-2">
-            <a href={linkedinLink(n, window.location.origin)} target="_blank" rel="noopener noreferrer" className="ak-knopf-rand">
+            <a href={linkedinLink(n, `${window.location.origin}${akademieBasis()}`)} target="_blank" rel="noopener noreferrer" className="ak-knopf-rand">
               <Linkedin className="h-4 w-4" aria-hidden="true" /> Zu LinkedIn hinzufügen
             </a>
             <Link to={`/nachweis/${n.nummer}`} className="ak-knopf-rand"><ShieldCheck className="h-4 w-4" aria-hidden="true" /> Prüfseite ansehen</Link>
