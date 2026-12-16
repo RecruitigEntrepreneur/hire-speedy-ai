@@ -764,6 +764,13 @@
       "when": 1797454435598,
       "tag": "0108_academy_funnel",
       "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1797454521574,
+      "tag": "0109_academy_gutscheine",
+      "breakpoints": true
     }
   ]
 }

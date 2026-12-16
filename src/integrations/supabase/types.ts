@@ -191,13 +191,14 @@ export type Database = {
       academy_bestellungen: {
         Row: {
           bestellt_at: string
+          gutschein_id: string | null
           id: string
           name: string
           ort: string
           paket: string
           plz: string
           preis_cent: number
-          rueckzahlung_gelesen_at: string
+          rueckzahlung_gelesen_at: string | null
           strasse: string
           user_id: string
           zahlung: string
@@ -205,31 +206,41 @@ export type Database = {
         ComputedFields: never
         Insert: {
           bestellt_at?: string
+          gutschein_id?: string | null
           id?: string
           name: string
           ort: string
           paket: string
           plz: string
           preis_cent: number
-          rueckzahlung_gelesen_at: string
+          rueckzahlung_gelesen_at?: string | null
           strasse: string
           user_id: string
           zahlung?: string
         }
         Update: {
           bestellt_at?: string
+          gutschein_id?: string | null
           id?: string
           name?: string
           ort?: string
           paket?: string
           plz?: string
           preis_cent?: number
-          rueckzahlung_gelesen_at?: string
+          rueckzahlung_gelesen_at?: string | null
           strasse?: string
           user_id?: string
           zahlung?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "academy_bestellungen_gutschein_id_fkey"
+            columns: ["gutschein_id"]
+            isOneToOne: false
+            referencedRelation: "academy_gutscheine"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       academy_calibration: {
         Row: {
@@ -993,6 +1004,76 @@ export type Database = {
           starts_on?: string | null
           status?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      academy_gutschein_einloesungen: {
+        Row: {
+          eingeloest_at: string
+          gutschein_id: string
+          id: string
+          paket: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          eingeloest_at?: string
+          gutschein_id: string
+          id?: string
+          paket: string
+          user_id: string
+        }
+        Update: {
+          eingeloest_at?: string
+          gutschein_id?: string
+          id?: string
+          paket?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_gutschein_einloesungen_gutschein_id_fkey"
+            columns: ["gutschein_id"]
+            isOneToOne: false
+            referencedRelation: "academy_gutscheine"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_gutscheine: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string
+          gesperrt: boolean
+          gueltig_bis: string | null
+          id: string
+          max_einloesungen: number
+          notiz: string | null
+          paket: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          created_by: string
+          gesperrt?: boolean
+          gueltig_bis?: string | null
+          id?: string
+          max_einloesungen?: number
+          notiz?: string | null
+          paket?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string
+          gesperrt?: boolean
+          gueltig_bis?: string | null
+          id?: string
+          max_einloesungen?: number
+          notiz?: string | null
+          paket?: string | null
         }
         Relationships: []
       }
@@ -19762,6 +19843,15 @@ export type Database = {
         Returns: undefined
       }
       academy__gruppe_von: { Args: { p_user: string }; Returns: string }
+      academy__gutschein_grund: {
+        Args: {
+          p_code: string
+          p_paket: string
+          p_sperren: boolean
+          p_uid: string
+        }
+        Returns: Json
+      }
       academy__ist_trainerin: { Args: { p_user: string }; Returns: boolean }
       academy__lp_ergebnis: {
         Args: { p_antworten: Json; p_name: string }
@@ -19952,6 +20042,7 @@ export type Database = {
         }
         Returns: Json
       }
+      academy_buchen_mit_gutschein: { Args: { p_code: string }; Returns: Json }
       academy_course_state: { Args: { p_slug: string }; Returns: Json }
       academy_direktnachricht_gelesen: {
         Args: { p_id: string }
@@ -20040,6 +20131,25 @@ export type Database = {
         Returns: Json
       }
       academy_gruppenfrage_thema: { Args: { p_lesson: string }; Returns: Json }
+      academy_gutschein_anlegen: {
+        Args: {
+          p_code: string
+          p_gueltig_bis: string
+          p_max: number
+          p_notiz: string
+          p_paket: string
+        }
+        Returns: Json
+      }
+      academy_gutschein_pruefen: { Args: { p_code: string }; Returns: Json }
+      academy_gutschein_sperren: {
+        Args: { p_gesperrt: boolean; p_id: string }
+        Returns: Json
+      }
+      academy_gutscheine_liste: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       academy_hat_aktiven_abschluss: {
         Args: Record<PropertyKey, never>
         Returns: boolean
