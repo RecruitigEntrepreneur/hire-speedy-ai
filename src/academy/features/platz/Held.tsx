@@ -96,6 +96,8 @@ export default function Held() {
   }
 
   if (s === 'zugesagt') {
+    // Zusage ohne Gruppe (16.12.2026): Es gibt keinen Platz zum Annehmen; das Band oben führt zum Bezahlen.
+    if (!data.gruppe) return null;
     return (
       <HeldKachel
         icon={ClipboardList}

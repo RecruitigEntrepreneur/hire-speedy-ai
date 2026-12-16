@@ -57,16 +57,18 @@ function Weg({ b }: { b: Bewerbung }) {
   );
 }
 
+const OHNE = 'ohne';
+
 function Ansehen({ b, gruppen, zu }: { b: Bewerbung; gruppen: ZielGruppe[]; zu: () => void }) {
   const qc = useQueryClient();
-  const [gruppe, setGruppe] = useState(gruppen[0]?.id ?? '');
+  const [gruppe, setGruppe] = useState(gruppen[0]?.id ?? OHNE);
   const [grund, setGrund] = useState('');
   const [busy, setBusy] = useState<'' | 'zugesagt' | 'noch_nicht'>('');
   const kurz = grund.trim().length < 10;
   const los = async (wahl: 'zugesagt' | 'noch_nicht') => {
     setBusy(wahl);
     try {
-      await entscheiden(b.id, wahl, grund.trim(), wahl === 'zugesagt' ? gruppe : null);
+      await entscheiden(b.id, wahl, grund.trim(), wahl === 'zugesagt' && gruppe !== OHNE ? gruppe : null);
       await qc.invalidateQueries({ queryKey: [...TR, 'bewerbungen'] });
       toast.success(wahl === 'zugesagt' ? `Zusage an ${b.name} ist gespeichert.` : `„Noch nicht“ an ${b.name} ist gespeichert.`);
       zu();
@@ -87,11 +89,12 @@ function Ansehen({ b, gruppen, zu }: { b: Bewerbung; gruppen: ZielGruppe[]; zu: 
             <div className="space-y-1.5">
               <Label>Gruppe bei Zusage</Label>
               {gruppen.length === 0
-                ? <p className="text-sm text-muted-foreground">Es gibt keine laufende Gruppe. Für eine Zusage muss erst eine Gruppe angelegt sein.</p>
+                ? <p className="text-sm text-muted-foreground">Es gibt noch keine Gruppe. Die Zusage geht auch ohne; die Gruppe kommt später dazu.</p>
                 : (
                   <Select value={gruppe} onValueChange={setGruppe}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
+                      <SelectItem value={OHNE}>Ohne Gruppe</SelectItem>
                       {gruppen.map((g) => <SelectItem key={g.id} value={g.id}>{g.name} · {g.teilnehmende} von {g.max_size} Plätzen</SelectItem>)}
                     </SelectContent>
                   </Select>
@@ -102,7 +105,7 @@ function Ansehen({ b, gruppen, zu }: { b: Bewerbung; gruppen: ZielGruppe[]; zu: 
               <Textarea id="bw-grund" rows={3} maxLength={2000} value={grund} onChange={(e) => setGrund(e.target.value)} placeholder="Zwei bis drei Sätze. Die Person liest sie." />
             </div>
             <DialogFooter className="gap-2 sm:justify-start">
-              <Button disabled={!!busy || kurz || !gruppe} onClick={() => los('zugesagt')}>
+              <Button disabled={!!busy || kurz} onClick={() => los('zugesagt')}>
                 {busy === 'zugesagt' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Zusagen
               </Button>
               <Button variant="outline" disabled={!!busy || kurz} onClick={() => los('noch_nicht')}>
