@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { KennzahlKey, Quelle, Zahlen } from './kennzahlen';
 
-/** Zentrale: Lesen und Schreiben. Tabellen und Funktionen aus Migration 20261209100000_zentrale. */
+/** Zentrale: Lesen und Schreiben. Tabellen und Funktionen aus Migration 20261216150000_zentrale. */
 
 // Neue Tabellen und Funktionen sind in den erzeugten Typen noch nicht bekannt.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

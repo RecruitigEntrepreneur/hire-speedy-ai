@@ -4,7 +4,7 @@ import { naechsterSchritt, type KundeZeile, type VertragStand } from '@/lib/zent
 
 /**
  * Admin › Kunden › Akte (10.12.2026): alles zu einer Firma auf einer Seite.
- * Quelle: admin_kunde_akte (Migration 20261210100000) für Aufnahmen, Stellen, Verträge,
+ * Quelle: admin_kunde_akte (Migration 20261216150100_kundenakte) für Aufnahmen, Stellen, Verträge,
  * Rechnungen, Personen und Notizen; Kopf und Verlauf aus admin_nutzung_zeitleiste.
  */
 
