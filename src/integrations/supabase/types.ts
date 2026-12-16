@@ -2335,6 +2335,31 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_kunden_notizen: {
+        Row: {
+          angelegt_von: string | null
+          created_at: string
+          id: string
+          kunde_id: string
+          text: string
+        }
+        ComputedFields: never
+        Insert: {
+          angelegt_von?: string | null
+          created_at?: string
+          id?: string
+          kunde_id: string
+          text: string
+        }
+        Update: {
+          angelegt_von?: string | null
+          created_at?: string
+          id?: string
+          kunde_id?: string
+          text?: string
+        }
+        Relationships: []
+      }
       app_einwilligungen: {
         Row: {
           aktualisiert_at: string
@@ -18704,6 +18729,96 @@ export type Database = {
         }
         Relationships: []
       }
+      zentrale_aufgaben: {
+        Row: {
+          angelegt_von: string | null
+          created_at: string
+          erledigt_am: string | null
+          faellig_am: string | null
+          id: string
+          notiz: string | null
+          quelle: string
+          titel: string
+          updated_at: string
+          wartet_auf: string | null
+          zustand: string
+        }
+        ComputedFields: never
+        Insert: {
+          angelegt_von?: string | null
+          created_at?: string
+          erledigt_am?: string | null
+          faellig_am?: string | null
+          id?: string
+          notiz?: string | null
+          quelle?: string
+          titel: string
+          updated_at?: string
+          wartet_auf?: string | null
+          zustand?: string
+        }
+        Update: {
+          angelegt_von?: string | null
+          created_at?: string
+          erledigt_am?: string | null
+          faellig_am?: string | null
+          id?: string
+          notiz?: string | null
+          quelle?: string
+          titel?: string
+          updated_at?: string
+          wartet_auf?: string | null
+          zustand?: string
+        }
+        Relationships: []
+      }
+      zentrale_eintraege: {
+        Row: {
+          kennzahl: string
+          quelle: string
+          tag: string
+          updated_at: string
+          wert: number
+        }
+        ComputedFields: never
+        Insert: {
+          kennzahl: string
+          quelle?: string
+          tag: string
+          updated_at?: string
+          wert?: number
+        }
+        Update: {
+          kennzahl?: string
+          quelle?: string
+          tag?: string
+          updated_at?: string
+          wert?: number
+        }
+        Relationships: []
+      }
+      zentrale_meilensteine: {
+        Row: {
+          notiz: string | null
+          schluessel: string
+          updated_at: string
+          zustand: string
+        }
+        ComputedFields: never
+        Insert: {
+          notiz?: string | null
+          schluessel: string
+          updated_at?: string
+          zustand?: string
+        }
+        Update: {
+          notiz?: string | null
+          schluessel?: string
+          updated_at?: string
+          zustand?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       candidate_job_overview: {
@@ -20498,6 +20613,15 @@ export type Database = {
       }
       admin_kampagnen: { Args: { p_tage?: number }; Returns: Json }
       admin_ki_aufrufe: { Args: { p_tage?: number }; Returns: Json }
+      admin_kunde_akte: { Args: { p_id: string }; Returns: Json }
+      admin_kunde_stellen_fortsetzen: {
+        Args: { p_grund: string; p_id: string }
+        Returns: number
+      }
+      admin_kunde_stellen_pausieren: {
+        Args: { p_grund: string; p_id: string }
+        Returns: number
+      }
       admin_liga_close: { Args: { p_season_id: string }; Returns: Json }
       admin_liga_correct: {
         Args: { p_event_id: string; p_points: number; p_reason: string }
@@ -20689,6 +20813,20 @@ export type Database = {
         Returns: undefined
       }
       admin_website_chats: { Args: { p_status?: string }; Returns: Json }
+      admin_zentrale_offen: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_zentrale_zaehlen: {
+        Args: {
+          p_delta: number
+          p_kennzahl: string
+          p_setzen?: boolean
+          p_tag: string
+        }
+        Returns: number
+      }
+      admin_zentrale_zahlen: {
+        Args: { p_bis: string; p_tests?: boolean; p_von: string }
+        Returns: Json
+      }
       anon_experience_band: { Args: { years: number }; Returns: string }
       anon_region_broad: { Args: { city: string }; Returns: string }
       anon_salary_band: { Args: { salary: number }; Returns: string }
