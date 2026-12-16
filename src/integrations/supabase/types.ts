@@ -188,6 +188,49 @@ export type Database = {
           },
         ]
       }
+      academy_bestellungen: {
+        Row: {
+          bestellt_at: string
+          id: string
+          name: string
+          ort: string
+          paket: string
+          plz: string
+          preis_cent: number
+          rueckzahlung_gelesen_at: string
+          strasse: string
+          user_id: string
+          zahlung: string
+        }
+        ComputedFields: never
+        Insert: {
+          bestellt_at?: string
+          id?: string
+          name: string
+          ort: string
+          paket: string
+          plz: string
+          preis_cent: number
+          rueckzahlung_gelesen_at: string
+          strasse: string
+          user_id: string
+          zahlung?: string
+        }
+        Update: {
+          bestellt_at?: string
+          id?: string
+          name?: string
+          ort?: string
+          paket?: string
+          plz?: string
+          preis_cent?: number
+          rueckzahlung_gelesen_at?: string
+          strasse?: string
+          user_id?: string
+          zahlung?: string
+        }
+        Relationships: []
+      }
       academy_calibration: {
         Row: {
           created_at: string
@@ -782,6 +825,31 @@ export type Database = {
           frage?: string
           hilfreich?: boolean
           id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      academy_funnel: {
+        Row: {
+          created_at: string
+          paket: string | null
+          rueckzahlung_gelesen_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          paket?: string | null
+          rueckzahlung_gelesen_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          paket?: string | null
+          rueckzahlung_gelesen_at?: string | null
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
@@ -19727,6 +19795,7 @@ export type Database = {
         }
         Returns: string
       }
+      academy__paket_preis: { Args: { p_paket: string }; Returns: number }
       academy__plan_bloecke_ok: { Args: { p: Json }; Returns: boolean }
       academy__public_question: {
         Args: {
@@ -19848,6 +19917,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      academy_bewerbung_einreichen_check: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_bewerbung_einreichen_ohne_gespraech: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       academy_bewerbung_entscheiden: {
         Args: {
           p_begruendung: string
@@ -19864,6 +19941,15 @@ export type Database = {
       academy_bogen_abgeben: { Args: { p_attempt: string }; Returns: Json }
       academy_bogen_speichern: {
         Args: { p_attempt: string; p_stationen: Json }
+        Returns: Json
+      }
+      academy_buchen: {
+        Args: {
+          p_name: string
+          p_ort: string
+          p_plz: string
+          p_strasse: string
+        }
         Returns: Json
       }
       academy_course_state: { Args: { p_slug: string }; Returns: Json }
@@ -19907,6 +19993,7 @@ export type Database = {
         Args: { p_frage?: string; p_lesson: string }
         Returns: Json
       }
+      academy_funnel_stand: { Args: Record<PropertyKey, never>; Returns: Json }
       academy_gespraech_buchen: { Args: { p_slot: string }; Returns: Json }
       academy_gespraech_termin_anlegen: {
         Args: { p_dauer?: number; p_tag: string; p_zeit: string }
@@ -20006,6 +20093,7 @@ export type Database = {
         Returns: Json
       }
       academy_nachweis_pruefen: { Args: { p_nummer: string }; Returns: Json }
+      academy_paket_waehlen: { Args: { p_paket: string }; Returns: Json }
       academy_platz_annehmen: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -20038,6 +20126,10 @@ export type Database = {
         Returns: Json
       }
       academy_review_today: { Args: { p_limit?: number }; Returns: Json }
+      academy_rueckzahlung_gelesen: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       academy_runde_loeschen: { Args: { p_id: string }; Returns: undefined }
       academy_runde_speichern: {
         Args: {
