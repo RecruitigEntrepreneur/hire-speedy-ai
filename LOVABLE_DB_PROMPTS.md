@@ -2770,3 +2770,39 @@ Code-Mail kommt an).
 > 3. Keine Edge Function deployen. Keine Secrets anlegen oder ändern. Auth-Mails nicht einrichten.
 > 4. Publish.
 > 5. Am Code nichts ändern. Am Ende melden: Migration durch (Journal-Nummer), Publish durch.
+
+## 114 — Admin-Umbau: sieben Bereiche, „Heute“, Kunden mit Kundenakte (16.12.2026)
+
+Nach Nr. 113 (Journal 0110). Marko: „schau das wir das mal live bringen und den lovable ausführen“.
+
+- Admin-Menü in sieben Bereichen: Heute, Kunden, Headhunter, Vermittlung, Geld, Auswertung, System; jede Seite
+  bleibt erreichbar, die Unterseiten stehen als Reiter auf der Bereichsseite. Nichts entfernt.
+- „Heute“ (`/admin`): Jetzt dran, Termine, Fristen, eigene Aufgaben, Ziele; Reiter Kennzahlen, Aufgaben, Plan.
+- Kunden: Übersicht mit Kunden-Weg in sieben Schritten, Kundenliste, Kundenakte je Firma (Aufnahmen, Stellen,
+  Verträge, Rechnungen, Personen, Notizen), Gegenzeichnen direkt aus der Akte; Konten, Stellen, Firmen prüfen,
+  Demo-Termine, Zusammenarbeit, Aufnahme-Links und Jobaufnahmen im gleichen Seiten-Bausatz.
+- Ohne die Migrationen zeigen die Seiten ruhige Hinweise statt Fehler; die Reihenfolge Migration → Publish ist
+  trotzdem die richtige.
+
+Zwei Migrationen, in dieser Reihenfolge (beide nur für Admins, keine Daten, GRANT vor RLS, Prüfskript ohne Befund;
+alle genutzten Tabellen, Spalten und Funktionen stehen in `types.ts` von `main`):
+1. `supabase/migrations/20261216150000_zentrale.sql` – Tabellen `zentrale_aufgaben`, `zentrale_meilensteine`,
+   `zentrale_eintraege`; Funktionen `admin_zentrale_zaehlen`, `admin_zentrale_zahlen`, `admin_zentrale_offen`.
+2. `supabase/migrations/20261216150100_kundenakte.sql` – Tabelle `admin_kunden_notizen`; Funktionen
+   `admin_kunde_akte`, `admin_kunde_stellen_pausieren`, `admin_kunde_stellen_fortsetzen`.
+
+**Prompt für Lovable:**
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese zwei Migrationen ausführen, in dieser Reihenfolge, sonst keine:
+>    `20261216150000_zentrale.sql`, dann `20261216150100_kundenakte.sql`.
+>    Beide legen nur neue Admin-Tabellen und Admin-Funktionen an (SECURITY DEFINER mit `search_path`, Prüfung
+>    `has_role(auth.uid(), 'admin')`). Unverändert übernehmen. Wenn eine Prüfung anschlägt: nichts ändern, alle
+>    Befunde gesammelt melden.
+> 3. Keine Edge Function deployen. Keine Secrets anlegen oder ändern. Auth-Mails nicht einrichten.
+> 4. Publish.
+> 5. Am Code nichts ändern. Am Ende melden: beide Migrationen durch (Journal-Nummern), Publish durch.
+
+**Danach:** `drizzle/migrations/meta/_journal.json` zeigt zwei neue Einträge (`zentrale`, `kundenakte`). Live als
+Admin prüfen: `matchunt.ai/admin` zeigt „Heute“ ohne Hinweis „noch nicht live“, Kennzahlen und Aufgaben laden,
+`/admin/kunden` zeigt den Kunden-Weg, eine Kundenakte öffnet sich.
