@@ -2793,15 +2793,30 @@ alle genutzten Tabellen, Spalten und Funktionen stehen in `types.ts` von `main`)
 
 **Prompt für Lovable:**
 
+> **Auftrag Nr. 114 — Admin-Umbau: sieben Bereiche, „Heute“, Kunden mit Kundenakte (16.12.2026)**
+>
+> Worum es geht: Der Admin-Bereich ist neu geordnet. Das Menü hat sieben Bereiche (Heute, Kunden, Headhunter,
+> Vermittlung, Geld, Auswertung, System); alle bisherigen Seiten bleiben erreichbar, als Reiter auf der
+> Bereichsseite. „Heute“ (`/admin`) zeigt, was jetzt dran ist, Termine, Fristen, eigene Aufgaben und Ziele, dazu
+> die Reiter Kennzahlen, Aufgaben und Plan. Unter Kunden gibt es den Kunden-Weg in sieben Schritten, eine
+> Kundenliste und je Firma eine Kundenakte (Aufnahmen, Stellen, Verträge, Rechnungen, Personen, Notizen) mit
+> Gegenzeichnen direkt aus der Akte. Der Code liegt schon auf `main` (Commit 4367f448). Für „Heute“ und die
+> Kundenakte braucht es zwei Migrationen; ohne sie zeigen die Seiten nur einen Hinweis.
+>
 > 1. Aktuellen Stand von `main` übernehmen.
 > 2. Genau diese zwei Migrationen ausführen, in dieser Reihenfolge, sonst keine:
 >    `20261216150000_zentrale.sql`, dann `20261216150100_kundenakte.sql`.
+>    - `zentrale`: Tabellen `zentrale_aufgaben`, `zentrale_meilensteine`, `zentrale_eintraege`; Funktionen
+>      `admin_zentrale_zaehlen`, `admin_zentrale_zahlen`, `admin_zentrale_offen`.
+>    - `kundenakte`: Tabelle `admin_kunden_notizen`; Funktionen `admin_kunde_akte`,
+>      `admin_kunde_stellen_pausieren`, `admin_kunde_stellen_fortsetzen`.
 >    Beide legen nur neue Admin-Tabellen und Admin-Funktionen an (SECURITY DEFINER mit `search_path`, Prüfung
->    `has_role(auth.uid(), 'admin')`). Unverändert übernehmen. Wenn eine Prüfung anschlägt: nichts ändern, alle
->    Befunde gesammelt melden.
+>    `has_role(auth.uid(), 'admin')`, GRANT vor RLS, keine Daten). Unverändert übernehmen. Wenn eine Prüfung
+>    anschlägt: nichts ändern, alle Befunde gesammelt melden.
 > 3. Keine Edge Function deployen. Keine Secrets anlegen oder ändern. Auth-Mails nicht einrichten.
 > 4. Publish.
-> 5. Am Code nichts ändern. Am Ende melden: beide Migrationen durch (Journal-Nummern), Publish durch.
+> 5. Am Code nichts ändern. Am Ende melden: Auftrag Nr. 114 – beide Migrationen durch (Journal-Nummern), Publish
+>    durch.
 
 **Danach:** `drizzle/migrations/meta/_journal.json` zeigt zwei neue Einträge (`zentrale`, `kundenakte`). Live als
 Admin prüfen: `matchunt.ai/admin` zeigt „Heute“ ohne Hinweis „noch nicht live“, Kennzahlen und Aufgaben laden,
