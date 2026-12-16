@@ -2579,3 +2579,194 @@ oder „IT wartet“ bleiben sichtbar. Nur Frontend.
 > 6. Am Code nichts ändern. Am Ende melden: Publish durch.
 
 ---
+
+## 104 — Auftrag aus dem Rahmenvertrag bei der Freigabe (05.12.2026)
+
+Commit siehe `git log` („Freigabe: Auftrag aus dem Rahmenvertrag, Konditionen fest statt 20 %“). Nach Nr. 103 und 105 (105 lag schon auf `main`); beide sind unabhängig.
+Stellen, die Kunden mit Rahmenvertrag im Dashboard einreichen, hatten keinen Auftrag: Die Freigabe zeigte die 20 % der
+Standardvorlage, und die Besetzung hätte nach Core abgerechnet (bei Luca: Rahmenvertrag Continuity 90 mit 23 %).
+Jetzt zeigt die Freigabe die Konditionen aus dem Rahmenvertrag fest an (oder das Upgrade, das der Kunde beim Einreichen
+nur für diese Stelle gewählt hat, nie ein günstigeres Paket), und „Genehmigen & Veröffentlichen“ legt den Auftrag an
+(neue Aktion `position_auftrag` in `client-tasks`, nur Admins). Keine Migration.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Genau diese Edge Function deployen: `client-tasks` (neues Modul `_shared/position-auftrag.ts`).
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Function deployt, Publish durch.
+
+---
+
+## 107 — Website: Sitemap mit Änderungsdatum je Seite (10.12.2026)
+
+Commit siehe `git log` („Sitemap: Änderungsdatum je Seite, damit Google Neues schneller findet“).
+Nur `public/sitemap.xml`: jede Seite trägt jetzt `lastmod`, damit Google Änderungen schneller findet
+(neues Symbol und neuer Text bei Google). Unabhängig von Nr. 106.
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Keine Edge Function deployen.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Publish durch.
+
+---
+
+## 108 — Startseite: Plattform-Galerie neu; Headhunter-Seite: zehn Bereiche (10.–12.12.2026)
+
+Commit siehe `git log` („Startseite: Plattform-Galerie aus dem Labor übernommen“). Nach Nr. 107. Nur Frontend.
+Aus dem Website-Labor übernommen (nur diese Sektion, nicht der ganze Labor-Stand):
+- Vergleichskarte mit Logo, vier Beispiel-Gesichtern und „+“, am Rechner 7 Punkte, bis 767 px Breite 5.
+- „Aufnahme aus Ihrer Anzeige“ zeigt den ganzen Weg: die Anzeige wird eingelesen, alle übernommenen Angaben stehen in
+  einem Raster (offen bleibt nur das Gehalt, ein Klick), darunter, was nach dem Einreichen passiert; Texte auf en/sv/nb.
+- Kreisbahnen („Ihre Stelle geht an alle Headhunter.“): das Plus am Ende der Gesichter-Reihe dreht sich zu „Sie?“ und
+  zeigt leise „Headhunter werden ›“ (Link zur Bewerbung) – wenn die Maus in die Nähe kommt, und wenn die Seite mit der
+  Reihe im Bild stillsteht (höchstens dreimal je Besuch); am Handy erster Tipp dreht, zweiter führt hin. Klicks zählt
+  PostHog als Ziel „headhunter_plus“ (nur mit Einwilligung).
+- Kreisbahnen: zwei echte Headhunter-Fotos (Leon Benko, Danny Kostić-Bağci, mit ihrer Zustimmung) vorne in der
+  Gesichter-Reihe und auf dem inneren Ring; neue Bilder `public/headhunter/leon-benko.jpg` und `danny-kostic-bagci.jpg`.
+- Einstieg (Suchfeld oben): in der Kopf-Reihe unter dem Suchfeld Leon auf Platz 4, Danny auf Platz 5.
+- Honorar-Sektion (neue Fassung 15.5): „Über Geld spricht man nicht.“ steht als Zitat erst groß in der Mitte und geht
+  an seinen Platz, dann bauen sich „Wir schon: 20 % Honorar.“ und die Säulen auf; scrollt man von oben herein, hält die
+  Seite an, bis das durch ist (3,6 s, einmal je Besuch). Die blaue Säule dreht sich beim Drüberfahren/Antippen und
+  zeigt ein Rechenbeispiel; Knopf „Headhunter beauftragen“. Texte auf en/sv/nb.
+- Kopfzeile der Website: „Ablauf“ und „Honorar“ raus, neu „Akademie“ (akademie.matchunt.ai); „Anmelden“ ist ein
+  einziger Link ohne Auswahl (Kunden-Seiten → /anmelden, Headhunter-Seite → /recruiter/login). Auf beiden
+  Anmeldeseiten steht unten ein Querverweis auf die jeweils andere.
+- „Sie sehen, wer für Ihre Stelle sucht“ zeigt unten den Weg bis zur Unterschrift.
+- Neue Karte „Für diese Bereiche suchen unsere Headhunter.“ mit zehn Bereichen; jede Kachel führt auf den Aufnahme-Link.
+- Neues Zeichen „Zahnrad“ (zwei Zahnräder), auch auf der Headhunter-Seite in „Deine Bereiche“.
+- Headhunter-Seite, „Such dort, wo du dich auskennst.“: zehn statt acht Bereiche (neu Medizin und Pharma, Recht und
+  Compliance, je mit Zeichen und Tinte), über den Beispielen steht „Typische Stellen“; Texte auf en/sv/nb übersetzt.
+
+> Nicht einzeln ausführen: Dieser Stand wird mit Auftrag 109 veröffentlicht (dort erst die Edge Function, dann
+> Publish). Grund: Die neue Anmeldeseite im selben Stand braucht die Function schon beim Publish.
+
+---
+
+## 109 — Eine Anmeldung für alle (/anmelden) – erst Edge Function, dann Publish (13.12.2026)
+
+Commit siehe `git log` („Eine Anmeldung für Kunden und Headhunter“). Nach Nr. 107; enthält auch alles aus Nr. 108.
+- `/anmelden` ist die gemeinsame Anmeldung: nur E-Mail, der Server wählt den Weg (Kundenkonto oder unbekannt →
+  Kundenanmeldung, reines Headhunter-Konto → Headhunter-Anmeldung) und meldet die Rolle; danach geht es ins
+  Dashboard, in den Headhunter-Bereich oder ins Admin. Kein „Kundenbereich“ mehr im Kopf.
+- Neue Aktionen `code-any` / `verify-any` in der Edge Function `client-login` (neues Modul
+  `_shared/login-any.ts`; `_shared/recruiter-code.ts` exportiert `findRecruiter`, sonst unverändert).
+- `/recruiter/login` ohne persönlichen Link leitet auf `/anmelden` weiter (mit `next`); die Links aus den
+  Willkommensmails (`/recruiter/login#…`) funktionieren wie bisher.
+- Website-Kopfzeile: „Anmelden“ führt überall auf `/anmelden`.
+
+Dazu (13.–14.12.2026, nur Frontend, im selben Publish):
+- Headhunter-Seite: eine durchsichtige Kopfzeile über dem Einstieg (Grund und Linie erst danach), Menü nur noch
+  Akademie und Für Unternehmen; genau Seite F aus dem Baukasten (neun Sektionen, ohne Liga, Akademie und Abschluss),
+  „in allen zehn Bereichen“, HubSpot-Logo in den Anbindungen (`public/logos/werkzeuge/hubspot.svg`).
+- Kunden-Seiten: „Akademie“ wieder aus der Kopfzeile.
+- Fuß der Website: ohne Ablauf und Honorar, ein „Anmelden“ für alle, Satz aus der Google-Beschreibung statt
+  „Headhunter für Ihre Stelle.“, ohne E-Mail und Telefon (stehen im Impressum).
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Genau diese Edge Function deployen: `client-login`. Erst wenn der Deploy durch ist, weiter.
+> 4. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: Function deployt, Publish durch.
+
+---
+
+---
+
+## 111 — Akademie: Weg in die Akademie (Funnel), Freigabe im Admin, Gutscheine (16.12.2026)
+
+> Stand 16.12.2026: Migrationen und Publish erledigt (Journal 0108, 0109). Punkt 3 (Auth-Mails) nicht ausgeführt und
+> durch Auftrag 112 ersetzt.
+
+Commit siehe `git log` („Akademie: Weg in die Akademie“). Nach Nr. 110 (Akademie-Migrationen 1 bis 23).
+- Alle Knöpfe der Akademie-Seite führen auf `<domain>/akademie/einstieg`. Die Akademie-App läuft seit 16.12.2026 unter
+  `/akademie/…` auf derselben Adresse (`src/akademiePfad.ts`), keine eigene Adresse nötig; `/akademie` selbst bleibt die
+  Website-Seite. Ein reines Akademie-Konto wird von der Plattform in die Akademie geleitet (`App.tsx`). Weg: Name und E-Mail → Code →
+  Eignungscheck (klickbarer Anruf) → Paket wählen → Akademie gesperrt mit Band → Zusage durch einen Menschen →
+  Rückzahlung lesen → Bezahlen → Akademie offen. Im Blatt-Design wie bei Kunde und Headhunter
+  (`src/academy/components/FunnelBlatt.tsx`).
+- Admin-Bereich · Akademie: neue Reiter „Bewerbungen“ (ansehen, zusagen oder „noch nicht“, immer mit Begründung)
+  und „Gutscheine“ (anlegen, Link kopieren, sperren).
+- Gutschein: deckt das ganze Paket, wird auf „Bezahlen“ eingelöst (Link `/einstieg?code=…`), überspringt die
+  Rückzahlungs-Seite. Eignungscheck und Zusage bleiben.
+- ◆ Es ist kein Zahlungsanbieter angeschlossen: „Zahlungspflichtig bestellen“ bucht nichts ab und schaltet frei.
+  Platzhalter in eckigen Klammern (Frist, Name, AGB/Widerruf, Rechnung, Mentor) sind sichtbar.
+
+Zwei Migrationen, in dieser Reihenfolge:
+1. `supabase/migrations/20261216120000_academy_funnel.sql`
+2. `supabase/migrations/20261216130000_academy_gutscheine.sql`
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese zwei Migrationen ausführen, in dieser Reihenfolge, sonst keine:
+>    `20261216120000_academy_funnel.sql`, dann `20261216130000_academy_gutscheine.sql`.
+>    Wenn eine Prüfung anschlägt: nichts ändern, alle Befunde gesammelt melden.
+> 3. Anmeldung per Code: Die Akademie meldet mit `supabase.auth.signInWithOtp` an und prüft einen sechsstelligen
+>    Code (`verifyOtp`, type `email`). Dafür müssen die Auth-E-Mails „Magic Link“ und „Confirm signup“ den Code
+>    `{{ .Token }}` im Text zeigen, auf Deutsch, Absender wie bei den übrigen Mails; neue Konten per E-Mail müssen
+>    erlaubt sein, und der Code muss sechs Stellen haben. Bitte so einrichten und melden, was vorher eingestellt war.
+>    An den bestehenden Anmeldungen (Edge Function `client-login`) nichts ändern.
+> 4. Keine Edge Function deployen. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: beide Migrationen durch (Journal-Nummern), Auth-Mails eingestellt,
+>    Publish durch.
+
+Danach selbst prüfen: `drizzle/migrations/meta/_journal.json` zeigt zwei neue Einträge (`academy_funnel`,
+`academy_gutscheine`). Danach live prüfen: `matchunt.ai/akademie/einstieg` öffnet den Einstieg (nicht die Website-Seite und
+keine 404).
+
+## 112 — Akademie: Anmeldung per Code über eigene Edge Function `academy-login` (16.12.2026)
+
+Auftrag 111 ist bis auf Punkt 3 (Auth-Mails) durch: Migrationen im Journal als `0108_academy_funnel` und
+`0109_academy_gutscheine`, Publish erfolgt. Punkt 3 entfällt: Die Akademie verschickt ihren Code jetzt selbst.
+
+- Neu: Edge Function `academy-login` (`supabase/functions/academy-login/index.ts`, Logik in
+  `_shared/academy-code.ts`), `verify_jwt = false` in `supabase/config.toml`. Aktionen `code` und `verify`.
+  Gleicher Kern wie Kunden und Headhunter (`_shared/login-code.ts`), Mail über `_shared/intake-mail.ts`
+  (Resend, Absender `RESEND_FROM`), Vorlage `academy_login_code`, eigener Schlüssel `academy_code`.
+- Frontend: `src/academy/lib/funnel.ts` ruft `academy-login` statt `supabase.auth.signInWithOtp`.
+- Keine Migration, keine neuen Secrets (nutzt die vorhandenen: `RESEND_API_KEY`, `RESEND_FROM`,
+  `INTAKE_TOKEN_PEPPER`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`).
+- Lokal geprüft (Deno gegen lokale Datenbank): Code anfordern mit und ohne Konto, falscher Code, richtiger Code
+  gibt Sitzung, Code gilt nur einmal, unbekannte Adresse legt nichts an; im Browser unter `/akademie/einstieg`.
+
+**Prompt für Lovable:**
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Genau diese eine Edge Function deployen: `academy-login` (neu, `verify_jwt = false` steht in
+>    `supabase/config.toml`). Sonst keine Function deployen, auch `client-login` nicht.
+>    Erst wenn der Deploy durch ist, weiter.
+> 4. Keine Secrets anlegen oder ändern. Die Function nutzt die vorhandenen (`RESEND_API_KEY`, `RESEND_FROM`,
+>    `INTAKE_TOKEN_PEPPER`). Fehlt eines davon, nichts anlegen, sondern melden.
+> 5. Die Auth-Mails von Supabase nicht einrichten: keine Absender-Domain, kein `auth-email-hook`, keine Vorlagen.
+>    Der Punkt 3 aus dem vorigen Auftrag entfällt.
+> 6. Publish.
+> 7. Am Code nichts ändern. Am Ende melden: Function `academy-login` deployed, Publish durch.
+
+**Danach:** live prüfen unter `matchunt.ai/akademie/einstieg` mit einer frischen Adresse: Mail kommt mit
+sechsstelligem Code vom Matchunt-Absender, Code öffnet den Eignungscheck.
+
+## 113 — Akademie: Zusage auch ohne Gruppe (16.12.2026)
+
+Live-Test 16.12.2026: „Zusagen“ war gesperrt, weil live noch keine Gruppe existiert und es im Admin keinen Weg gibt,
+eine anzulegen. Marko: „wir wollen ihn einfach zulassen“. Auftrag 112 ist durch (Function `academy-login` live,
+Code-Mail kommt an).
+
+- Migration `20261216140000_academy_zusage_ohne_gruppe.sql`: `academy_bewerbung_entscheiden` nimmt `p_group` auch
+  leer; eine angegebene Gruppe wird wie bisher geprüft. Nur `CREATE OR REPLACE`, keine Tabellen, keine neuen Rechte.
+- Admin-Dialog „Ansehen und entscheiden“: Auswahl „Ohne Gruppe“; ohne Gruppen ist „Zusagen“ nicht mehr gesperrt.
+- Lernweg: Karte „Deine Bewerbung“ entfällt bei Zusage ohne Gruppe (zeigte sonst „[Gruppe]“).
+- Offen: Gruppen anlegen und eine Gruppe nachträglich zuweisen gibt es im Admin noch nicht.
+
+**Prompt für Lovable:**
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese eine Migration ausführen, sonst keine: `20261216140000_academy_zusage_ohne_gruppe.sql`.
+>    Sie ersetzt nur die Funktion `academy_bewerbung_entscheiden` (gleiche Parameter). Unverändert übernehmen.
+>    Wenn eine Prüfung anschlägt: nichts ändern, Befund melden.
+> 3. Keine Edge Function deployen. Keine Secrets anlegen oder ändern. Auth-Mails nicht einrichten.
+> 4. Publish.
+> 5. Am Code nichts ändern. Am Ende melden: Migration durch (Journal-Nummer), Publish durch.

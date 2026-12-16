@@ -200,3 +200,79 @@ export function nextStep(state: CourseState | null | undefined):
 export function formatDateTime(iso: string) {
   return new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' Uhr';
 }
+
+// ----------------------------------------------------------------------------
+// Wiederholen nach 2, 7 und 21 Tagen (Migration 20261210120000_academy_lernweg.sql).
+// Wiederholungen zählen für nichts: keine Wertung, keine Freischaltung.
+// ----------------------------------------------------------------------------
+export interface ReviewQuestion extends PublicQuestion {
+  lesson_title: string;
+  learned_days_ago: number;
+  step: number;
+}
+export interface ReviewToday { due_count: number; next_due_at: string | null; questions: ReviewQuestion[] }
+export interface ReviewFeedback { correct: boolean; correct_answer: Answer; explanation: string; step: number; next_due_at: string | null }
+
+export function useReviewToday(limit = 5) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['academy', 'review', user?.id, limit],
+    enabled: !!user,
+    staleTime: 30_000,
+    queryFn: async () => unwrap<ReviewToday>(await db.rpc('academy_review_today', { p_limit: limit })),
+  });
+}
+
+export async function answerReview(questionId: string, answer: Answer) {
+  return unwrap<ReviewFeedback>(await db.rpc('academy_review_answer', { p_question: questionId, p_answer: answer }));
+}
+
+/** „in 7 Tagen“, „morgen“, „am 14.12.“ */
+export function wannWieder(iso: string | null): string {
+  if (!iso) return 'nicht mehr';
+  const tage = Math.round((new Date(iso).getTime() - Date.now()) / 86_400_000);
+  if (tage <= 0) return 'heute';
+  if (tage === 1) return 'morgen';
+  if (tage <= 21) return `in ${tage} Tagen`;
+  return `am ${new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}`;
+}
+
+// ----------------------------------------------------------------------------
+// Notizen je Thema (privat, nur für die eigene Person lesbar)
+// ----------------------------------------------------------------------------
+// sekunde gibt es nur mit der Video-Funktion (Migration …150200); darum select('*') statt fester Spaltenliste
+export interface Note { id: string; lesson_id: string; quote: string | null; body: string; created_at: string; sekunde?: number | null }
+
+/** 95 → „1:35“ */
+export function zeitmarke(sek: number) {
+  const s = Math.max(0, Math.floor(sek));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export function useNotes(lessonId?: string) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['academy', 'notes', user?.id, lessonId ?? 'alle'],
+    enabled: !!user,
+    queryFn: async (): Promise<Note[]> => {
+      let q = db.from('academy_notes').select('*').order('created_at', { ascending: true });
+      if (lessonId) q = q.eq('lesson_id', lessonId);
+      const { data, error } = await q;
+      if (error) throw new Error(error.message);
+      return (data ?? []) as Note[];
+    },
+  });
+}
+
+export async function addNote(lessonId: string, quote: string | null, body = '') {
+  const { error } = await db.from('academy_notes').insert({ lesson_id: lessonId, quote: quote?.slice(0, 2000) ?? null, body: body.slice(0, 4000) });
+  if (error) throw new Error(error.message);
+}
+export async function updateNote(id: string, body: string) {
+  const { error } = await db.from('academy_notes').update({ body: body.slice(0, 4000) }).eq('id', id);
+  if (error) throw new Error(error.message);
+}
+export async function deleteNote(id: string) {
+  const { error } = await db.from('academy_notes').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+}

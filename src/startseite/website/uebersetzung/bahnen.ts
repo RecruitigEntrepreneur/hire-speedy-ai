@@ -13,6 +13,9 @@ const W: Woerterbuch = {
     "Sie müssen keinen einzeln suchen, briefen oder verhandeln.": "You don't have to find, brief or negotiate with each one.",
     "Hunderte geprüfte Headhunter": "Hundreds of vetted headhunters",
     "sehen Ihre Stelle, ohne Firmennamen.": "see your position, without the company name.",
+    // Plus zum Mitmachen (12.12.2026)
+    "Sie?": "You?",
+    "Headhunter werden": "Become a headhunter",
   },
   sv: {
     "Kreisbahnen um Ihre Stelle. Darauf die Headhunter, die Ihre Stelle sehen und Kandidaten vorstellen.":
@@ -22,6 +25,8 @@ const W: Woerterbuch = {
     "Sie müssen keinen einzeln suchen, briefen oder verhandeln.": "Du behöver inte leta upp, briefa eller förhandla med var och en.",
     "Hunderte geprüfte Headhunter": "Hundratals granskade headhunters",
     "sehen Ihre Stelle, ohne Firmennamen.": "ser din tjänst, utan företagsnamn.",
+    "Sie?": "Du?",
+    "Headhunter werden": "Bli headhunter",
   },
   nb: {
     "Kreisbahnen um Ihre Stelle. Darauf die Headhunter, die Ihre Stelle sehen und Kandidaten vorstellen.":
@@ -31,6 +36,8 @@ const W: Woerterbuch = {
     "Sie müssen keinen einzeln suchen, briefen oder verhandeln.": "Du trenger ikke finne, brife eller forhandle med hver enkelt.",
     "Hunderte geprüfte Headhunter": "Hundrevis av kvalitetssikrede headhuntere",
     "sehen Ihre Stelle, ohne Firmennamen.": "ser stillingen din, uten firmanavn.",
+    "Sie?": "Du?",
+    "Headhunter werden": "Bli headhunter",
   },
 };
 

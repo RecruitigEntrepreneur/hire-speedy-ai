@@ -1,0 +1,16 @@
+/* W20 · Hinweise zum Entwurf (Präfix hinweise-, nur Werte aus academy.css) */
+.hinweise { display: grid; gap: 10px; align-content: start; }
+.hinweise-titel { margin: 0; font-size: 15px; font-weight: 600; color: var(--ak-tx); }
+.hinweise-liste { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.hinweise-karte {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start;
+  padding: 10px 12px; border: 1px solid var(--ak-ln); border-radius: var(--ak-r-klein); background: var(--ak-bg);
+  font-size: 14px; line-height: 1.45; color: var(--ak-tx); overflow-wrap: anywhere;
+}
+.hinweise-karte[data-art="hinweis"] { border-color: color-mix(in srgb, var(--ak-ak) 45%, var(--ak-ln)); }
+.hinweise-karte[data-art="passt"] { color: var(--ak-ls); }
+.hinweise-zeichen { display: grid; place-items: center; height: 20px; color: var(--ak-ls); }
+.hinweise-karte[data-art="hinweis"] .hinweise-zeichen { color: var(--ak-ak); }
+.hinweise-chip { margin-left: 6px; height: 24px; font-size: 12px; text-decoration: none; vertical-align: middle; }
+a.hinweise-chip:hover { text-decoration: underline; text-underline-offset: 3px; }
+.hinweise-fuss { margin: 2px 0 0; }

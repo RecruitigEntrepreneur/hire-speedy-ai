@@ -1,0 +1,33 @@
+/* Akademie B, Sektion „Geld“: Zeitstrahl oben, darunter Regler (ak30.css) und Beleg (ak32.css). Hier nur das Neue. */
+.ab6 { --ak32-gruen: var(--mu-ak); }
+.ab6 .ab6-h2 { max-width: 14em; }
+.ab6-weg { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(14px, 2vw, 32px); margin: clamp(36px, 4.5vw, 64px) 0 0; padding: 0; list-style: none; }
+.ab6-weg::before, .ab6-weg::after { content: ""; position: absolute; left: 7px; right: 0; top: 7px; height: 2px; background: var(--mu-ln); }
+.ab6-weg::after { background: var(--mu-ak); transform-origin: left; }
+.ab6-weg li { position: relative; display: grid; align-content: start; gap: 12px; min-width: 0; }
+.ab6-punkt { position: relative; z-index: 1; width: 16px; height: 16px; border-radius: 50%; background: var(--mu-ak); box-shadow: 0 0 0 5px var(--mu-bg); }
+.ab6-weg b { font-size: clamp(17px, 1.4vw, 20px); font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.ab6-geld { display: grid; gap: 2px; }
+.ab6-geld strong { font-family: var(--mu-fh), sans-serif; font-size: clamp(32px, 3.4vw, 52px); font-weight: var(--mu-hw); letter-spacing: var(--mu-hs); line-height: 1; font-variant-numeric: tabular-nums; color: var(--mu-ak); }
+.ab6-geld small { font-size: 14.5px; line-height: 1.4; color: var(--mu-ls); }
+.ab6-raster { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 48px); align-items: stretch; margin-top: clamp(40px, 5vw, 72px); }
+.ab6-buehne { display: grid; align-content: center; }
+.ab6-fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; margin-top: clamp(28px, 3.4vw, 48px); padding-top: clamp(20px, 2.4vw, 28px); border-top: 1px solid var(--mu-ln); }
+.ab6-fuss p { margin: 0; max-width: 34em; font-size: clamp(16px, 1.3vw, 18px); line-height: 1.45; color: var(--mu-ls); }
+
+/* Bewegung: die blaue Linie zieht sich einmal durch, die Halte folgen; die Zahl rückt bei jeder Änderung nach */
+.ab6[data-da="nein"] .ab6-weg::after { transform: scaleX(0); }
+.ab6[data-da="nein"] .ab6-weg li { opacity: 0; transform: translateY(12px); }
+.ab6[data-da="ja"] .ab6-weg::after { transition: transform 1.6s var(--mu-leicht); }
+.ab6[data-da="ja"] .ab6-weg li { transition: opacity 0.6s var(--mu-leicht), transform 0.6s var(--mu-leicht); transition-delay: calc(0.1s + var(--i) * 0.3s); }
+@media (prefers-reduced-motion: no-preference) { .ab6-geld strong { animation: ab6-ruck 0.35s var(--mu-leicht); } }
+@keyframes ab6-ruck { from { opacity: 0.4; transform: translateY(6px); } }
+
+@media (max-width: 899px) {
+  .ab6-weg { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .ab6-weg::before, .ab6-weg::after { left: 7px; right: auto; top: 8px; bottom: 8px; width: 2px; height: auto; transform-origin: top; }
+  .ab6[data-da="nein"] .ab6-weg::after { transform: scaleY(0); }
+  .ab6-weg li { grid-template-columns: 16px minmax(0, 1fr); column-gap: 16px; }
+  .ab6-geld { grid-column: 2; }
+  .ab6-raster { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,0 +1,35 @@
+/* Neue Sektion AK24 „Laptop, Telefon, deine Branche.“: Überschrift mittig, zwei Spalten grau und blau mit
+   Zeichen-Plättchen, Knopf mittig darunter. Farben und Schriften nur aus stil.css. */
+.ak24 { padding: clamp(72px, 9vw, 136px) 0; }
+.ak24 .ak24-h2 { max-width: 15em; margin: 0 auto clamp(36px, 5vw, 64px); text-align: center; }
+.ak24-h2 .mu-leise { display: block; }
+
+.ak24-spalten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 20px); }
+.ak24-spalte { min-width: 0; padding: clamp(24px, 3.2vw, 48px); border-radius: var(--mu-r); }
+.ak24-grau { background: var(--mu-fl); color: var(--mu-tx); }
+.ak24-titel { margin: 0 0 clamp(14px, 1.6vw, 22px); font-family: var(--mu-fh), sans-serif; font-size: clamp(20px, 1.6vw, 26px); font-weight: var(--mu-hw); letter-spacing: var(--mu-hs); line-height: 1.2; }
+
+.ak24-liste { display: grid; margin: 0; padding: 0; list-style: none; }
+.ak24-liste li { display: flex; align-items: center; gap: 16px; min-height: 76px; padding: 14px 0; border-top: 1px solid var(--mu-ln); font-size: clamp(17px, 1.3vw, 20px); font-weight: 500; line-height: 1.35; }
+
+/* Zeichen-Plättchen: kleines abgerundetes Feld mit Strich-Zeichen */
+.ak24-zeichen { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 13px; background: var(--mu-bg); color: var(--mu-tx); }
+.ak24-zeichen svg { width: 24px; height: 24px; }
+.mu .ak24-blau .ak24-zeichen { background: color-mix(in srgb, var(--mu-feld-tx) 16%, transparent); color: var(--mu-feld-tx); }
+
+.ak24-fuss { display: flex; justify-content: center; margin-top: clamp(32px, 4vw, 52px); }
+
+/* Bewegung: die Zeilen steigen einmal nacheinander auf, erst grau, dann blau */
+.ak24-spalten[data-da="nein"] .ak24-liste li { opacity: 0; transform: translateY(18px); }
+.ak24-spalten[data-da="ja"] .ak24-liste li { transition: opacity 0.6s var(--mu-leicht) calc(var(--ak24-i) * 90ms), transform 0.75s var(--mu-leicht) calc(var(--ak24-i) * 90ms); }
+
+@media (max-width: 767px) {
+  .ak24-spalten { grid-template-columns: minmax(0, 1fr); }
+  .ak24-liste li { min-height: 68px; gap: 14px; }
+}
+@media (max-width: 479px) {
+  .ak24-fuss .mu-knopf { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ak24-spalten[data-da] .ak24-liste li { opacity: 1; transform: none; transition: none; }
+}

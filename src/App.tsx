@@ -2,7 +2,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { loginPathFor } from "@/lib/recruiterLogin";
@@ -137,6 +138,7 @@ const GuestIntake = lazy(() => import("./pages/intake/GuestIntake"));
 const Startseite = lazy(() => import("./pages/Startseite"));
 // „Für Headhunter“ der Website (Seite H aus dem Labor, 27.11.2026).
 const HeadhunterSeite = lazy(() => import("./pages/Headhunter"));
+const AkademieSeite = lazy(() => import("./pages/Akademie"));
 // Karriere der Website (Labor: neu/kr-karriere, 27.11.2026); /careers führt hierher.
 const KarriereSeite = lazy(() => import("./pages/Karriere"));
 const ClarifyAnswer = lazy(() => import("./pages/intake/ClarifyAnswer"));
@@ -182,6 +184,21 @@ function RouteFallback() {
   );
 }
 
+/** Reines Akademie-Konto: erst selbst nachsehen, ob wirklich keine Plattform-Rolle da ist (die Rolle aus useAuth kann
+ *  noch laden). Ohne Rolle in die Akademie; ganze Seite neu laden, /akademie/… ist ein eigenes Bündel (src/main.tsx). */
+function AkademieKonto({ userId, children }: { userId: string; children: React.ReactNode }) {
+  const [bleibt, setBleibt] = useState(false);
+  useEffect(() => {
+    let weg = false;
+    void supabase.from('user_roles').select('role').eq('user_id', userId).maybeSingle().then(({ data, error }) => {
+      if (weg) return;
+      if (data || error) setBleibt(true); else window.location.replace('/akademie/weiter');
+    });
+    return () => { weg = true; };
+  }, [userId]);
+  return bleibt ? <>{children}</> : null;
+}
+
 function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode; allowedRoles?: string[] }) {
   const { user, role, loading } = useAuth();
   const location = useLocation();
@@ -205,6 +222,12 @@ function ProtectedRoute({ children, allowedRoles }: { children: React.ReactNode;
     return <>{children}</>;
   }
 
+  // Reines Akademie-Konto (ohne Plattform-Rolle): Seit die Akademie unter /akademie/… auf derselben Adresse läuft
+  // (16.12.2026), teilt es die Anmeldung mit der Plattform. Es gehört in die Akademie, nicht ins Kunden-Dashboard.
+  if (!role && user.user_metadata?.account_type === 'academy') {
+    return <AkademieKonto userId={user.id}>{children}</AkademieKonto>;
+  }
+
   if (allowedRoles && role && !allowedRoles.includes(role)) {
     const dashboardPath = role === 'recruiter' ? '/recruiter' : '/dashboard';
     return <Navigate to={dashboardPath} replace />;
@@ -220,6 +243,7 @@ function AppRoutes() {
       <Route path="/" element={<Suspense fallback={<RouteFallback />}><Startseite /></Suspense>} />
       <Route path="/w/:sprache" element={<Suspense fallback={<RouteFallback />}><Startseite /></Suspense>} />
       <Route path="/headhunter" element={<Suspense fallback={<RouteFallback />}><HeadhunterSeite /></Suspense>} />
+      <Route path="/akademie" element={<Suspense fallback={<RouteFallback />}><AkademieSeite /></Suspense>} />
       <Route path="/karriere" element={<Suspense fallback={<RouteFallback />}><KarriereSeite /></Suspense>} />
       <Route path="/auth" element={<Auth />} />
       

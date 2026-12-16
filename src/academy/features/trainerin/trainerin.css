@@ -1,0 +1,100 @@
+/* W10 · Ansicht der Trainerin (Präfix tr-, nur Werte aus academy.css).
+   Ruhig: Signale sind Text, keine Farbe, kein Rot. Keine Balken zum Vergleichen. */
+
+.tr-kopf { max-width: 32em; overflow-wrap: anywhere; }
+.tr-gruppenwahl { display: grid; gap: 4px; max-width: 520px; }
+.tr-schmal { max-width: 760px; }
+
+/* Bereiche: Links in einer Zeile, am Handy umbrechend statt seitlich scrollend */
+.tr-reiter { display: flex; flex-wrap: wrap; column-gap: 22px; border-bottom: 1px solid var(--ak-ln); }
+.tr-reiter a {
+  position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px;
+  font-size: 16px; font-weight: 500; color: var(--ak-ls); text-decoration: none; white-space: nowrap;
+}
+.tr-reiter a:hover { color: var(--ak-tx); }
+.tr-reiter a[aria-current="page"] { color: var(--ak-tx); }
+.tr-reiter a[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ak-tx); }
+@media (max-width: 480px) { .tr-reiter { column-gap: 16px; } .tr-reiter a { font-size: 15px; } }
+
+/* Drei Signale: Text in Rahmen, jede Kachel führt in ihren Bereich */
+.tr-kacheln { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .tr-kacheln { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+.tr-kachel {
+  display: grid; align-content: start; gap: 4px; min-height: 44px; padding: 20px 22px;
+  border: 1px solid var(--ak-ln); border-radius: var(--ak-r); background: var(--ak-bg); color: var(--ak-tx); text-decoration: none;
+  transition: background 0.15s;
+}
+.tr-kachel:hover { background: var(--ak-fl2); }
+.tr-kachel-zahl { font-size: clamp(32px, 3.4vw, 40px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+.tr-kachel-titel { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+
+/* Die Gruppe als Tabelle; am Handy als Liste (keine Spalten, kein seitliches Scrollen) */
+.tr-tabelle { width: 100%; border-collapse: collapse; font-size: 16px; }
+.tr-tabelle th, .tr-tabelle td { padding: 6px 16px 6px 0; border-bottom: 1px solid var(--ak-ln); text-align: left; vertical-align: middle; }
+.tr-tabelle thead th { padding-bottom: 10px; font-size: 14px; font-weight: 500; color: var(--ak-ls); white-space: nowrap; }
+.tr-tabelle tbody th { font-weight: 600; }
+.tr-tabelle tbody tr:last-child > * { border-bottom: 0; }
+.tr-tabelle td:last-child, .tr-tabelle th:last-child { padding-right: 0; }
+.tr-name { display: inline-flex; align-items: center; min-height: 44px; color: var(--ak-tx); text-decoration: none; overflow-wrap: anywhere; }
+.tr-name:hover { color: var(--ak-ak); }
+@media (max-width: 639px) {
+  .tr-tabelle thead { display: none; }
+  .tr-tabelle, .tr-tabelle tbody { display: block; }
+  .tr-tabelle tbody tr { display: flex; flex-wrap: wrap; column-gap: 14px; padding: 4px 0 12px; border-bottom: 1px solid var(--ak-ln); }
+  .tr-tabelle tbody tr:last-child { border-bottom: 0; }
+  .tr-tabelle tbody th, .tr-tabelle tbody td { display: block; padding: 0; border: 0; }
+  .tr-tabelle tbody th { flex-basis: 100%; }
+  .tr-tabelle tbody td { font-size: 14px; color: var(--ak-ls); }
+  .tr-tabelle tbody td::before { content: attr(data-label) " "; }
+}
+
+/* Links und Texte */
+.tr-link { min-height: 44px; }
+.tr-leise { color: var(--ak-ls); font-size: 14px; }
+.tr-fehler { color: var(--ak-fehler); }
+.tr-absatz { white-space: pre-line; overflow-wrap: anywhere; }
+.tr-umbruch { overflow-wrap: anywhere; word-break: break-word; }
+.tr-autor { color: var(--ak-tx); font-weight: 600; }
+.tr-klar { font-weight: 600; }
+
+/* Formulare */
+.tr-feld { display: grid; gap: 4px; min-width: 0; }
+.tr-felder-3 { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 560px) { .tr-felder-3 { grid-template-columns: minmax(0, 1fr); } }
+.tr-wahl { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.tr-wahl input { width: 18px; height: 18px; accent-color: var(--ak-ak); }
+
+/* Belege */
+.tr-beleg { padding: 10px 0; border-bottom: 1px solid var(--ak-ln); }
+.tr-beleg:last-child { border-bottom: 0; }
+.tr-beleg-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px; }
+.tr-beleg-flaeche { padding: 16px; border-radius: var(--ak-r-klein); background: var(--ak-karte); box-shadow: inset 0 0 0 1px var(--ak-kante); min-width: 0; overflow-wrap: anywhere; }
+.tr-punkt { display: grid; gap: 2px; }
+.tr-faden { display: grid; gap: 12px; margin: 0; padding: 0 0 0 16px; list-style: none; border-left: 2px solid var(--ak-ln); }
+.tr-verlauf > summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
+.tr-verlauf-zeile { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; }
+.tr-fk-zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 20px; border: 1px solid var(--ak-ln); border-radius: var(--ak-r); }
+
+/* Listen */
+.tr-gesendet { grid-template-columns: minmax(0, 1fr); }
+.tr-termin { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 0; }
+.tr-termin-frei { display: inline-flex; align-items: center; gap: 14px; }
+@media (max-width: 480px) { .tr-termin { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+.tr-firmen { margin: 0; padding-left: 1.2em; list-style: decimal; }
+.tr-firmen li { margin-top: 4px; }
+
+/* Angaben einer Bewerbung */
+.tr-angaben { display: grid; gap: 10px 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.tr-angaben dt { font-size: 14px; color: var(--ak-ls); }
+.tr-angaben dd { margin: 2px 0 0; }
+.tr-angaben-breit { grid-column: 1 / -1; }
+@media (max-width: 420px) { .tr-angaben { grid-template-columns: minmax(0, 1fr); } }
+
+@media (prefers-reduced-motion: reduce) { .tr-kachel { transition: none; } }
+
+/* Aufklapper mit Pfeil (dreht sich nur, blendet nicht) */
+.tr-verlauf > summary { gap: 6px; list-style: none; }
+.tr-verlauf > summary::-webkit-details-marker { display: none; }
+.tr-pfeil { flex: none; transition: transform 0.2s var(--ak-leicht); }
+.tr-verlauf[open] > summary .tr-pfeil { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .tr-pfeil { transition: none; } }

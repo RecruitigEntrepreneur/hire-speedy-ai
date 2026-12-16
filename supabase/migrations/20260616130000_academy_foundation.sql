@@ -7,6 +7,9 @@
 --   * Akademie-Signup vergibt KEINE Plattform-Rolle.
 --   * "Andocken" (Absolvent -> Recruiter) ist eine separate Admin-Aktion
 --     (kommt in Phase 5), niemals Self-Service.
+-- Nutzer-IDs ohne Fremdschlüssel auf auth.users; Rechte je Tabelle ausdrücklich
+-- (live gibt es keine Standardrechte). Keine Inhalte in der Migration: Kurse
+-- kommen über „Inhalte importieren“ im Admin.
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -14,7 +17,7 @@
 -- ----------------------------------------------------------------------------
 CREATE TABLE public.academy_profiles (
   id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id             UUID NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id             UUID NOT NULL UNIQUE,
   display_name        TEXT NOT NULL DEFAULT '',
   experience_years    INTEGER,
   specialization      TEXT,
@@ -68,7 +71,7 @@ CREATE TABLE public.academy_lessons (
 -- ----------------------------------------------------------------------------
 CREATE TABLE public.academy_enrollments (
   id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id             UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id             UUID NOT NULL,
   course_id           UUID NOT NULL REFERENCES public.academy_courses(id) ON DELETE CASCADE,
   status              TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'completed', 'paused')),
   progress_pct        INTEGER NOT NULL DEFAULT 0 CHECK (progress_pct BETWEEN 0 AND 100),
@@ -81,7 +84,7 @@ CREATE TABLE public.academy_enrollments (
 
 CREATE TABLE public.academy_lesson_progress (
   id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id             UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id             UUID NOT NULL,
   lesson_id           UUID NOT NULL REFERENCES public.academy_lessons(id) ON DELETE CASCADE,
   status              TEXT NOT NULL DEFAULT 'not_started' CHECK (status IN ('not_started', 'in_progress', 'completed')),
   completed_at        TIMESTAMPTZ,
@@ -168,9 +171,33 @@ CREATE POLICY "academy_progress_admin_all" ON public.academy_lesson_progress
   FOR ALL USING (has_role((select auth.uid()), 'admin'::app_role));
 
 -- ============================================================================
+-- RECHTE (die RLS-Regeln oben entscheiden, welche Zeilen davon greifen)
+-- ============================================================================
+GRANT ALL ON public.academy_profiles, public.academy_courses, public.academy_modules,
+  public.academy_lessons, public.academy_enrollments, public.academy_lesson_progress TO service_role;
+
+-- Lehrplan auf der Landingpage auch ohne Login: nur veröffentlichte Kurse, Module und
+-- Thementitel; die Lerntexte selbst nur mit Anmeldung
+GRANT SELECT ON public.academy_courses, public.academy_modules TO anon;
+GRANT SELECT (id, module_id, title, duration_min, sort_order) ON public.academy_lessons TO anon;
+GRANT SELECT ON public.academy_courses, public.academy_modules, public.academy_lessons TO authenticated;
+-- Inhalte pflegt nur der Admin (academy_*_admin_all)
+GRANT INSERT, UPDATE, DELETE ON public.academy_courses, public.academy_modules, public.academy_lessons TO authenticated;
+
+-- Mitgliedsprofil: Name, Erfahrung, Schwerpunkt selbst pflegen; den Plan nie selbst ändern
+GRANT SELECT, DELETE ON public.academy_profiles TO authenticated;
+GRANT INSERT (user_id, display_name, experience_years, specialization) ON public.academy_profiles TO authenticated;
+GRANT UPDATE (display_name, experience_years, specialization) ON public.academy_profiles TO authenticated;
+
+-- Einschreibung und Lesefortschritt: nur eigene Zeilen (Freischaltungen hängen an academy_quiz_attempts)
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.academy_enrollments, public.academy_lesson_progress TO authenticated;
+
+-- ============================================================================
 -- handle_new_user — ADDITIVER Zweig für Akademie-Mitglieder
 -- ----------------------------------------------------------------------------
--- Bestehende Logik (client/recruiter, kein Self-Service-Admin) UNVERÄNDERT.
+-- Bestehende Logik (client/recruiter, kein Self-Service-Admin) UNVERÄNDERT
+-- (Stand 20260616104856). Weicht die Live-Fassung davon ab, dort nur den
+-- Akademie-Zweig ergänzen statt diese Fassung einzuspielen.
 -- Neu: account_type = 'academy' => nur profiles + academy_profiles,
 --      KEINE user_roles-Zeile => null Plattform-Privilegien bis zum Andocken.
 -- ============================================================================
@@ -213,23 +240,3 @@ BEGIN
 END;
 $$;
 
--- ============================================================================
--- SEED — ein Demo-Kurs, damit Katalog & Landing nicht leer sind
--- ============================================================================
-INSERT INTO public.academy_courses (id, slug, title, description, level, is_premium, published, sort_order) VALUES
-  ('a0000000-0000-4000-8000-000000000001', 'headhunting-grundlagen', 'Headhunting-Grundlagen',
-   'Vom ersten Mandat bis zur Platzierung: Sourcing, Ansprache, Qualifizierung und Closing – das Fundament für erfolgreiche Personalberatung.',
-   'beginner', false, true, 1),
-  ('a0000000-0000-4000-8000-000000000002', 'active-sourcing-pro', 'Active Sourcing Pro',
-   'Fortgeschrittene Such- und Ansprachestrategien auf LinkedIn & Co., Boolean Search, Talent-Mapping und Conversion-Optimierung.',
-   'advanced', true, true, 2);
-
-INSERT INTO public.academy_modules (id, course_id, title, sort_order) VALUES
-  ('b0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'Einführung & Mindset', 1),
-  ('b0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000001', 'Sourcing-Grundlagen', 2);
-
-INSERT INTO public.academy_lessons (module_id, title, content_type, body, duration_min, is_premium, sort_order) VALUES
-  ('b0000000-0000-4000-8000-000000000001', 'Was macht einen Top-Headhunter aus?', 'text', 'Willkommen in der Matchunt Akademie. In dieser Lektion klären wir Rolle, Verantwortung und Erfolgsfaktoren moderner Personalberatung.', 8, false, 1),
-  ('b0000000-0000-4000-8000-000000000001', 'Der Recruiting-Funnel im Überblick', 'text', 'Vom Mandat bis zur Platzierung: die Phasen des Funnels und wo die meisten Kandidaten verloren gehen.', 10, false, 2),
-  ('b0000000-0000-4000-8000-000000000002', 'Quellen identifizieren', 'text', 'Wo finden sich die besten passiven Kandidaten? Ein Überblick über Kanäle und ihre Stärken.', 12, false, 1),
-  ('b0000000-0000-4000-8000-000000000002', 'Erste Ansprache formulieren', 'text', 'Wie eine Erstansprache aussehen muss, damit sie geöffnet und beantwortet wird.', 9, true, 2);

@@ -1,0 +1,50 @@
+/* Akademie B, Sektion 4 „So kommst du rein“: blaue Fläche, vier Schritte auf einer Linie, je ein kleines gebautes Bild.
+   Nur Token aus stil.css. */
+.ab4 { padding: clamp(72px, 9vw, 144px) 0; background: var(--mu-ak); color: var(--mu-akt); --ab4-leise: color-mix(in srgb, var(--mu-akt) 72%, transparent); --ab4-linie: color-mix(in srgb, var(--mu-akt) 28%, transparent); --ab4-flaeche: color-mix(in srgb, var(--mu-akt) 12%, transparent); }
+.ab4-kopf { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px 32px; }
+.ab4-kopf .mu-h2 { color: inherit; }
+.ab4-kopf .mu-knopf { background: var(--mu-akt); color: var(--mu-ak); }
+.ab4-weg { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(14px, 2vw, 32px); margin: clamp(40px, 5vw, 72px) 0 0; padding: 0; list-style: none; }
+.ab4-weg::before { content: ""; position: absolute; left: 18px; right: 0; top: 17px; height: 2px; background: var(--ab4-linie); transform-origin: left; }
+.ab4-weg li { position: relative; display: grid; align-content: start; min-width: 0; }
+.ab4-nr { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--mu-akt); color: var(--mu-ak); font-size: 16px; font-weight: 600; }
+.ab4-weg h3 { margin: 20px 0 0; font-family: var(--mu-fh), sans-serif; font-size: clamp(21px, 1.9vw, 28px); font-weight: var(--mu-hw); letter-spacing: var(--mu-hs); line-height: 1.15; }
+.ab4-weg p { margin: 6px 0 0; font-size: clamp(16px, 1.25vw, 18px); line-height: 1.45; color: var(--ab4-leise); }
+
+.ab4-bild { display: grid; align-content: center; gap: 10px; height: 132px; margin-top: 22px; padding: 18px; border: 1px solid var(--ab4-linie); border-radius: var(--mu-r-klein); background: var(--ab4-flaeche); }
+.ab4-feld { display: flex; align-items: center; gap: 3px; height: 40px; padding: 0 12px; border-radius: 8px; background: var(--mu-akt); color: var(--mu-ak); font-size: 15px; white-space: nowrap; overflow: hidden; }
+.ab4-feld i { width: 2px; height: 18px; background: var(--mu-ak); animation: ab4-blink 1.1s steps(2) infinite; }
+.ab4-mini-knopf { justify-self: start; padding: 6px 14px; border: 1px solid var(--ab4-linie); border-radius: 999px; font-size: 14px; }
+.ab4-drei { grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: stretch; }
+.ab4-drei i { border: 1px solid var(--ab4-linie); border-radius: 8px; }
+.ab4-drei i[data-an="true"] { background: var(--mu-akt); border-color: var(--mu-akt); }
+.ab4-stand { position: relative; justify-self: start; display: grid; }
+.ab4-stand span { grid-area: 1 / 1; padding: 8px 16px; border-radius: 999px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.ab4-vor { border: 1px dashed var(--ab4-leise); color: var(--ab4-leise); opacity: 0; }
+.ab4-nach { background: var(--mu-akt); color: var(--mu-ak); }
+.ab4-zeilen i { position: relative; height: 10px; border-radius: 5px; background: var(--ab4-linie); overflow: hidden; }
+.ab4-zeilen i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--b); border-radius: 5px; background: var(--mu-akt); }
+@keyframes ab4-blink { 50% { opacity: 0; } }
+
+/* die eine Bewegung */
+.ab4[data-da="nein"] .ab4-weg::before { transform: scaleX(0); }
+.ab4[data-da="nein"] .ab4-weg li { opacity: 0; transform: translateY(14px); }
+.ab4[data-da="ja"] .ab4-weg::before { transition: transform 1.5s var(--mu-leicht); }
+.ab4[data-da="ja"] .ab4-weg li { transition: opacity 0.6s var(--mu-leicht), transform 0.6s var(--mu-leicht); transition-delay: calc(0.15s + var(--i) * 0.3s); }
+.ab4[data-da="ja"] .ab4-vor { animation: ab4-vor 2.6s 1.2s both; }
+.ab4[data-da="ja"] .ab4-nach { animation: ab4-nach 0.5s 3.6s var(--mu-leicht) both; }
+@keyframes ab4-vor { 0% { opacity: 0; } 15%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ab4-nach { from { opacity: 0; transform: scale(0.9); } }
+
+@media (max-width: 899px) {
+  .ab4-weg { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ab4-weg::before { left: 17px; right: auto; top: 18px; bottom: 60px; width: 2px; height: auto; transform-origin: top; }
+  .ab4[data-da="nein"] .ab4-weg::before { transform: scaleY(0); }
+  .ab4-weg li { grid-template-columns: 36px minmax(0, 1fr); column-gap: 18px; padding-bottom: 32px; }
+  .ab4-weg li:last-child { padding-bottom: 0; }
+  .ab4-nr { grid-row: 1 / span 3; }
+  .ab4-weg h3 { grid-column: 2; grid-row: 1; margin: 4px 0 0; }
+  .ab4-weg p { grid-column: 2; grid-row: 2; }
+  .ab4-bild { grid-column: 2; grid-row: 3; height: 104px; margin-top: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .ab4-feld i { animation: none; } }

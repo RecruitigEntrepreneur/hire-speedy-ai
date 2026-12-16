@@ -1,0 +1,69 @@
+/* Neue Sektion AK30 „Rechne selbst.“: links die blaue Rechen-Karte (Branche, Regler, Honorar je Stelle), rechts die
+   Kosten mit voller Bedingung und der Knopf. Regler wie HD18 (hd7.css), Präfix ak30-. */
+.ak30 { padding: clamp(72px, 9vw, 136px) 0; overflow: clip; }
+.ak30-raster { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(32px, 6vw, 96px); align-items: center; }
+
+/* Blaue Karte (Farben über .ak-blau aus ak-blau.css) */
+.ak30-karte { display: grid; gap: clamp(24px, 2.6vw, 34px); min-width: 0; padding: clamp(24px, 3.2vw, 48px); border-radius: calc(var(--mu-r) + 4px); }
+.ak30 .ak30-h2 { font-size: clamp(30px, 3.2vw, 48px); }
+
+/* Branche: vier Knöpfe als Radio-Gruppe */
+.ak30-branchen { margin: 0; padding: 0; border: 0; min-width: 0; }
+.ak30-branchen legend { padding: 0; margin-bottom: 10px; font-size: 15px; color: var(--mu-ls); }
+.ak30-wahl { display: flex; flex-wrap: wrap; gap: 8px; }
+.ak30-wahl label { position: relative; display: block; }
+.ak30-wahl input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ak30-wahl span { display: flex; align-items: center; justify-content: center; min-width: 56px; min-height: 44px; padding: 0 18px; border-radius: var(--mu-rk); border: 1px solid color-mix(in srgb, var(--mu-feld-tx) 40%, transparent); background: color-mix(in srgb, var(--mu-feld-tx) 10%, transparent); font-size: 16px; font-weight: 500; transition: background-color 0.2s, color 0.2s, border-color 0.2s; }
+.ak30-wahl label:hover span { background: color-mix(in srgb, var(--mu-feld-tx) 20%, transparent); }
+.mu .ak30-wahl input:checked + span { background: var(--mu-feld-tx); border-color: var(--mu-feld-tx); color: var(--mu-feld); }
+.ak30-wahl input:focus-visible + span { outline: 2px solid var(--mu-feld-tx); outline-offset: 3px; }
+
+/* Regler */
+.ak30-regler { display: grid; gap: 8px; }
+.ak30-regler-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ak30-regler-kopf label { font-size: 15px; color: var(--mu-ls); }
+.ak30-wert { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ak30-regler input { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
+.ak30-regler input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--mu-feld-tx) calc(var(--ak30-f) * 100%), color-mix(in srgb, var(--mu-feld-tx) 30%, transparent) 0); }
+.ak30-regler input::-moz-range-track { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--mu-feld-tx) 30%, transparent); }
+.ak30-regler input::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--mu-feld-tx); }
+.ak30-regler input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border: 0; border-radius: 50%; background: var(--mu-feld-tx); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 0 0 6px color-mix(in srgb, var(--mu-feld-tx) 22%, transparent); transition: box-shadow 0.2s; }
+.ak30-regler input::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--mu-feld-tx); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 0 0 6px color-mix(in srgb, var(--mu-feld-tx) 22%, transparent); }
+.ak30-regler input:hover::-webkit-slider-thumb, .ak30-regler input:active::-webkit-slider-thumb { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 0 0 10px color-mix(in srgb, var(--mu-feld-tx) 26%, transparent); }
+.ak30-regler input:focus-visible { outline: 2px solid var(--mu-feld-tx); outline-offset: 2px; border-radius: 8px; }
+.ak30-rand { display: flex; justify-content: space-between; margin: -4px 0 0; font-size: 13px; color: var(--mu-ls); font-variant-numeric: tabular-nums; }
+.ak30-hinweis { margin: 2px 0 0; font-size: 14px; color: var(--mu-ls); }
+
+/* Ergebnis */
+.ak30-ergebnis { display: grid; gap: 6px; padding-top: clamp(20px, 2.2vw, 28px); border-top: 1px solid var(--mu-ln); }
+.ak30-ergebnis > span:first-child { font-size: 17px; }
+.ak30-gross { margin: 0; font-family: var(--mu-fh), sans-serif; font-size: clamp(48px, 6vw, 84px); font-weight: var(--mu-hw); letter-spacing: var(--mu-hs); line-height: 1; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.ak30-zahl { display: inline-block; }
+.ak30-satz { font-size: 15px; color: var(--mu-ls); }
+
+/* Rechte Seite */
+.ak30-text { display: grid; justify-items: start; gap: clamp(18px, 2vw, 24px); min-width: 0; }
+.ak30-h3 { margin: 0; font-family: var(--mu-fh), sans-serif; font-size: clamp(26px, 2.6vw, 40px); font-weight: var(--mu-hw); letter-spacing: var(--mu-hs); line-height: 1.1; text-wrap: balance; }
+.ak30-grenze { margin: 0; padding-top: 18px; border-top: 1px solid var(--mu-ln); font-size: 16px; line-height: 1.5; color: var(--mu-ls); max-width: 30em; }
+.ak30-text .mu-knopf { margin-top: 6px; }
+
+/* Bewegung */
+.ak30[data-da="nein"] .ak30-steig { opacity: 0; transform: translateY(48px); }
+.ak30[data-da="ja"] .ak30-steig { transition: opacity 0.9s var(--mu-leicht), transform 1s var(--mu-leicht); }
+.ak30[data-da="ja"] .ak30-text.ak30-steig { transition-delay: 0.12s; }
+@media (prefers-reduced-motion: no-preference) {
+  .ak30[data-da="ja"] .ak30-zahl { animation: ak30-ruck 0.35s var(--mu-leicht); }
+}
+@keyframes ak30-ruck { from { opacity: 0.35; transform: translateY(6px); } }
+
+@media (max-width: 959px) {
+  .ak30-raster { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 479px) {
+  .ak30-wahl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .ak30-wahl span { min-width: 0; padding: 0 4px; font-size: 15px; }
+  .ak30-text .mu-knopf { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ak30[data-da] .ak30-steig { opacity: 1; transform: none; transition: none; }
+}

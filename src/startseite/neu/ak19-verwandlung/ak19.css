@@ -1,0 +1,81 @@
+/* Neue Sektion AK19 „Einstieg: Die Verwandlung“: zentrierte Überschrift, Umschalter Herkunft, links die Karte „Heute“,
+   Mitte ein gestrichelter Pfeil, rechts die übernommene Suche mit Honorar. Farben und Schriften aus stil.css. */
+.ak19 { --ak19-weg: 200px; --ak19-luecke: 24px; padding: clamp(64px, 8vw, 128px) 0; overflow-x: clip; }
+.ak19-innen { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.ak19-titel.mu-h1 { max-width: 13em; font-size: clamp(40px, 5vw, 76px); line-height: 1.04; }
+
+/* Umschalter: Reiter in einer grauen Pille */
+.ak19-reiter { display: inline-flex; gap: 4px; margin-top: clamp(28px, 3vw, 40px); padding: 4px; border-radius: var(--mu-rk); background: var(--mu-fl); }
+.ak19-reiter button { min-height: 44px; padding: 0 24px; border: 0; border-radius: var(--mu-rk); background: none; color: var(--mu-ls); font: inherit; font-size: 16px; font-weight: 500; cursor: pointer; transition: color 0.2s, background-color 0.2s; }
+.ak19-reiter button:hover { color: var(--mu-tx); }
+.ak19-reiter button[aria-selected="true"] { background: var(--mu-bg); color: var(--mu-tx); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.ak19-reiter button:focus-visible { outline: 2px solid var(--mu-ak); outline-offset: 2px; }
+
+/* Das Paar */
+.ak19-paar { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--ak19-weg) minmax(0, 1fr); gap: var(--ak19-luecke); align-items: stretch; width: 100%; max-width: 1040px; margin-top: clamp(32px, 3.6vw, 48px); text-align: left; perspective: 1400px; }
+.ak19-karte { display: flex; flex-direction: column; min-width: 0; min-height: 280px; padding: clamp(22px, 2.2vw, 30px); border-radius: var(--mu-r); }
+.ak19-heute { grid-area: 1 / 1; background: var(--mu-fl); }
+.ak19-suche { grid-area: 1 / 3; border: 1px solid color-mix(in srgb, var(--mu-ak) 38%, var(--mu-ln)); background: var(--mu-bg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 26px 50px -28px rgba(0, 0, 0, 0.32); transform-origin: 0 50%; }
+.ak19-geist { grid-area: 1 / 1; border-radius: var(--mu-r); background: var(--mu-fl); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--mu-ak) 45%, transparent); opacity: 0; pointer-events: none; }
+.ak19-marke { align-self: flex-start; margin: 0; padding: 5px 11px; border-radius: var(--mu-rk); background: var(--mu-bg); font-size: 13px; font-weight: 600; line-height: 1.3; }
+.ak19-marke-blau { background: color-mix(in srgb, var(--mu-ak) 13%, transparent); color: var(--mu-ak); }
+.ak19-person { display: grid; place-items: center; width: 46px; height: 46px; margin-top: 22px; border-radius: 50%; background: var(--mu-bg); color: var(--mu-ls); }
+.ak19-person svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.ak19-gross { margin: 18px 0 0; font-family: var(--mu-fh), sans-serif; font-size: clamp(20px, 1.8vw, 26px); font-weight: var(--mu-hw); letter-spacing: -0.01em; line-height: 1.2; }
+.ak19-suche .ak19-gross { margin-top: 22px; }
+.ak19-leise { margin: 8px 0 0; font-size: 16px; line-height: 1.45; color: var(--mu-ls); }
+.ak19-honorar { display: grid; gap: 2px; margin-top: auto; padding-top: 18px; border-top: 1px solid var(--mu-ln); }
+.ak19-suche .ak19-leise { margin-bottom: 22px; }
+.ak19-honorar span { font-size: 14px; color: var(--mu-ls); }
+.ak19-honorar b { font-family: var(--mu-fh), sans-serif; font-size: clamp(30px, 2.8vw, 40px); font-weight: var(--mu-hw); letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ak19-honorar small { font-size: 14px; color: var(--mu-ls); }
+
+/* Der Weg: gestrichelte Linie mit Pfeilspitze, darüber „sechs Wochen · Akademie“ */
+.ak19-weg { grid-area: 1 / 2; align-self: center; display: grid; justify-items: center; gap: 12px; }
+.ak19-wort { font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--mu-ls); text-align: center; }
+.ak19-linie { position: relative; display: block; width: 100%; height: 14px; }
+.ak19-linie i { position: absolute; left: 0; right: 4px; top: 6px; border-top: 2px dashed var(--mu-ak); transform-origin: 0 50%; }
+.ak19-linie b { position: absolute; right: 2px; top: 2px; width: 10px; height: 10px; border-top: 2px solid var(--mu-ak); border-right: 2px solid var(--mu-ak); transform: rotate(45deg); }
+.ak19-unsichtbar { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.ak19-wege { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 28px; margin-top: clamp(36px, 4vw, 52px); }
+.ak19-link { display: inline-block; padding: 10px 0; line-height: 24px; }
+.ak19-note { max-width: 40em; margin: 16px 0 0; }
+
+/* Bewegung: Linie zeichnet sich, dann gleitet ein Abbild der linken Karte hinüber und die rechte Karte kippt herein.
+   Nur transform/opacity. Startlage nur mit JavaScript und ohne „weniger Bewegung“ (data-da). */
+@keyframes ak19-linie { from { transform: scaleX(0); } }
+@keyframes ak19-blende { from { opacity: 0; } }
+@keyframes ak19-geist { 0% { opacity: 0; transform: none; } 12% { opacity: 0.9; transform: none; } 100% { opacity: 0; transform: translateX(calc(100% + var(--ak19-weg) + 2 * var(--ak19-luecke))) scale(0.96); } }
+@keyframes ak19-kippen { from { opacity: 0; transform: translateX(-18%) rotateY(-38deg) scale(0.95); } 55% { opacity: 1; } }
+.ak19[data-da="nein"] .ak19-linie i { transform: scaleX(0); }
+.ak19[data-da="nein"] .ak19-linie b, .ak19[data-da="nein"] .ak19-wort, .ak19[data-da="nein"] .ak19-suche { opacity: 0; }
+.ak19[data-da="ja"] .ak19-wort { animation: ak19-blende 0.4s ease 0.1s both; }
+.ak19[data-da="ja"] .ak19-linie i { animation: ak19-linie 0.8s var(--mu-leicht) 0.2s both; }
+.ak19[data-da="ja"] .ak19-linie b { animation: ak19-blende 0.25s ease 0.9s both; }
+.ak19[data-da="ja"] .ak19-geist { animation: ak19-geist 1s cubic-bezier(0.5, 0, 0.3, 1) 0.75s both; }
+.ak19[data-da="ja"] .ak19-suche { animation: ak19-kippen 0.9s var(--mu-leicht) 1.35s both; }
+
+@media (max-width: 860px) {
+  .ak19 { --ak19-weg: 76px; --ak19-luecke: 12px; }
+  .ak19-paar { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto var(--ak19-weg) auto; max-width: 520px; }
+  .ak19-heute, .ak19-geist { grid-area: 1 / 1; }
+  .ak19-weg { grid-area: 2 / 1; grid-auto-flow: column; justify-content: center; align-items: center; gap: 14px; height: 100%; }
+  .ak19-suche { grid-area: 3 / 1; transform-origin: 50% 0; }
+  .ak19-karte { min-height: 0; }
+  .ak19-person { margin-top: 18px; }
+  .ak19-linie { width: 14px; height: 100%; order: -1; }
+  .ak19-linie i { left: 6px; right: auto; top: 0; bottom: 4px; border-top: 0; border-left: 2px dashed var(--mu-ak); transform-origin: 50% 0; }
+  .ak19-linie b { left: 2px; right: auto; top: auto; bottom: 2px; transform: rotate(135deg); }
+  @keyframes ak19-linie { from { transform: scaleY(0); } }
+  .ak19[data-da="nein"] .ak19-linie i { transform: scaleY(0); }
+  @keyframes ak19-geist { 0% { opacity: 0; transform: none; } 12% { opacity: 0.9; transform: none; } 100% { opacity: 0; transform: translateY(calc(100% + var(--ak19-weg) + 2 * var(--ak19-luecke))) scale(0.96); } }
+  @keyframes ak19-kippen { from { opacity: 0; transform: translateY(-14%) rotateX(32deg) scale(0.96); } 55% { opacity: 1; } }
+}
+@media (max-width: 640px) {
+  .ak19-reiter button { padding: 0 18px; }
+  .ak19-wege .mu-knopf { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ak19-reiter button { transition: none; }
+}

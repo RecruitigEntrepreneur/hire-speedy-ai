@@ -1,0 +1,72 @@
+/* W9 Bescheid, Nachweis und Prüfseite: nur Ergänzungen zu academy.css, nur var(--ak-…). */
+
+.nw-station { border-bottom: 1px solid var(--ak-ln); padding-bottom: 12px; }
+.nw-kopf { grid-template-columns: 32px minmax(0, 1fr) auto; }
+.nw-station:last-child { border-bottom: 0; }
+.nw-begruendung { margin-left: 46px; }
+.nw-begruendung summary, .nw-einspruch summary { display: flex; align-items: center; min-height: 44px; color: var(--ak-ak); font-weight: 500; cursor: pointer; }
+.nw-einspruch summary { color: var(--ak-tx); font-weight: 600; }
+.nw-begruendung summary, .nw-einspruch summary { list-style: none; }
+.nw-begruendung summary::-webkit-details-marker, .nw-einspruch summary::-webkit-details-marker { display: none; }
+.nw-begruendung summary::after, .nw-einspruch summary::after {
+  content: ""; flex: none; width: 7px; height: 7px; margin-left: 12px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); transition: transform 0.2s var(--ak-leicht);
+}
+.nw-begruendung[open] > summary::after, .nw-einspruch[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.nw-urteil { padding: 10px 0 10px 14px; border-left: 3px solid var(--ak-ln); }
+.nw-urteil + .nw-urteil { margin-top: 8px; }
+.nw-weiter { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ak-ak); font-weight: 500; text-decoration: none; }
+.nw-weiter:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* Karte des Abschlusses: weiße Karte mit Linie, ohne Schmuck */
+.nw-abschluss { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.nw-karte { padding: 24px; border: 1px solid var(--ak-ln); border-radius: var(--ak-r); background: var(--ak-bg); color: var(--ak-tx); }
+.nw-karte-titel { font-size: 28px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+.nw-karte-name { font-size: 18px; font-weight: 600; }
+
+/* Schalter „Prüfseite öffentlich“ */
+.nw-schalter { display: flex; align-items: flex-start; gap: 14px; }
+.nw-switch {
+  position: relative; flex: none; width: 52px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+}
+.nw-switch > span {
+  position: absolute; left: 0; top: 8px; width: 52px; height: 28px; border-radius: var(--ak-rk); background: var(--ak-fl2);
+  transition: background 0.18s;
+}
+.nw-switch > span::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--ak-bg);
+  transition: transform 0.18s var(--ak-leicht);
+}
+.nw-switch[aria-checked="true"] > span { background: var(--ak-ak); }
+.nw-switch[aria-checked="true"] > span::after { transform: translateX(24px); }
+.nw-switch[disabled] { opacity: 0.6; cursor: default; }
+
+.nw-dl { margin: 0; border-top: 1px solid var(--ak-ln); max-width: 440px; }
+.nw-dl > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--ak-ln); }
+.nw-dl dt { color: var(--ak-ls); }
+.nw-dl dd { margin: 0; font-weight: 500; }
+
+.nw-nur-drucken { display: none; }
+
+@media (max-width: 640px) {
+  .nw-abschluss { grid-template-columns: minmax(0, 1fr); }
+  .nw-begruendung { margin-left: 0; }
+}
+@media (max-width: 520px) {
+  .nw-kopf { grid-template-columns: 32px minmax(0, 1fr); row-gap: 6px; }
+  .nw-kopf > .ak-chip { grid-column: 2; justify-self: start; }
+  .nw-begruendung { margin-left: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nw-switch > span, .nw-switch > span::after, .nw-begruendung summary::after, .nw-einspruch summary::after { transition: none; }
+}
+
+/* Druckansicht des Bescheids: ohne Kopf, Fuß, Knöpfe und Formulare, alle Begründungen offen */
+@media print {
+  body:has(.nw-bescheid) .ak-kopf, body:has(.nw-bescheid) .ak-fuss, .nw-nicht-drucken { display: none !important; }
+  .nw-nur-drucken { display: block; }
+  .nw-bescheid { padding-top: 0; }
+  .nw-begruendung summary { color: var(--ak-tx); }
+  .nw-begruendung summary::after { display: none; }
+  .nw-station { break-inside: avoid; }
+}

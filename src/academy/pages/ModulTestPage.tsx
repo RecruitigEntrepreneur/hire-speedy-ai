@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Check, Clock, Loader2 } from 'lucide-react';
-import { AcademyLayout } from '../components/AcademyLayout';
-import { QuestionView, ResultMark, TYPE_LABEL, initialAnswer, isComplete } from '../components/QuestionView';
+import { ArrowLeft, ArrowRight, Check, Flag } from 'lucide-react';
+import { AcademyLayout, Laden } from '../components/AcademyLayout';
+import { QuestionHead, QuestionView, ResultMark, TYPE_LABEL, initialAnswer, isComplete } from '../components/QuestionView';
 import {
   Answer, AttemptResult, StartedAttempt, finishAttempt, formatDateTime, locate, saveTestAnswer, startAttempt, useCourseState,
 } from '../lib/ausbildung';
+
+// Modul-Test (W6). Vorbilder: Webflow (Prüfungsleitfaden vorab, „Flag for review“, Bericht je Bereich,
+// ruhiger Stempel), HubSpot (Rückmeldung nach Lernzielen), Masterplan (Selbsterklärung vor dem Abschluss).
+// Auswertung und Sperre bleiben serverseitig (academy_start_attempt, academy_finish_attempt).
 
 export default function ModulTestPage() {
   const { moduleId } = useParams();
@@ -14,9 +18,12 @@ export default function ModulTestPage() {
   const { data: state, isLoading } = useCourseState();
   const { module: m } = locate(state, undefined, moduleId);
 
+  const [los, setLos] = useState(false);
+  const [allein, setAllein] = useState(false);
   const [attempt, setAttempt] = useState<StartedAttempt | null>(null);
   const [startError, setStartError] = useState('');
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
+  const [markiert, setMarkiert] = useState<Set<string>>(new Set());
   const [index, setIndex] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -24,37 +31,39 @@ export default function ModulTestPage() {
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [showReview, setShowReview] = useState(false);
   const started = useRef(false);
-  // Reihenfolge-Fragen sind ab Start „vollständig“; als beantwortet zählen sie erst nach einer Bewegung.
   const touched = useRef(new Set<string>());
-  // Speichern läuft im Hintergrund nacheinander; die nächste Frage erscheint sofort.
   const saving = useRef<Promise<void>>(Promise.resolve());
   const failed = useRef(new Set<string>());
 
+  // Ein offener Versuch läuft ohne Vorspann weiter.
+  const fortsetzen = !!m?.open_test_attempt;
   useEffect(() => {
-    if (!moduleId || started.current) return;
+    if (!moduleId || started.current || !(los || fortsetzen)) return;
     started.current = true;
     startAttempt('module', moduleId)
       .then((a) => {
         setAttempt(a);
         const init: Record<string, Answer> = {};
         a.questions.forEach((q) => {
-          const saved = a.answers?.[q.id];
-          const start = saved ?? initialAnswer(q);
+          const start = a.answers?.[q.id] ?? initialAnswer(q);
           if (start !== undefined) init[q.id] = start;
         });
         setAnswers(init);
       })
       .catch((e: Error) => setStartError(e.message));
-  }, [moduleId]);
+  }, [moduleId, los, fortsetzen]);
 
-  if (isLoading) {
-    return <AcademyLayout><div className="flex justify-center py-24"><Loader2 className="h-6 w-6 animate-spin text-[hsl(40_8%_60%)]" /></div></AcademyLayout>;
-  }
+  if (isLoading) return <Laden />;
   if (!m) return <Navigate to="/dashboard" replace />;
+
+  const offeneAbfragen = m.lessons.filter((l) => !l.quiz_done).length;
+  const wartenBis = !m.passed && m.retry_at && new Date(m.retry_at) > new Date() && !m.open_test_attempt ? m.retry_at : null;
+  const gesperrt = !fortsetzen && !result && (offeneAbfragen > 0 || !!wartenBis);
 
   const questions = attempt?.questions ?? [];
   const q = questions[index];
-  const answeredCount = questions.filter((x) => isComplete(x, answers[x.id]) && (x.type !== 'order' || attempt?.answers?.[x.id] !== undefined || touched.current.has(x.id))).length;
+  const beantwortet = (x: (typeof questions)[number]) => isComplete(x, answers[x.id]) && (x.type !== 'order' || attempt?.answers?.[x.id] !== undefined || touched.current.has(x.id));
+  const answeredCount = questions.filter(beantwortet).length;
 
   const persist = (qid: string) => {
     if (!attempt) return;
@@ -69,12 +78,8 @@ export default function ModulTestPage() {
       );
   };
 
-  const go = (to: number) => {
-    setError('');
-    if (q) persist(q.id);
-    setIndex(to);
-    window.scrollTo(0, 0);
-  };
+  const go = (to: number) => { setError(''); if (q) persist(q.id); setIndex(to); window.scrollTo(0, 0); };
+  const umMarkieren = (id: string) => setMarkiert((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   const submit = async () => {
     if (!attempt) return;
@@ -82,13 +87,9 @@ export default function ModulTestPage() {
     try {
       if (q) persist(q.id);
       await saving.current;
-      for (const qid of [...failed.current]) {
-        await saveTestAnswer(attempt.attempt_id, qid, answers[qid]);
-        failed.current.delete(qid);
-      }
+      for (const qid of [...failed.current]) { await saveTestAnswer(attempt.attempt_id, qid, answers[qid]); failed.current.delete(qid); }
       const res = await finishAttempt(attempt.attempt_id);
-      setResult(res);
-      setConfirming(false);
+      setResult(res); setConfirming(false);
       qc.invalidateQueries({ queryKey: ['academy', 'state'] });
       window.scrollTo(0, 0);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
@@ -99,132 +100,146 @@ export default function ModulTestPage() {
 
   return (
     <AcademyLayout>
-      <section className="mx-auto max-w-3xl px-5 py-12">
-        <Link to={`/modul/${m.id}`} className="inline-flex items-center gap-1.5 text-sm text-[hsl(36_9%_72%)] hover:text-[hsl(40_20%_93%)]">
-          <ArrowLeft className="h-4 w-4" /> Modul {m.sort_order} · {m.title}
-        </Link>
-        <p className="eyebrow mt-6">Modul-Test {m.sort_order}</p>
-        <h1 className="font-display mt-2 text-3xl">{m.title}</h1>
+      <section className="ak-wrap ak-schmal ak-seite">
+        <Link to={`/modul/${m.id}`} className="ak-zurueck"><ArrowLeft className="h-4 w-4" /> Modul {m.sort_order} · {m.title}</Link>
+        <p className="ak-dach mt-6">Modul-Test {m.sort_order}</p>
+        <h1 className="ak-h2 mt-2">{m.title}</h1>
 
-        {startError && (
-          <div className="acad-panel mt-8 flex items-center gap-3 p-5 text-[hsl(36_10%_82%)]">
-            <Clock className="h-5 w-5 text-[hsl(var(--acad-gold-soft))]" /> {startError}
+        {gesperrt && (
+          <div className="ak-karte mt-8 p-6">
+            <p className="m-0 font-semibold">{offeneAbfragen > 0 ? 'Der Test ist noch zu' : 'Kurze Pause'}</p>
+            <p className="mt-1 mb-0">
+              {offeneAbfragen > 0
+                ? `Er öffnet sich, wenn alle Abfragen dieses Moduls bestanden sind. Es fehlen noch ${offeneAbfragen}.`
+                : `Der nächste Versuch mit neuen Fragen geht ab ${formatDateTime(wartenBis as string)}.`}
+            </p>
+            <Link to={`/modul/${m.id}`} className="ak-knopf-rand mt-5">Zum Modul</Link>
           </div>
         )}
-        {!attempt && !startError && <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-[hsl(40_8%_60%)]" /></div>}
+
+        {/* Vorher: Regeln und Selbsterklärung */}
+        {!gesperrt && !los && !fortsetzen && !result && (
+          <div className="ak-karte mt-8 p-6">
+            <h2 className="ak-h3">So läuft der Test</h2>
+            <ul className="mt-3 grid gap-1.5 pl-5" style={{ listStyle: 'disc' }}>
+              <li>{m.test_question_count} Fragen aus allen drei Themen dieses Moduls</li>
+              <li>bestanden ab {m.test_pass_pct} %, falsche Antworten kosten nichts extra</li>
+              <li>keine Zeitgrenze, du kannst zwischen den Fragen springen</li>
+              <li>markiere unsichere Fragen und sieh sie vor dem Abgeben noch einmal an</li>
+              <li>nach einem Fehlversuch {m.test_retry_minutes} Minuten Pause, dann neue Fragen</li>
+            </ul>
+            <label className="mt-5 flex cursor-pointer items-start gap-3">
+              <input type="checkbox" checked={allein} onChange={(e) => setAllein(e.target.checked)} className="mt-1 h-5 w-5" style={{ accentColor: 'var(--ak-ak)' }} />
+              <span>Ich bearbeite den Test allein und ohne fremde Hilfe.</span>
+            </label>
+            <button type="button" className="ak-knopf mt-5" disabled={!allein} onClick={() => setLos(true)}>Test starten <ArrowRight className="h-4 w-4" /></button>
+          </div>
+        )}
+
+        {startError && <div className="ak-karte mt-8 p-5"><p className="m-0">{startError}</p></div>}
+        {(los || fortsetzen) && !attempt && !startError && !result && <div className="ak-balken mt-10 max-w-[240px]"><i style={{ ['--wert' as string]: 0.4 }} /></div>}
 
         {/* Ergebnis */}
         {result && (
-          <div className="mt-8 space-y-6">
-            <div className={`acad-panel p-6 ${result.passed ? 'border-[hsl(152_56%_48%/0.5)]' : 'border-[hsl(6_85%_72%/0.4)]'}`} role="status">
-              <p className="font-display text-3xl">{result.score} von {result.total} richtig</p>
-              <p className="mt-1 text-[15px]">
-                {result.passed
-                  ? <span className="text-[hsl(152_48%_66%)]">Bestanden (ab {result.pass_pct} %). {nextModule ? `Modul ${nextModule.sort_order} ist jetzt offen.` : 'Das war das letzte Modul.'}</span>
-                  : <span className="text-[hsl(6_85%_78%)]">{Math.round((result.score / result.total) * 100)} % – noch nicht bestanden (ab {result.pass_pct} %).</span>}
-              </p>
-              {!result.passed && result.retry_at && (
-                <p className="mt-1 text-sm text-[hsl(36_9%_72%)]">Wiederholung mit neuen Fragen ab {formatDateTime(result.retry_at)}.</p>
-              )}
+          <div className="mt-8 grid gap-6">
+            <div className="ak-rahmen p-6" role="status">
+              <p className="ak-h2 ak-zahl">{result.score} von {result.total} richtig</p>
+              {result.passed
+                ? <p className="ak-stempel mt-2"><Check className="h-5 w-5" /> Modul {m.sort_order} geschafft. {nextModule ? `Modul ${nextModule.sort_order} ist offen.` : 'Das war das letzte Modul.'}</p>
+                : <p className="ak-text mt-2">Noch nicht bestanden. Ab {result.pass_pct} % ist es geschafft.</p>}
+              {!result.passed && result.retry_at && <p className="mt-1 mb-0">Nächster Versuch mit neuen Fragen ab <b>{formatDateTime(result.retry_at)}</b></p>}
               <div className="mt-5 flex flex-wrap gap-2">
-                {result.passed && nextModule && (
-                  <Link to={`/modul/${nextModule.id}`} className="btn-gold inline-flex items-center gap-1 px-5 py-2.5 text-sm">Weiter zu Modul {nextModule.sort_order} <ArrowRight className="h-4 w-4" /></Link>
-                )}
-                {result.passed && !nextModule && (
-                  <Link to="/dashboard" className="btn-gold inline-flex items-center gap-1 px-5 py-2.5 text-sm">Zur Übersicht <ArrowRight className="h-4 w-4" /></Link>
-                )}
-                {!result.passed && weakest && (
-                  <Link to={`/thema/${weakest.lesson_id}`} className="btn-gold inline-flex items-center gap-1 px-5 py-2.5 text-sm">Thema {m.sort_order}.{weakest.sort_order} nochmal ansehen</Link>
-                )}
-                <button onClick={() => setShowReview((v) => !v)} className="btn-ghost-acad px-5 py-2.5 text-sm">
-                  {showReview ? 'Antworten ausblenden' : result.passed ? 'Antworten durchgehen' : 'Fehler durchgehen'}
-                </button>
+                {result.passed && nextModule && <Link to={`/modul/${nextModule.id}`} className="ak-knopf">Weiter zu Modul {nextModule.sort_order} <ArrowRight className="h-4 w-4" /></Link>}
+                {result.passed && !nextModule && <Link to="/dashboard" className="ak-knopf">Zum Lernweg</Link>}
+                {!result.passed && weakest && <Link to={`/thema/${weakest.lesson_id}`} className="ak-knopf">Thema {m.sort_order}.{weakest.sort_order} noch mal lesen</Link>}
+                <button onClick={() => setShowReview((v) => !v)} className="ak-knopf-rand">{showReview ? 'Fragen ausblenden' : result.passed ? 'Fragen durchgehen' : 'Fehler durchgehen'}</button>
               </div>
             </div>
 
-            <div className="acad-panel px-5">
-              <p className="pt-4 text-sm font-medium">{result.passed ? 'Nach Themen' : 'Was noch wackelt'}</p>
-              {result.by_lesson.map((b) => (
-                <div key={b.lesson_id} className="flex items-center justify-between gap-3 border-b border-[hsl(40_30%_90%/0.06)] py-3 text-[15px] last:border-0">
-                  <span>{m.sort_order}.{b.sort_order} {b.title}</span>
-                  {b.wrong === 0
-                    ? <span className="text-sm text-[hsl(152_48%_66%)]">alles richtig</span>
-                    : <span className="text-sm text-[hsl(6_85%_78%)]">{b.wrong} {b.wrong === 1 ? 'Fehler' : 'Fehler'} von {b.total}</span>}
-                </div>
-              ))}
-            </div>
-
-            {showReview && (
-              <div className="space-y-4">
-                {result.review.filter((r) => (result.passed ? true : !r.correct)).map((r, i) => (
-                  <div key={r.question_id} className="acad-panel p-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs text-[hsl(36_9%_66%)]">Frage {i + 1} · {TYPE_LABEL[r.type]}</span>
-                      <ResultMark correct={r.correct} />
-                    </div>
-                    {r.case_text && <p className="mt-3 rounded-xl bg-[hsl(30_6%_11%)] p-3 text-sm italic text-[hsl(36_10%_82%)]">{r.case_text}</p>}
-                    <p className="mt-3 font-medium">{r.prompt}</p>
-                    <div className="mt-3">
-                      <QuestionView
-                        question={{ id: r.question_id, type: r.type, case_text: r.case_text, prompt: r.prompt, options: r.options }}
-                        value={r.your_answer ?? undefined}
-                        onChange={() => undefined}
-                        reveal={{ correct: r.correct, correct_answer: r.correct_answer }}
-                      />
-                    </div>
-                    <p className="mt-3 text-[15px] text-[hsl(36_10%_85%)]"><span className="font-medium">Warum: </span>{r.explanation}</p>
-                  </div>
+            <div className="ak-karte p-6">
+              <h2 className="ak-h3">Ergebnis je Thema</h2>
+              <ul className="ak-liste mt-2">
+                {result.by_lesson.map((b) => (
+                  <li key={b.lesson_id} className="ak-zeile grid-cols-[minmax(0,1fr)_auto]" style={{ padding: '12px 0' }}>
+                    <span>{m.sort_order}.{b.sort_order} {b.title}</span>
+                    <span className={`ak-chip ak-zahl ${b.wrong === 0 ? 'ak-chip-ok' : b.wrong / b.total > 0.2 ? 'ak-chip-fehler' : ''}`}>{b.total - b.wrong} / {b.total}</span>
+                  </li>
                 ))}
+              </ul>
+            </div>
+
+            {showReview && result.review.filter((r) => (result.passed ? true : !r.correct)).map((r, i) => (
+              <div key={r.question_id} className="ak-karte p-6">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <span className="ak-klein">Frage {i + 1} · {TYPE_LABEL[r.type]}</span>
+                  <ResultMark correct={r.correct} />
+                </div>
+                <QuestionHead q={r} />
+                <div className="mt-4">
+                  <QuestionView question={{ id: r.question_id, type: r.type, case_text: r.case_text, prompt: r.prompt, options: r.options }}
+                    value={r.your_answer ?? undefined} onChange={() => undefined} reveal={{ correct: r.correct, correct_answer: r.correct_answer }} />
+                </div>
+                <p className="mt-4 mb-0"><b>Warum:</b> {r.explanation}</p>
               </div>
-            )}
+            ))}
           </div>
         )}
 
         {/* Test */}
         {attempt && q && !result && (
           <>
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-sm text-[hsl(36_9%_72%)]">
-              <span>Frage {index + 1} von {questions.length} · {TYPE_LABEL[q.type]}</span>
-              <span>bestanden ab {m.test_pass_pct} % · keine Zeitgrenze</span>
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-2">
+              <span className="ak-klein">Frage {index + 1} von {questions.length} · {TYPE_LABEL[q.type]}</span>
+              <span className="ak-klein ak-zahl">{answeredCount} beantwortet{markiert.size ? ` · ${markiert.size} markiert` : ''}</span>
             </div>
-            <div className="mt-2 flex gap-1">
+            <div className="mt-3 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(questions.length, 15)}, minmax(0, 1fr))` }}>
               {questions.map((x, i) => (
-                <button key={x.id} onClick={() => go(i)} aria-label={`Zu Frage ${i + 1}`} aria-current={i === index ? 'step' : undefined} className={`h-2 flex-1 rounded-full ${i === index ? 'bg-[hsl(var(--acad-gold))]' : isComplete(x, answers[x.id]) && (x.type !== 'order' || touched.current.has(x.id) || attempt.answers?.[x.id] !== undefined) ? 'bg-[hsl(36_9%_55%)]' : 'bg-[hsl(30_6%_15%)]'}`} />
+                <button
+                  key={x.id}
+                  type="button"
+                  onClick={() => go(i)}
+                  aria-label={`Zu Frage ${i + 1}${markiert.has(x.id) ? ', markiert' : ''}`}
+                  aria-current={i === index ? 'step' : undefined}
+                  className="ak-zahl"
+                  style={{
+                    height: 36, borderRadius: 8, font: 'inherit', fontSize: 13, cursor: 'pointer',
+                    border: `1.5px solid ${i === index ? 'var(--ak-tx)' : markiert.has(x.id) ? 'var(--ak-ak)' : 'var(--ak-ln)'}`,
+                    background: beantwortet(x) ? 'var(--ak-fl2)' : 'var(--ak-bg)', color: 'var(--ak-tx)',
+                  }}
+                >{i + 1}</button>
               ))}
             </div>
 
-            <div className="acad-panel mt-4 p-6">
-              {q.case_text && <p className="mb-3 rounded-xl bg-[hsl(30_6%_11%)] p-4 text-[15px] italic text-[hsl(36_10%_82%)]">{q.case_text}</p>}
-              <p className="text-lg font-medium">{q.prompt}</p>
+            <div className="ak-karte mt-5 p-6">
+              <QuestionHead q={q} />
               <div className="mt-5">
-                <QuestionView
-                  key={q.id}
-                  question={q}
-                  value={answers[q.id]}
-                  onChange={(a) => { touched.current.add(q.id); setAnswers((prev) => ({ ...prev, [q.id]: a })); }}
-                />
+                <QuestionView key={q.id} question={q} value={answers[q.id]}
+                  onChange={(a) => { touched.current.add(q.id); setAnswers((prev) => ({ ...prev, [q.id]: a })); }} />
               </div>
-              {error && <p className="mt-3 text-sm text-[hsl(6_85%_75%)]" role="alert">{error}</p>}
+              <button type="button" onClick={() => umMarkieren(q.id)} className="ak-link mt-4" aria-pressed={markiert.has(q.id)}>
+                <Flag className="h-4 w-4" /> {markiert.has(q.id) ? 'Markierung entfernen' : 'Zum Prüfen markieren'}
+              </button>
+              {error && <p className="mt-3 mb-0" role="alert" style={{ color: 'var(--ak-fehler)' }}>{error}</p>}
               <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
-                <button onClick={() => go(index - 1)} disabled={index === 0} className="btn-ghost-acad px-4 py-2 text-sm disabled:opacity-30">Zurück</button>
+                <button onClick={() => go(index - 1)} disabled={index === 0} className="ak-knopf-rand">Zurück</button>
                 {index < questions.length - 1
-                  ? <button onClick={() => go(index + 1)} className="btn-gold inline-flex items-center gap-1 px-5 py-2.5 text-sm">Weiter <ArrowRight className="h-4 w-4" /></button>
-                  : <button onClick={() => setConfirming(true)} className="btn-gold inline-flex items-center gap-1 px-5 py-2.5 text-sm"><Check className="h-4 w-4" /> Test abgeben</button>}
+                  ? <button onClick={() => go(index + 1)} className="ak-knopf">Weiter <ArrowRight className="h-4 w-4" /></button>
+                  : <button onClick={() => setConfirming(true)} className="ak-knopf"><Check className="h-4 w-4" /> Test abgeben</button>}
               </div>
             </div>
 
             {confirming && (
-              <div className="acad-panel mt-4 border-[hsl(var(--acad-gold)/0.45)] p-5" role="alertdialog" aria-label="Test abgeben">
-                <p className="font-medium">Test jetzt abgeben?</p>
-                <p className="mt-1 text-sm text-[hsl(36_10%_82%)]">
+              <div className="ak-rahmen mt-4 p-6" role="alertdialog" aria-label="Test abgeben">
+                <p className="m-0 font-semibold">Test jetzt abgeben?</p>
+                <p className="mt-1 mb-0">
                   {answeredCount} von {questions.length} Fragen beantwortet.
                   {answeredCount < questions.length && ' Unbeantwortete Fragen zählen als falsch.'}
+                  {markiert.size > 0 && ` ${markiert.size} ${markiert.size === 1 ? 'Frage ist' : 'Fragen sind'} noch markiert.`}
                 </p>
-                <div className="mt-4 flex gap-2">
-                  <button onClick={submit} disabled={busy} className="btn-gold inline-flex items-center gap-1 px-5 py-2.5 text-sm">
-                    {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Endgültig abgeben'}
-                  </button>
-                  <button onClick={() => setConfirming(false)} className="btn-ghost-acad px-5 py-2.5 text-sm">Weiter prüfen</button>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button onClick={submit} disabled={busy} className="ak-knopf">{busy ? 'Wird ausgewertet …' : 'Endgültig abgeben'}</button>
+                  {markiert.size > 0 && <button onClick={() => { setConfirming(false); go(questions.findIndex((x) => markiert.has(x.id))); }} className="ak-knopf-rand">Markierte ansehen</button>}
+                  <button onClick={() => setConfirming(false)} className="ak-knopf-rand">Weiter prüfen</button>
                 </div>
               </div>
             )}

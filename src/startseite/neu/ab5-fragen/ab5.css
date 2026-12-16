@@ -1,0 +1,6 @@
+/* Akademie B, Sektion 5: Abschluss unter den Fragen. Die Fragen selbst nutzen ak15.css. */
+.ab5 { --ab5-lila: #8e5cf6; }
+.mu[data-modus="dunkel"] .ab5 { --ab5-lila: #b79bff; }
+.ab5-schluss { display: grid; justify-items: center; gap: clamp(22px, 2.6vw, 36px); margin-top: clamp(72px, 9vw, 136px); text-align: center; }
+.ab5-satz { margin: 0; }
+.ab5-farbwort { background: linear-gradient(90deg, var(--mu-ak), var(--ab5-lila)); -webkit-background-clip: text; background-clip: text; color: transparent; }

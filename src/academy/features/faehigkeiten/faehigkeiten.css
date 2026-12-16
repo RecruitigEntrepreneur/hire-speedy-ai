@@ -1,0 +1,36 @@
+/* W22 Deine 12 Fähigkeiten: nur Ergänzungen zu academy.css, nur var(--ak-…). */
+
+/* „geübt“: dieselbe Form wie die anderen Stufen, nur mit Rand statt Fläche */
+.fk-chip-rand { background: var(--ak-bg); box-shadow: inset 0 0 0 1px var(--ak-ln); color: var(--ak-tx); }
+
+/* Regeln der Stufen als kleine Tabelle */
+.fk-regeln { display: grid; gap: 10px; margin: 0; padding: 18px 20px; border-radius: var(--ak-r); background: var(--ak-karte); box-shadow: inset 0 0 0 1px var(--ak-kante); }
+.fk-regeln > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 12px; }
+.fk-regeln dt, .fk-regeln dd { margin: 0; }
+.fk-regeln dd { font-size: 15px; line-height: 1.45; color: var(--ak-tx); }
+
+.fk-zeile { grid-template-columns: 32px minmax(0, 1fr) auto; align-items: start; }
+.fk-zeile > .ak-chip { margin-top: 2px; }
+.fk-beleg { font-size: 15px; line-height: 1.45; color: var(--ak-tx); font-weight: 500; }
+.fk-weiter { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ak-ak); text-decoration: none; }
+.fk-weiter:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.fk-warum summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
+.fk-warum-zeile { padding: 8px 0; font-size: 15px; line-height: 1.5; border-bottom: 1px solid var(--ak-ln); }
+.fk-warum-zeile:last-child { border-bottom: 0; }
+
+@media (max-width: 520px) {
+  .fk-regeln > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .fk-zeile { grid-template-columns: 32px minmax(0, 1fr); }
+  .fk-zeile > .ak-chip { grid-column: 2; justify-self: start; margin-top: 0; }
+}
+
+/* Auf- und Zuklappen sichtbar machen (Pfeil dreht sich) */
+.fk-warum summary { list-style: none; }
+.fk-warum summary::-webkit-details-marker { display: none; }
+.fk-warum summary::after {
+  content: ""; width: 7px; height: 7px; margin-left: 12px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); transition: transform 0.2s var(--ak-leicht);
+}
+.fk-warum[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+@media (prefers-reduced-motion: reduce) { .fk-warum summary::after { transition: none; } }

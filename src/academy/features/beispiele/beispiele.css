@@ -1,0 +1,21 @@
+/* W19 · Beispiel-Bibliothek (Präfix beispiele-, nur Werte aus academy.css) */
+.beispiele-filter { display: flex; flex-wrap: wrap; gap: 8px; }
+.beispiele-filter button {
+  min-height: 44px; padding: 0 16px; border: 1px solid var(--ak-ln); border-radius: var(--ak-rk);
+  background: var(--ak-bg); color: var(--ak-tx); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
+  transition: background 0.15s;
+}
+.beispiele-filter button:hover { background: var(--ak-fl2); }
+.beispiele-filter button[aria-pressed="true"] { border-color: var(--ak-tx); background: var(--ak-tx); color: var(--ak-bg); }
+
+.beispiele-liste { display: grid; gap: 16px; padding: 0; list-style: none; }
+.beispiele-karte { padding: clamp(18px, 3vw, 26px); min-width: 0; }
+.beispiele-notiz { margin-top: 16px; padding: 14px 16px; font-size: 15px; line-height: 1.5; }
+.beispiele-karte .ak-rueck { margin-top: 16px; }
+.beispiele-inhalt { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--ak-ln); }
+.beispiele-pfeil { transition: transform 0.2s var(--ak-leicht); }
+.beispiele-pfeil.offen { transform: rotate(180deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .beispiele-filter button, .beispiele-pfeil { transition: none; }
+}

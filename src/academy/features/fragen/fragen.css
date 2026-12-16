@@ -1,0 +1,67 @@
+/* W17 · Frag die Akademie. Nur Werte aus academy.css (var(--ak-…)), Klassen mit Präfix fragen-.
+   Der Knopf steht in .ak-nav und übernimmt dort Größe und Farben (40 px, am Handy nur Symbol). */
+
+.fragen-knopf svg { flex: none; }
+
+.fragen-schleier {
+  position: fixed; inset: 0; z-index: 79; background: color-mix(in srgb, var(--ak-tx) 22%, transparent);
+  animation: fragen-blenden 0.18s var(--ak-leicht) both;
+}
+.fragen-panel {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 80; display: flex; flex-direction: column;
+  width: min(460px, 100%); background: var(--ak-bg); border-left: 1px solid var(--ak-ln);
+  font-family: var(--ak-ft); color: var(--ak-tx);
+  animation: fragen-rein 0.22s var(--ak-leicht) both;
+}
+@keyframes fragen-blenden { from { opacity: 0; } }
+@keyframes fragen-rein { from { opacity: 0; transform: translateX(24px); } }
+
+.fragen-kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 0 12px 0 20px; border-bottom: 1px solid var(--ak-ln); }
+.fragen-zu { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--ak-ls); cursor: pointer; }
+.fragen-zu:hover { background: var(--ak-fl2); color: var(--ak-tx); }
+
+.fragen-verlauf { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 20px; display: grid; align-content: start; gap: 28px; }
+.fragen-beispiel {
+  display: flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--ak-ln); border-radius: var(--ak-r-klein);
+  background: var(--ak-bg); font: inherit; font-size: 15px; color: var(--ak-tx); text-align: left; cursor: pointer;
+}
+.fragen-beispiel:hover { border-color: var(--ak-ls); }
+
+.fragen-blase {
+  width: fit-content; max-width: 88%; margin: 0 0 0 auto; padding: 10px 14px; border-radius: 18px 18px 4px 18px;
+  background: var(--ak-fl); font-size: 16px; line-height: 1.45; white-space: pre-line;
+}
+.fragen-fehler { margin-bottom: 0; padding: 12px 14px; border-left: 3px solid var(--ak-ln); border-radius: var(--ak-r-klein); background: var(--ak-fl); font-size: 15px; }
+
+.fragen-absatz { padding-left: 12px; border-left: 2px solid var(--ak-ln); }
+.fragen-abschnitt { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--ak-ls); }
+.fragen-text { display: grid; gap: 6px; font-size: 16px; line-height: 1.55; }
+.fragen-text p, .fragen-text ul { margin: 0; }
+.fragen-text ul { padding-left: 1.2em; list-style: disc; }
+.fragen-text li + li { margin-top: 4px; }
+.fragen-text li::marker { color: var(--ak-ls); }
+.fragen-quelle { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; text-decoration: none; }
+.fragen-quelle .ak-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--ak-tx); }
+.fragen-quelle:hover .ak-chip { background: var(--ak-fl2); }
+
+.fragen-aktionen { display: flex; align-items: center; gap: 4px; margin-top: 12px; }
+.fragen-daumen { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--ak-ls); cursor: pointer; }
+.fragen-daumen:hover { background: var(--ak-fl2); color: var(--ak-tx); }
+.fragen-daumen[aria-pressed="true"] { background: var(--ak-tx); color: var(--ak-bg); }
+
+.fragen-ueben { margin-top: 14px; padding: 16px; border-radius: var(--ak-r); background: var(--ak-fl); }
+
+.fragen-fuss { padding: 12px 20px 16px; border-top: 1px solid var(--ak-ln); background: var(--ak-bg); }
+.fragen-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.fragen-feld { resize: none; min-height: 52px; }
+.fragen-senden { width: 48px; min-width: 48px; height: 48px; padding: 0; border-radius: 50%; }
+.fragen-aus { margin: 0; padding: 12px 14px; border-radius: var(--ak-r-klein); background: var(--ak-fl); font-weight: 500; }
+
+@media (max-width: 640px) {
+  .fragen-panel { width: 100%; border-left: 0; }
+  .fragen-verlauf { padding: 16px; }
+  .fragen-fuss { padding: 10px 16px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fragen-schleier, .fragen-panel { animation: none; }
+}

@@ -16,6 +16,9 @@
 --   * Feste Fragen, keine KI-Bewertung (AI Act Anhang III Nr. 3 b).
 --   * Die Akademie bleibt vom Plattform-Dashboard getrennt: nichts hier vergibt
 --     eine Plattform-Rolle oder schreibt in Plattform-Tabellen.
+--
+-- Keine Inhalte in der Migration: Module, Themen und Fragen spielt der Admin über
+-- „Inhalte importieren“ ein (Datei aus scripts/akademie/).
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -74,7 +77,7 @@ CREATE TABLE public.academy_question_keys (
 -- ----------------------------------------------------------------------------
 CREATE TABLE public.academy_quiz_attempts (
   id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id      UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id      UUID NOT NULL,
   kind         TEXT NOT NULL CHECK (kind IN ('topic', 'module')),
   lesson_id    UUID REFERENCES public.academy_lessons(id) ON DELETE CASCADE,
   module_id    UUID REFERENCES public.academy_modules(id) ON DELETE CASCADE,
@@ -118,6 +121,13 @@ CREATE POLICY "academy_attempts_select_own" ON public.academy_quiz_attempts
   FOR SELECT USING (user_id = (select auth.uid()));
 CREATE POLICY "academy_attempts_admin_all" ON public.academy_quiz_attempts
   FOR ALL USING (has_role((select auth.uid()), 'admin'::app_role));
+
+-- Rechte (die RLS-Regeln oben entscheiden, welche Zeilen davon greifen)
+GRANT ALL ON public.academy_questions, public.academy_question_keys, public.academy_quiz_attempts TO service_role;
+-- Fragenpool und Lösungen pflegt nur der Admin (academy_questions_admin_all, academy_question_keys_admin_all)
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.academy_questions, public.academy_question_keys TO authenticated;
+-- Versuche nur lesen; angelegt und ausgewertet werden sie in den Funktionen unten
+GRANT SELECT ON public.academy_quiz_attempts TO authenticated;
 
 -- ============================================================================
 -- 4) Hilfsfunktionen
@@ -603,8 +613,3 @@ GRANT EXECUTE ON FUNCTION public.academy_start_attempt(TEXT, UUID)  TO authentic
 GRANT EXECUTE ON FUNCTION public.academy_answer(UUID, UUID, JSONB)  TO authenticated;
 GRANT EXECUTE ON FUNCTION public.academy_finish_attempt(UUID)       TO authenticated;
 
--- ----------------------------------------------------------------------------
--- Alte Demo-Kurse aus Phase 0/1 ausblenden; die Ausbildung ersetzt sie.
--- ----------------------------------------------------------------------------
-UPDATE public.academy_courses SET published = false
-WHERE slug IN ('headhunting-grundlagen', 'active-sourcing-pro', 'recruiter-grundlagen', 'zertifizierter-matchunt-recruiter');

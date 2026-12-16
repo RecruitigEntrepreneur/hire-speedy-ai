@@ -17,6 +17,10 @@ import type { Art } from "@/startseite/nachbau3/te/tinte";
 import { Zeichen, type ZeichenArt } from "@/startseite/matchunt/s06-zeichen/Zeichen";
 import { Fenster } from "./Fenster";
 import { hhFoto } from "@/startseite/matchunt/fotos";
+
+// Kopf-Reihe unter dem Suchfeld (12.12.2026, Marko): Leon Benko auf dem vierten, Danny Kostić-Bağci auf dem fünften
+// Platz – echte Headhunter mit ihrer Zustimmung, wie in den Kreisbahnen (neu/kb3-bahnen) –, davor die Beispiel-Gesichter 1–3.
+const KOEPFE: (string | null)[] = [hhFoto(0), hhFoto(1), hhFoto(2), "/headhunter/leon-benko.jpg", "/headhunter/danny-kostic-bagci.jpg"];
 import "./k1.css";
 
 // Kopfzeile: Einträge und Knopf aus website/texte (übersetzt), Adressen aus website/adressen (27.11.2026).
@@ -145,7 +149,8 @@ export type EinstiegProps = { eingabe?: boolean; namen?: Record<string, string>;
 export function Einstieg({ namen, h1 = "Die beste Person für Ihre Stelle hat schon einen Job.", satz = "Geprüfte Headhunter sprechen sie an. Erfolgsbasiert.", knopf: knopfVorgabe, knopfUrl = START_URL, nav: navVorgabe, fenster, eingabe = false }: EinstiegProps = {}) {
   const kopf = texte(useSeitenSprache() ?? "de").kopf;
   const kopfImRahmen = useKopfImRahmen();
-  const nav: [string, string][] = navVorgabe ?? [[kopf.ablauf, SEITEN.ablauf], [kopf.honorar, SEITEN.honorar], [kopf.headhunter, SEITEN.headhunter], [kopf.anmelden, SEITEN.anmelden]];
+  // wie die Kopfzeile der Website (13.12.2026, Variante A): ohne Ablauf und Honorar, ein „Anmelden“ für alle (/anmelden)
+  const nav: [string, string][] = navVorgabe ?? [[kopf.headhunter, SEITEN.headhunter], [kopf.anmelden, SEITEN.anmeldenUnternehmen]];
   const knopf = knopfVorgabe ?? kopf.knopf;
   // Übersetzung (27.11.2026): tx beim Anzeigen; die Beispiele im Suchfeld übersetzt der Takt selbst (Sprache als Abhängigkeit).
   const tx = useTx();
@@ -356,7 +361,7 @@ export function Einstieg({ namen, h1 = "Die beste Person für Ihre Stelle hat sc
           {eingabe && (
             <div className="k1-koepfe">
               <span className="k1-koepfe-reihe" aria-hidden="true">
-                {[0, 1, 2, 3, 4].map((i) => { const f = hhFoto(i); return f ? <img key={i} src={f} alt="" loading="eager" /> : <i key={i} />; })}
+                {KOEPFE.map((f, i) => (f ? <img key={i} src={f} alt="" loading="eager" /> : <i key={i} />))}
                 {/* 30.11.2026 (Marko): Plus als sechster Kreis – es sind mehr als diese fünf Headhunter. Bewusst ohne Zahl. */}
                 <b className="k1-koepfe-mehr">
                   {/* 30.11.2026 (Marko, Fassung A): Glas-Kreis – weißer Rand wie die Köpfe, leicht heller Kreis, weißes Plus. */}

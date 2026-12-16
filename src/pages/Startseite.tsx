@@ -5,7 +5,8 @@ import Logos from '@/startseite/matchunt/s09-2-logos';
 import Klammer from '@/startseite/matchunt/s12-1-klammer';
 import SatzWeg from '@/startseite/matchunt/s18-4-satzweg-blau';
 import Bahnen from '@/startseite/neu/kb3-bahnen';
-import Preis from '@/startseite/matchunt/s15-4-preis';
+// 13.12.2026 (Marko): Honorar-Sektion in Fassung 15.5 – Zitat erst groß, Anhalten beim Hereinscrollen, drehende Säule.
+import Preis from '@/startseite/matchunt/s15-5-preis';
 import Plattform from '@/startseite/neu/pf8-galerie';
 import DemoBuchen from '@/startseite/neu/dt4-demo-buchen';
 import Fragen from '@/startseite/matchunt/s80-fragen';
@@ -27,7 +28,7 @@ import '@/startseite/schriften.css';
  */
 const SEKTIONEN = [
   ['neu:k12', Einstieg], ['rm:1@2', Logos], ['lo:1@1', Klammer], ['le:0@4', SatzWeg], ['neu:kb3', Bahnen],
-  ['un:4@4', Preis], ['neu:pf8', Plattform], ['neu:dt4', DemoBuchen], ['rl:5', Fragen],
+  ['un:4@5', Preis], ['neu:pf8', Plattform], ['neu:dt4', DemoBuchen], ['rl:5', Fragen],
 ] as const;
 
 /** Titel im Browser-Tab und für Suchmaschinen, je Sprache (Österreich und Schweiz lesen Deutsch). */
@@ -40,7 +41,7 @@ const TITEL: Record<string, string> = {
 
 /** Sprungmarken der Kopfzeile („Ablauf“, „Honorar“), auch von den Unterseiten aus (/#ablauf). „demo“: Knopf
  *  „Neuen Termin wählen“ in der Absage-Mail einer Demo (/w/de#demo). */
-const ANKER: Record<string, string> = { 'le:0@4': 'ablauf', 'un:4@4': 'honorar', 'neu:dt4': 'demo' };
+const ANKER: Record<string, string> = { 'le:0@4': 'ablauf', 'un:4@5': 'honorar', 'neu:dt4': 'demo' };
 
 export default function Startseite() {
   const { sprache } = useParams<{ sprache?: string }>();

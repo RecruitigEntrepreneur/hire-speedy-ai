@@ -14,6 +14,2274 @@ export type Database = {
   }
   public: {
     Tables: {
+      academy_alumni_antworten: {
+        Row: {
+          autor_id: string
+          created_at: string
+          fall_id: string
+          id: string
+          text: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor_id: string
+          created_at?: string
+          fall_id: string
+          id?: string
+          text: string
+        }
+        Update: {
+          autor_id?: string
+          created_at?: string
+          fall_id?: string
+          id?: string
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_alumni_antworten_fall_id_fkey"
+            columns: ["fall_id"]
+            isOneToOne: false
+            referencedRelation: "academy_alumni_faelle"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_alumni_faelle: {
+        Row: {
+          autor_id: string
+          created_at: string
+          id: string
+          text: string
+          titel: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor_id: string
+          created_at?: string
+          id?: string
+          text: string
+          titel: string
+        }
+        Update: {
+          autor_id?: string
+          created_at?: string
+          id?: string
+          text?: string
+          titel?: string
+        }
+        Relationships: []
+      }
+      academy_alumni_gruppen: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          schluessel: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          schluessel: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          schluessel?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      academy_alumni_mitglieder: {
+        Row: {
+          beigetreten_at: string
+          gruppe_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          beigetreten_at?: string
+          gruppe_id: string
+          user_id: string
+        }
+        Update: {
+          beigetreten_at?: string
+          gruppe_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_alumni_mitglieder_gruppe_id_fkey"
+            columns: ["gruppe_id"]
+            isOneToOne: false
+            referencedRelation: "academy_alumni_gruppen"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_applications: {
+        Row: {
+          angaben: NonNullable<Json>
+          angenommen_at: string | null
+          aufgaben: NonNullable<Json>
+          begruendung: string | null
+          created_at: string
+          entschieden_at: string | null
+          entschieden_von: string | null
+          group_id: string | null
+          id: string
+          slot_id: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          angaben?: NonNullable<Json>
+          angenommen_at?: string | null
+          aufgaben?: NonNullable<Json>
+          begruendung?: string | null
+          created_at?: string
+          entschieden_at?: string | null
+          entschieden_von?: string | null
+          group_id?: string | null
+          id?: string
+          slot_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          angaben?: NonNullable<Json>
+          angenommen_at?: string | null
+          aufgaben?: NonNullable<Json>
+          begruendung?: string | null
+          created_at?: string
+          entschieden_at?: string | null
+          entschieden_von?: string | null
+          group_id?: string | null
+          id?: string
+          slot_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_applications_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "academy_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "academy_applications_slot_id_fkey"
+            columns: ["slot_id"]
+            isOneToOne: false
+            referencedRelation: "academy_interview_slots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_bestellungen: {
+        Row: {
+          bestellt_at: string
+          gutschein_id: string | null
+          id: string
+          name: string
+          ort: string
+          paket: string
+          plz: string
+          preis_cent: number
+          rueckzahlung_gelesen_at: string | null
+          strasse: string
+          user_id: string
+          zahlung: string
+        }
+        ComputedFields: never
+        Insert: {
+          bestellt_at?: string
+          gutschein_id?: string | null
+          id?: string
+          name: string
+          ort: string
+          paket: string
+          plz: string
+          preis_cent: number
+          rueckzahlung_gelesen_at?: string | null
+          strasse: string
+          user_id: string
+          zahlung?: string
+        }
+        Update: {
+          bestellt_at?: string
+          gutschein_id?: string | null
+          id?: string
+          name?: string
+          ort?: string
+          paket?: string
+          plz?: string
+          preis_cent?: number
+          rueckzahlung_gelesen_at?: string | null
+          strasse?: string
+          user_id?: string
+          zahlung?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_bestellungen_gutschein_id_fkey"
+            columns: ["gutschein_id"]
+            isOneToOne: false
+            referencedRelation: "academy_gutscheine"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_calibration: {
+        Row: {
+          created_at: string
+          hinweis: string
+          id: string
+          inhalt: NonNullable<Json>
+          nr: number
+          punkte: NonNullable<Json>
+          referenz: NonNullable<Json>
+          stueck: number
+          titel: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          hinweis: string
+          id?: string
+          inhalt: NonNullable<Json>
+          nr: number
+          punkte: NonNullable<Json>
+          referenz: NonNullable<Json>
+          stueck: number
+          titel: string
+        }
+        Update: {
+          created_at?: string
+          hinweis?: string
+          id?: string
+          inhalt?: NonNullable<Json>
+          nr?: number
+          punkte?: NonNullable<Json>
+          referenz?: NonNullable<Json>
+          stueck?: number
+          titel?: string
+        }
+        Relationships: []
+      }
+      academy_calibration_answers: {
+        Row: {
+          antworten: NonNullable<Json>
+          created_at: string
+          gesamt: number
+          treffer: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          antworten: NonNullable<Json>
+          created_at?: string
+          gesamt: number
+          treffer: number
+          user_id: string
+        }
+        Update: {
+          antworten?: NonNullable<Json>
+          created_at?: string
+          gesamt?: number
+          treffer?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      academy_courses: {
+        Row: {
+          cover_image_url: string | null
+          created_at: string
+          description: string
+          id: string
+          is_premium: boolean
+          level: string
+          published: boolean
+          slug: string
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cover_image_url?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          is_premium?: boolean
+          level?: string
+          published?: boolean
+          slug: string
+          sort_order?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          cover_image_url?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          is_premium?: boolean
+          level?: string
+          published?: boolean
+          slug?: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      academy_credentials: {
+        Row: {
+          ausgestellt_at: string
+          created_at: string
+          decision_id: string
+          id: string
+          name: string
+          nummer: string
+          oeffentlich: boolean
+          oeffentlich_seit: string | null
+          status: string
+          user_id: string
+          valid_until: string
+          wartung_bestanden_at: string | null
+          wartung_faellig_ab: string
+          academy__nw_json: Json | null
+          academy__nw_status: string | null
+        }
+        ComputedFields: "academy__nw_json" | "academy__nw_status"
+        Insert: {
+          ausgestellt_at?: string
+          created_at?: string
+          decision_id: string
+          id?: string
+          name: string
+          nummer: string
+          oeffentlich?: boolean
+          oeffentlich_seit?: string | null
+          status?: string
+          user_id: string
+          valid_until: string
+          wartung_bestanden_at?: string | null
+          wartung_faellig_ab: string
+        }
+        Update: {
+          ausgestellt_at?: string
+          created_at?: string
+          decision_id?: string
+          id?: string
+          name?: string
+          nummer?: string
+          oeffentlich?: boolean
+          oeffentlich_seit?: string | null
+          status?: string
+          user_id?: string
+          valid_until?: string
+          wartung_bestanden_at?: string | null
+          wartung_faellig_ab?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_credentials_decision_id_fkey"
+            columns: ["decision_id"]
+            isOneToOne: true
+            referencedRelation: "academy_exam_decisions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_direktnachrichten: {
+        Row: {
+          an: string
+          created_at: string
+          gelesen_at: string | null
+          group_id: string
+          id: string
+          text: string
+          von: string
+        }
+        ComputedFields: never
+        Insert: {
+          an: string
+          created_at?: string
+          gelesen_at?: string | null
+          group_id: string
+          id?: string
+          text: string
+          von: string
+        }
+        Update: {
+          an?: string
+          created_at?: string
+          gelesen_at?: string | null
+          group_id?: string
+          id?: string
+          text?: string
+          von?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_direktnachrichten_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "academy_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_enrollments: {
+        Row: {
+          completed_at: string | null
+          course_id: string
+          created_at: string
+          id: string
+          progress_pct: number
+          started_at: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          course_id: string
+          created_at?: string
+          id?: string
+          progress_pct?: number
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          course_id?: string
+          created_at?: string
+          id?: string
+          progress_pct?: number
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_enrollments_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "academy_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_exam_attempts: {
+        Row: {
+          abgegeben_at: string | null
+          case_id: string
+          created_at: string
+          due_at: string
+          id: string
+          ki_nutzung: string | null
+          pruefnummer: string | null
+          started_at: string
+          teile: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          abgegeben_at?: string | null
+          case_id: string
+          created_at?: string
+          due_at: string
+          id?: string
+          ki_nutzung?: string | null
+          pruefnummer?: string | null
+          started_at?: string
+          teile?: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          abgegeben_at?: string | null
+          case_id?: string
+          created_at?: string
+          due_at?: string
+          id?: string
+          ki_nutzung?: string | null
+          pruefnummer?: string | null
+          started_at?: string
+          teile?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_exam_attempts_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "academy_exam_cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_exam_bookings: {
+        Row: {
+          attempt_id: string
+          gebucht_at: string
+          id: string
+          slot_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_id: string
+          gebucht_at?: string
+          id?: string
+          slot_id: string
+          user_id: string
+        }
+        Update: {
+          attempt_id?: string
+          gebucht_at?: string
+          id?: string
+          slot_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_exam_bookings_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: true
+            referencedRelation: "academy_exam_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "academy_exam_bookings_slot_id_fkey"
+            columns: ["slot_id"]
+            isOneToOne: true
+            referencedRelation: "academy_exam_slots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_exam_cases: {
+        Row: {
+          aktiv: boolean
+          briefing: NonNullable<Json>
+          created_at: string
+          id: string
+          kunde: string
+          profile: NonNullable<Json>
+          schluessel: string
+          titel: string
+        }
+        ComputedFields: never
+        Insert: {
+          aktiv?: boolean
+          briefing: NonNullable<Json>
+          created_at?: string
+          id?: string
+          kunde: string
+          profile: NonNullable<Json>
+          schluessel: string
+          titel: string
+        }
+        Update: {
+          aktiv?: boolean
+          briefing?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          kunde?: string
+          profile?: NonNullable<Json>
+          schluessel?: string
+          titel?: string
+        }
+        Relationships: []
+      }
+      academy_exam_decisions: {
+        Row: {
+          attempt_id: string
+          entschieden_at: string
+          ergebnis: string
+          id: string
+          neue_probe_ab: string | null
+          pruefer: string[]
+          stationen: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_id: string
+          entschieden_at?: string
+          ergebnis: string
+          id?: string
+          neue_probe_ab?: string | null
+          pruefer: string[]
+          stationen: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          attempt_id?: string
+          entschieden_at?: string
+          ergebnis?: string
+          id?: string
+          neue_probe_ab?: string | null
+          pruefer?: string[]
+          stationen?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_exam_decisions_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: true
+            referencedRelation: "academy_exam_attempts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_exam_ratings: {
+        Row: {
+          abgegeben_at: string | null
+          attempt_id: string
+          created_at: string
+          id: string
+          pruefer_id: string
+          stationen: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          abgegeben_at?: string | null
+          attempt_id: string
+          created_at?: string
+          id?: string
+          pruefer_id: string
+          stationen?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          abgegeben_at?: string | null
+          attempt_id?: string
+          created_at?: string
+          id?: string
+          pruefer_id?: string
+          stationen?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_exam_ratings_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "academy_exam_attempts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_exam_receipts: {
+        Row: {
+          attempt_id: string
+          created_at: string
+          eingegangen_at: string
+          ergebnis_bis: string
+          fall_titel: string
+          id: string
+          inhalt_sha256: string
+          pruefnummer: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_id: string
+          created_at?: string
+          eingegangen_at: string
+          ergebnis_bis: string
+          fall_titel: string
+          id?: string
+          inhalt_sha256: string
+          pruefnummer: string
+          user_id: string
+        }
+        Update: {
+          attempt_id?: string
+          created_at?: string
+          eingegangen_at?: string
+          ergebnis_bis?: string
+          fall_titel?: string
+          id?: string
+          inhalt_sha256?: string
+          pruefnummer?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_exam_receipts_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: true
+            referencedRelation: "academy_exam_attempts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_exam_slots: {
+        Row: {
+          created_at: string
+          dauer_min: number
+          id: string
+          raum_url: string | null
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dauer_min?: number
+          id?: string
+          raum_url?: string | null
+          starts_at: string
+        }
+        Update: {
+          created_at?: string
+          dauer_min?: number
+          id?: string
+          raum_url?: string | null
+          starts_at?: string
+        }
+        Relationships: []
+      }
+      academy_examples: {
+        Row: {
+          aktiv: boolean
+          art: string
+          created_at: string
+          etappe: number | null
+          freigabe: string | null
+          herkunft: string
+          id: string
+          inhalt: NonNullable<Json>
+          notiz: string | null
+          sort_order: number
+          titel: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          aktiv?: boolean
+          art: string
+          created_at?: string
+          etappe?: number | null
+          freigabe?: string | null
+          herkunft: string
+          id?: string
+          inhalt?: NonNullable<Json>
+          notiz?: string | null
+          sort_order?: number
+          titel: string
+          updated_at?: string
+        }
+        Update: {
+          aktiv?: boolean
+          art?: string
+          created_at?: string
+          etappe?: number | null
+          freigabe?: string | null
+          herkunft?: string
+          id?: string
+          inhalt?: NonNullable<Json>
+          notiz?: string | null
+          sort_order?: number
+          titel?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      academy_frag_feedback: {
+        Row: {
+          absatz_ids: number[]
+          created_at: string
+          frage: string
+          hilfreich: boolean
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          absatz_ids?: number[]
+          created_at?: string
+          frage: string
+          hilfreich: boolean
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          absatz_ids?: number[]
+          created_at?: string
+          frage?: string
+          hilfreich?: boolean
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      academy_funnel: {
+        Row: {
+          created_at: string
+          paket: string | null
+          rueckzahlung_gelesen_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          paket?: string | null
+          rueckzahlung_gelesen_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          paket?: string | null
+          rueckzahlung_gelesen_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      academy_group_events: {
+        Row: {
+          ablauf: string | null
+          created_at: string
+          ends_at: string
+          folien_url: string | null
+          group_id: string
+          id: string
+          join_url: string | null
+          nacharbeit: string | null
+          nacharbeit_bis: string | null
+          nr: number
+          recording_min: number | null
+          recording_url: string | null
+          starts_at: string
+          titel: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ablauf?: string | null
+          created_at?: string
+          ends_at: string
+          folien_url?: string | null
+          group_id: string
+          id?: string
+          join_url?: string | null
+          nacharbeit?: string | null
+          nacharbeit_bis?: string | null
+          nr: number
+          recording_min?: number | null
+          recording_url?: string | null
+          starts_at: string
+          titel: string
+          updated_at?: string
+        }
+        Update: {
+          ablauf?: string | null
+          created_at?: string
+          ends_at?: string
+          folien_url?: string | null
+          group_id?: string
+          id?: string
+          join_url?: string | null
+          nacharbeit?: string | null
+          nacharbeit_bis?: string | null
+          nr?: number
+          recording_min?: number | null
+          recording_url?: string | null
+          starts_at?: string
+          titel?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_group_events_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "academy_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_group_members: {
+        Row: {
+          group_id: string
+          joined_at: string
+          partner_user_id: string | null
+          rolle: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          group_id: string
+          joined_at?: string
+          partner_user_id?: string | null
+          rolle?: string
+          user_id: string
+        }
+        Update: {
+          group_id?: string
+          joined_at?: string
+          partner_user_id?: string | null
+          rolle?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "academy_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_groups: {
+        Row: {
+          created_at: string
+          ends_on: string | null
+          id: string
+          join_url: string | null
+          live_time: string | null
+          live_weekday: number | null
+          max_size: number
+          min_size: number
+          name: string
+          starts_on: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ends_on?: string | null
+          id?: string
+          join_url?: string | null
+          live_time?: string | null
+          live_weekday?: number | null
+          max_size?: number
+          min_size?: number
+          name: string
+          starts_on?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          ends_on?: string | null
+          id?: string
+          join_url?: string | null
+          live_time?: string | null
+          live_weekday?: number | null
+          max_size?: number
+          min_size?: number
+          name?: string
+          starts_on?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      academy_gutschein_einloesungen: {
+        Row: {
+          eingeloest_at: string
+          gutschein_id: string
+          id: string
+          paket: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          eingeloest_at?: string
+          gutschein_id: string
+          id?: string
+          paket: string
+          user_id: string
+        }
+        Update: {
+          eingeloest_at?: string
+          gutschein_id?: string
+          id?: string
+          paket?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_gutschein_einloesungen_gutschein_id_fkey"
+            columns: ["gutschein_id"]
+            isOneToOne: false
+            referencedRelation: "academy_gutscheine"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_gutscheine: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string
+          gesperrt: boolean
+          gueltig_bis: string | null
+          id: string
+          max_einloesungen: number
+          notiz: string | null
+          paket: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          created_by: string
+          gesperrt?: boolean
+          gueltig_bis?: string | null
+          id?: string
+          max_einloesungen?: number
+          notiz?: string | null
+          paket?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string
+          gesperrt?: boolean
+          gueltig_bis?: string | null
+          id?: string
+          max_einloesungen?: number
+          notiz?: string | null
+          paket?: string | null
+        }
+        Relationships: []
+      }
+      academy_interview_slots: {
+        Row: {
+          created_at: string
+          dauer_min: number
+          gebucht_von: string | null
+          id: string
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dauer_min?: number
+          gebucht_von?: string | null
+          id?: string
+          starts_at: string
+        }
+        Update: {
+          created_at?: string
+          dauer_min?: number
+          gebucht_von?: string | null
+          id?: string
+          starts_at?: string
+        }
+        Relationships: []
+      }
+      academy_lesson_absaetze: {
+        Row: {
+          abschnitt: string | null
+          art: string
+          id: number
+          lesson_id: string
+          pos: number
+          text: string
+          tsv: unknown
+        }
+        ComputedFields: never
+        Insert: {
+          abschnitt?: string | null
+          art: string
+          id?: never
+          lesson_id: string
+          pos: number
+          text: string
+          tsv?: never
+        }
+        Update: {
+          abschnitt?: string | null
+          art?: string
+          id?: never
+          lesson_id?: string
+          pos?: number
+          text?: string
+          tsv?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_lesson_absaetze_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "academy_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_lesson_progress: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          id: string
+          lesson_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          lesson_id: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          lesson_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_lesson_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "academy_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_lessons: {
+        Row: {
+          body: string
+          content_type: string
+          created_at: string
+          duration_min: number | null
+          id: string
+          is_premium: boolean
+          learning_goal: string
+          module_id: string
+          quiz_question_count: number
+          sort_order: number
+          title: string
+          updated_at: string
+          video_captions_url: string | null
+          video_chapters: Json | null
+          video_transcript: Json | null
+          video_url: string | null
+          vorlage_body: string | null
+          vorlage_title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          content_type?: string
+          created_at?: string
+          duration_min?: number | null
+          id?: string
+          is_premium?: boolean
+          learning_goal?: string
+          module_id: string
+          quiz_question_count?: number
+          sort_order?: number
+          title: string
+          updated_at?: string
+          video_captions_url?: string | null
+          video_chapters?: Json | null
+          video_transcript?: Json | null
+          video_url?: string | null
+          vorlage_body?: string | null
+          vorlage_title?: string | null
+        }
+        Update: {
+          body?: string
+          content_type?: string
+          created_at?: string
+          duration_min?: number | null
+          id?: string
+          is_premium?: boolean
+          learning_goal?: string
+          module_id?: string
+          quiz_question_count?: number
+          sort_order?: number
+          title?: string
+          updated_at?: string
+          video_captions_url?: string | null
+          video_chapters?: Json | null
+          video_transcript?: Json | null
+          video_url?: string | null
+          vorlage_body?: string | null
+          vorlage_title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_lessons_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "academy_modules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_modules: {
+        Row: {
+          course_id: string
+          created_at: string
+          description: string
+          id: string
+          sort_order: number
+          test_pass_pct: number
+          test_question_count: number
+          test_retry_minutes: number
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          created_at?: string
+          description?: string
+          id?: string
+          sort_order?: number
+          test_pass_pct?: number
+          test_question_count?: number
+          test_retry_minutes?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          description?: string
+          id?: string
+          sort_order?: number
+          test_pass_pct?: number
+          test_question_count?: number
+          test_retry_minutes?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_modules_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "academy_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_notes: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          lesson_id: string
+          quote: string | null
+          sekunde: number | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          id?: string
+          lesson_id: string
+          quote?: string | null
+          sekunde?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          lesson_id?: string
+          quote?: string | null
+          sekunde?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_notes_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "academy_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_notification_prefs: {
+        Row: {
+          abgabe_vortag: boolean
+          live_runde: boolean
+          updated_at: string
+          user_id: string
+          wiederholen: boolean
+          wochenrueckblick: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          abgabe_vortag?: boolean
+          live_runde?: boolean
+          updated_at?: string
+          user_id?: string
+          wiederholen?: boolean
+          wochenrueckblick?: boolean
+        }
+        Update: {
+          abgabe_vortag?: boolean
+          live_runde?: boolean
+          updated_at?: string
+          user_id?: string
+          wiederholen?: boolean
+          wochenrueckblick?: boolean
+        }
+        Relationships: []
+      }
+      academy_objections: {
+        Row: {
+          antwort: string | null
+          beantwortet_at: string | null
+          decision_id: string
+          eingereicht_at: string
+          id: string
+          status: string
+          text: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          antwort?: string | null
+          beantwortet_at?: string | null
+          decision_id: string
+          eingereicht_at?: string
+          id?: string
+          status?: string
+          text: string
+          user_id: string
+        }
+        Update: {
+          antwort?: string | null
+          beantwortet_at?: string | null
+          decision_id?: string
+          eingereicht_at?: string
+          id?: string
+          status?: string
+          text?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_objections_decision_id_fkey"
+            columns: ["decision_id"]
+            isOneToOne: true
+            referencedRelation: "academy_exam_decisions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_partner_absprachen: {
+        Row: {
+          group_id: string
+          text: string
+          updated_at: string
+          updated_by: string | null
+          user_a: string
+          user_b: string
+        }
+        ComputedFields: never
+        Insert: {
+          group_id: string
+          text?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_a: string
+          user_b: string
+        }
+        Update: {
+          group_id?: string
+          text?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_a?: string
+          user_b?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_partner_absprachen_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "academy_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_peer_reviews: {
+        Row: {
+          aenderung: string
+          created_at: string
+          id: string
+          reviewer_id: string
+          rubrik: NonNullable<Json>
+          staerke: string
+          submission_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          aenderung: string
+          created_at?: string
+          id?: string
+          reviewer_id: string
+          rubrik: NonNullable<Json>
+          staerke: string
+          submission_id: string
+          version: number
+        }
+        Update: {
+          aenderung?: string
+          created_at?: string
+          id?: string
+          reviewer_id?: string
+          rubrik?: NonNullable<Json>
+          staerke?: string
+          submission_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_peer_reviews_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "academy_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_plans: {
+        Row: {
+          bereich: string | null
+          bloecke: NonNullable<Json>
+          netzwerk: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bereich?: string | null
+          bloecke?: NonNullable<Json>
+          netzwerk?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          bereich?: string | null
+          bloecke?: NonNullable<Json>
+          netzwerk?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      academy_posts: {
+        Row: {
+          autor_id: string
+          created_at: string
+          group_id: string
+          id: string
+          kanal: string
+          parent_id: string | null
+          text: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor_id: string
+          created_at?: string
+          group_id: string
+          id?: string
+          kanal: string
+          parent_id?: string | null
+          text: string
+        }
+        Update: {
+          autor_id?: string
+          created_at?: string
+          group_id?: string
+          id?: string
+          kanal?: string
+          parent_id?: string | null
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_posts_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "academy_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "academy_posts_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "academy_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_profiles: {
+        Row: {
+          created_at: string
+          display_name: string
+          experience_years: number | null
+          id: string
+          plan: string
+          specialization: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_name?: string
+          experience_years?: number | null
+          id?: string
+          plan?: string
+          specialization?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          experience_years?: number | null
+          id?: string
+          plan?: string
+          specialization?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      academy_prompt_answers: {
+        Row: {
+          created_at: string
+          prompt_id: string
+          text: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          prompt_id: string
+          text: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          prompt_id?: string
+          text?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_prompt_answers_prompt_id_fkey"
+            columns: ["prompt_id"]
+            isOneToOne: false
+            referencedRelation: "academy_prompts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_prompt_assignments: {
+        Row: {
+          created_at: string
+          prompt_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          prompt_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          prompt_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_prompt_assignments_prompt_id_fkey"
+            columns: ["prompt_id"]
+            isOneToOne: false
+            referencedRelation: "academy_prompts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_prompts: {
+        Row: {
+          created_at: string
+          created_by: string
+          einordnung: string | null
+          einordnung_at: string | null
+          frage: string
+          group_id: string
+          id: string
+          lesson_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          einordnung?: string | null
+          einordnung_at?: string | null
+          frage: string
+          group_id: string
+          id?: string
+          lesson_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          einordnung?: string | null
+          einordnung_at?: string | null
+          frage?: string
+          group_id?: string
+          id?: string
+          lesson_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_prompts_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "academy_groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "academy_prompts_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "academy_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_pruefer: {
+        Row: {
+          notiz: string | null
+          seit: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          notiz?: string | null
+          seit?: string
+          user_id: string
+        }
+        Update: {
+          notiz?: string | null
+          seit?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      academy_question_keys: {
+        Row: {
+          correct: NonNullable<Json>
+          explanation: string
+          question_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          correct: NonNullable<Json>
+          explanation?: string
+          question_id: string
+          updated_at?: string
+        }
+        Update: {
+          correct?: NonNullable<Json>
+          explanation?: string
+          question_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_question_keys_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: true
+            referencedRelation: "academy_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_questions: {
+        Row: {
+          active: boolean
+          case_text: string | null
+          created_at: string
+          id: string
+          lesson_id: string
+          options: NonNullable<Json>
+          prompt: string
+          sort_order: number
+          type: string
+          updated_at: string
+          academy__public_question: Json | null
+        }
+        ComputedFields: "academy__public_question"
+        Insert: {
+          active?: boolean
+          case_text?: string | null
+          created_at?: string
+          id?: string
+          lesson_id: string
+          options: NonNullable<Json>
+          prompt: string
+          sort_order?: number
+          type: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          case_text?: string | null
+          created_at?: string
+          id?: string
+          lesson_id?: string
+          options?: NonNullable<Json>
+          prompt?: string
+          sort_order?: number
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_questions_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "academy_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_quiz_attempts: {
+        Row: {
+          answers: NonNullable<Json>
+          finished_at: string | null
+          id: string
+          kind: string
+          lesson_id: string | null
+          module_id: string | null
+          pass_pct: number
+          passed: boolean | null
+          question_ids: string[]
+          results: NonNullable<Json>
+          score: number | null
+          started_at: string
+          total: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          finished_at?: string | null
+          id?: string
+          kind: string
+          lesson_id?: string | null
+          module_id?: string | null
+          pass_pct: number
+          passed?: boolean | null
+          question_ids: string[]
+          results?: NonNullable<Json>
+          score?: number | null
+          started_at?: string
+          total: number
+          user_id: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          finished_at?: string | null
+          id?: string
+          kind?: string
+          lesson_id?: string | null
+          module_id?: string | null
+          pass_pct?: number
+          passed?: boolean | null
+          question_ids?: string[]
+          results?: NonNullable<Json>
+          score?: number | null
+          started_at?: string
+          total?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_quiz_attempts_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "academy_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "academy_quiz_attempts_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "academy_modules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_reactions: {
+        Row: {
+          answer_id: string
+          art: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer_id: string
+          art?: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          answer_id?: string
+          art?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_reactions_answer_id_fkey"
+            columns: ["answer_id"]
+            isOneToOne: false
+            referencedRelation: "academy_reflection_answers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_reflection_answers: {
+        Row: {
+          created_at: string
+          id: string
+          reflection_id: string
+          text: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          reflection_id: string
+          text: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          reflection_id?: string
+          text?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_reflection_answers_reflection_id_fkey"
+            columns: ["reflection_id"]
+            isOneToOne: false
+            referencedRelation: "academy_reflections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_reflections: {
+        Row: {
+          created_at: string
+          frage: string
+          group_id: string
+          id: string
+          woche: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          frage: string
+          group_id: string
+          id?: string
+          woche: number
+        }
+        Update: {
+          created_at?: string
+          frage?: string
+          group_id?: string
+          id?: string
+          woche?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_reflections_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "academy_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_review_items: {
+        Row: {
+          created_at: string
+          due_at: string | null
+          last_answered_at: string | null
+          last_correct: boolean | null
+          question_id: string
+          step: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          due_at?: string | null
+          last_answered_at?: string | null
+          last_correct?: boolean | null
+          question_id: string
+          step?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          due_at?: string | null
+          last_answered_at?: string | null
+          last_correct?: boolean | null
+          question_id?: string
+          step?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_review_items_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "academy_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_selbsttests: {
+        Row: {
+          antworten: NonNullable<Json>
+          created_at: string
+          id: string
+          saetze: string[]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          antworten: NonNullable<Json>
+          created_at?: string
+          id?: string
+          saetze: string[]
+          user_id?: string
+        }
+        Update: {
+          antworten?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          saetze?: string[]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      academy_skill_confirmations: {
+        Row: {
+          beleg_art: string
+          beleg_id: string
+          bestaetigt_at: string
+          bestaetigt_von: string
+          faehigkeit: number
+          id: string
+          notiz: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          beleg_art: string
+          beleg_id: string
+          bestaetigt_at?: string
+          bestaetigt_von: string
+          faehigkeit: number
+          id?: string
+          notiz?: string | null
+          user_id: string
+        }
+        Update: {
+          beleg_art?: string
+          beleg_id?: string
+          bestaetigt_at?: string
+          bestaetigt_von?: string
+          faehigkeit?: number
+          id?: string
+          notiz?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      academy_submission_comments: {
+        Row: {
+          autor_id: string
+          created_at: string
+          id: string
+          rolle: string
+          submission_id: string
+          text: string
+        }
+        ComputedFields: never
+        Insert: {
+          autor_id?: string
+          created_at?: string
+          id?: string
+          rolle: string
+          submission_id: string
+          text: string
+        }
+        Update: {
+          autor_id?: string
+          created_at?: string
+          id?: string
+          rolle?: string
+          submission_id?: string
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_submission_comments_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "academy_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_submissions: {
+        Row: {
+          created_at: string
+          eingereicht_at: string | null
+          id: string
+          inhalt: NonNullable<Json>
+          sichtbarkeit: string
+          status: string
+          stueck: number
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          eingereicht_at?: string | null
+          id?: string
+          inhalt?: NonNullable<Json>
+          sichtbarkeit?: string
+          status?: string
+          stueck: number
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          eingereicht_at?: string | null
+          id?: string
+          inhalt?: NonNullable<Json>
+          sichtbarkeit?: string
+          status?: string
+          stueck?: number
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      academy_suchwort_synonyme: {
+        Row: {
+          synonyme: string[]
+          wort: string
+        }
+        ComputedFields: never
+        Insert: {
+          synonyme: string[]
+          wort: string
+        }
+        Update: {
+          synonyme?: string[]
+          wort?: string
+        }
+        Relationships: []
+      }
+      academy_training_sessions: {
+        Row: {
+          abgeschlossen_at: string | null
+          created_at: string
+          geteilt: boolean
+          id: string
+          pflichtpunkte: NonNullable<Json>
+          stufe: number
+          training_key: string
+          user_id: string
+          verlauf: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          abgeschlossen_at?: string | null
+          created_at?: string
+          geteilt?: boolean
+          id?: string
+          pflichtpunkte?: NonNullable<Json>
+          stufe?: number
+          training_key: string
+          user_id?: string
+          verlauf?: NonNullable<Json>
+        }
+        Update: {
+          abgeschlossen_at?: string | null
+          created_at?: string
+          geteilt?: boolean
+          id?: string
+          pflichtpunkte?: NonNullable<Json>
+          stufe?: number
+          training_key?: string
+          user_id?: string
+          verlauf?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      academy_video_progress: {
+        Row: {
+          lesson_id: string
+          max_sekunden: number
+          sekunden: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          lesson_id: string
+          max_sekunden?: number
+          sekunden?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          lesson_id?: string
+          max_sekunden?: number
+          sekunden?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_video_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "academy_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      academy_wartung_versuche: {
+        Row: {
+          answers: NonNullable<Json>
+          credential_id: string
+          finished_at: string | null
+          id: string
+          pass_pct: number
+          passed: boolean | null
+          question_ids: string[]
+          results: NonNullable<Json>
+          score: number | null
+          started_at: string
+          total: number
+          user_id: string
+          zyklus: number
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          credential_id: string
+          finished_at?: string | null
+          id?: string
+          pass_pct?: number
+          passed?: boolean | null
+          question_ids: string[]
+          results?: NonNullable<Json>
+          score?: number | null
+          started_at?: string
+          total: number
+          user_id: string
+          zyklus: number
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          credential_id?: string
+          finished_at?: string | null
+          id?: string
+          pass_pct?: number
+          passed?: boolean | null
+          question_ids?: string[]
+          results?: NonNullable<Json>
+          score?: number | null
+          started_at?: string
+          total?: number
+          user_id?: string
+          zyklus?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_wartung_versuche_credential_id_fkey"
+            columns: ["credential_id"]
+            isOneToOne: false
+            referencedRelation: "academy_credentials"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       accounting_periods: {
         Row: {
           locked_at: string
@@ -17487,6 +19755,564 @@ export type Database = {
         Returns: Json
       }
       abbrecher_neu_erkennen: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy__ab_aktiver_abschluss: {
+        Args: { p_user: string }
+        Returns: string
+      }
+      academy__ab_versuch_json: { Args: { p_id: string }; Returns: Json }
+      academy__ab_wartung_themen: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      academy__absaetze_aufbauen: {
+        Args: { p_lesson?: string }
+        Returns: number
+      }
+      academy__answer_correct: {
+        Args: { p_answer: Json; p_correct: Json; p_type: string }
+        Returns: boolean
+      }
+      academy__betreut: {
+        Args: { p_trainerin: string; p_user: string }
+        Returns: boolean
+      }
+      academy__eintrittskarte: { Args: { p_user: string }; Returns: Json }
+      academy__faehigkeiten: { Args: { p_user: string }; Returns: Json }
+      academy__fk_alle_punkte: {
+        Args: { p_pflichtpunkte: Json }
+        Returns: boolean
+      }
+      academy__fk_bin_trainerin_von: {
+        Args: { p_user: string }
+        Returns: boolean
+      }
+      academy__fk_quellen: {
+        Args: { p_user: string }
+        Returns: {
+          anzahl: number
+          art: string
+          beleg_id: string
+          erfuellt: boolean
+          faehigkeit: number
+          schluessel: string
+          status: string
+          stufe: string
+          ziel_id: string
+        }[]
+      }
+      academy__fk_training_passt: {
+        Args: { p_key: string; p_schluessel: string }
+        Returns: boolean
+      }
+      academy__fk_zuordnung: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          art: string
+          faehigkeit: number
+          schluessel: string
+          stufe: string
+        }[]
+      }
+      academy__gf_eintrag: {
+        Args: { p_prompt: string; p_user: string }
+        Returns: Json
+      }
+      academy__gf_trainerin_name: { Args: { p_group: string }; Returns: string }
+      academy__gleiche_gruppe: {
+        Args: { p_a: string; p_b: string }
+        Returns: boolean
+      }
+      academy__gr_ist_trainerin_von: {
+        Args: { p_group: string; p_user: string }
+        Returns: boolean
+      }
+      academy__gr_mitglied: {
+        Args: { p_group: string; p_user: string }
+        Returns: boolean
+      }
+      academy__gr_reflexion_frage: {
+        Args: { p_woche: number }
+        Returns: string
+      }
+      academy__gr_woche: { Args: { p_group: string }; Returns: number }
+      academy__grade_attempt: {
+        Args: { p_attempt: string }
+        Returns: undefined
+      }
+      academy__gruppe_von: { Args: { p_user: string }; Returns: string }
+      academy__gutschein_grund: {
+        Args: {
+          p_code: string
+          p_paket: string
+          p_sperren: boolean
+          p_uid: string
+        }
+        Returns: Json
+      }
+      academy__ist_trainerin: { Args: { p_user: string }; Returns: boolean }
+      academy__lp_ergebnis: {
+        Args: { p_antworten: Json; p_name: string }
+        Returns: Json
+      }
+      academy__lp_trainerin_name: { Args: { p_user: string }; Returns: string }
+      academy__module_passed: {
+        Args: { p_module: string; p_user: string }
+        Returns: boolean
+      }
+      academy__module_unlocked: {
+        Args: { p_module: string; p_user: string }
+        Returns: boolean
+      }
+      academy__modultest_offen: { Args: { p_user: string }; Returns: boolean }
+      academy__nw_json: {
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["academy_credentials"]["Row"],
+            Database["public"]["Tables"]["academy_credentials"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      academy__nw_status: {
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["academy_credentials"]["Row"],
+            Database["public"]["Tables"]["academy_credentials"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      academy__paket_preis: { Args: { p_paket: string }; Returns: number }
+      academy__plan_bloecke_ok: { Args: { p: Json }; Returns: boolean }
+      academy__public_question: {
+        Args: {
+          q: Omit<
+            Database["public"]["Tables"]["academy_questions"]["Row"],
+            Database["public"]["Tables"]["academy_questions"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      academy__such_ausschnitt_text: { Args: { p: string }; Returns: string }
+      academy__such_terme: {
+        Args: { p_prefix?: boolean; p_text: string }
+        Returns: unknown[]
+      }
+      academy__topic_done: {
+        Args: { p_lesson: string; p_user: string }
+        Returns: boolean
+      }
+      academy__tr_ist_lernpartner: {
+        Args: { p_user: string }
+        Returns: boolean
+      }
+      academy__trainerin_name: { Args: { p_user: string }; Returns: string }
+      academy__trainerin_von: {
+        Args: { p_trainerin: string; p_user: string }
+        Returns: boolean
+      }
+      academy__tw_ist_trainerin: {
+        Args: { p_group: string; p_user: string }
+        Returns: boolean
+      }
+      academy__tw_name: { Args: { p_user: string }; Returns: string }
+      academy__tw_trainerin_von: {
+        Args: { p_trainerin: string; p_user: string }
+        Returns: boolean
+      }
+      academy__tw_woche: { Args: { p_starts_on: string }; Returns: number }
+      academy__um_gleiche_gruppe: { Args: { p_user: string }; Returns: boolean }
+      academy__um_inhalt_leer: { Args: { p_inhalt: Json }; Returns: boolean }
+      academy__um_ist_lernpartner: {
+        Args: { p_user: string }
+        Returns: boolean
+      }
+      academy__werktage_plus: {
+        Args: { p_n: number; p_tag: string }
+        Returns: string
+      }
+      academy__zl_bescheid: { Args: { p_attempt: string }; Returns: string }
+      academy__zl_habe_bewertet: {
+        Args: { p_attempt: string }
+        Returns: boolean
+      }
+      academy__zl_kurzname: { Args: { p_user: string }; Returns: string }
+      academy__zl_leer: { Args: { p_inhalt: Json }; Returns: boolean }
+      academy__zl_probe_json: { Args: { p_attempt: string }; Returns: Json }
+      academy__zl_pruef_hindernis: {
+        Args: { p_attempt: string; p_pruefer: string }
+        Returns: string
+      }
+      academy__zl_start_hindernis: { Args: { p_user: string }; Returns: string }
+      academy__zl_stationen: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          nr: number
+          titel: string
+        }[]
+      }
+      academy__zl_teile_offen: { Args: { p_teile: Json }; Returns: number[] }
+      academy__zl_trainings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          faehigkeit: number
+          key: string
+          titel: string
+        }[]
+      }
+      academy_absaetze_neu_aufbauen: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      academy_abschluss_ausstellen: { Args: { p_name: string }; Returns: Json }
+      academy_absprache_speichern: { Args: { p_text: string }; Returns: Json }
+      academy_alumni_antworten: {
+        Args: { p_fall: string; p_text: string }
+        Returns: Json
+      }
+      academy_alumni_beitreten: { Args: { p_gruppe: string }; Returns: Json }
+      academy_alumni_fall_posten: {
+        Args: { p_text: string; p_titel: string }
+        Returns: Json
+      }
+      academy_alumni_verlassen: { Args: { p_gruppe: string }; Returns: Json }
+      academy_answer: {
+        Args: { p_answer: Json; p_attempt: string; p_question: string }
+        Returns: Json
+      }
+      academy_arbeitsprobe: { Args: Record<PropertyKey, never>; Returns: Json }
+      academy_arbeitsprobe_abgeben: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_arbeitsprobe_ki: { Args: { p_text: string }; Returns: Json }
+      academy_arbeitsprobe_speichern: {
+        Args: { p_fertig?: boolean; p_inhalt: Json; p_teil: number }
+        Returns: Json
+      }
+      academy_arbeitsprobe_starten: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_beispiel_uebernehmen: {
+        Args: { p_beispiel: string }
+        Returns: Json
+      }
+      academy_bescheid: { Args: Record<PropertyKey, never>; Returns: Json }
+      academy_betreue_ich: { Args: { p_user: string }; Returns: boolean }
+      academy_bewerbung_einreichen: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_bewerbung_einreichen_check: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_bewerbung_einreichen_ohne_gespraech: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_bewerbung_entscheiden: {
+        Args: {
+          p_begruendung: string
+          p_group: string
+          p_id: string
+          p_status: string
+        }
+        Returns: Json
+      }
+      academy_bewerbung_termin_bestaetigen: {
+        Args: { p_id: string }
+        Returns: Json
+      }
+      academy_bogen_abgeben: { Args: { p_attempt: string }; Returns: Json }
+      academy_bogen_speichern: {
+        Args: { p_attempt: string; p_stationen: Json }
+        Returns: Json
+      }
+      academy_buchen: {
+        Args: {
+          p_name: string
+          p_ort: string
+          p_plz: string
+          p_strasse: string
+        }
+        Returns: Json
+      }
+      academy_buchen_mit_gutschein: { Args: { p_code: string }; Returns: Json }
+      academy_course_state: { Args: { p_slug: string }; Returns: Json }
+      academy_direktnachricht_gelesen: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      academy_direktnachricht_senden: {
+        Args: { p_an: string; p_group: string; p_text: string }
+        Returns: string
+      }
+      academy_eichung: { Args: Record<PropertyKey, never>; Returns: Json }
+      academy_eichung_abgeben: { Args: { p_antworten: Json }; Returns: Json }
+      academy_einspruch_einlegen: { Args: { p_text: string }; Returns: Json }
+      academy_eintrittskarte: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_erinnerungen_heute: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_faehigkeit_bestaetigen: {
+        Args: {
+          p_beleg_art: string
+          p_beleg_id: string
+          p_notiz?: string
+          p_nr: number
+          p_user: string
+        }
+        Returns: Json
+      }
+      academy_faehigkeit_zuruecknehmen: {
+        Args: { p_nr: number; p_user: string }
+        Returns: Json
+      }
+      academy_faehigkeiten_von: { Args: { p_user: string }; Returns: Json }
+      academy_finish_attempt: { Args: { p_attempt: string }; Returns: Json }
+      academy_frag: { Args: { p_frage: string }; Returns: Json }
+      academy_frag_ueben: {
+        Args: { p_frage?: string; p_lesson: string }
+        Returns: Json
+      }
+      academy_funnel_stand: { Args: Record<PropertyKey, never>; Returns: Json }
+      academy_gespraech_buchen: { Args: { p_slot: string }; Returns: Json }
+      academy_gespraech_termin_anlegen: {
+        Args: { p_dauer?: number; p_tag: string; p_zeit: string }
+        Returns: string
+      }
+      academy_gespraech_termin_loeschen: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      academy_gf_mir_zugeteilt: { Args: { p_prompt: string }; Returns: boolean }
+      academy_gf_trainerin_der_frage: {
+        Args: { p_prompt: string }
+        Returns: boolean
+      }
+      academy_gr_antwort_sichtbar: {
+        Args: { p_answer: string }
+        Returns: boolean
+      }
+      academy_gr_mitglied: { Args: { p_group: string }; Returns: boolean }
+      academy_gr_trainerin_von: { Args: { p_group: string }; Returns: boolean }
+      academy_gruppe_post_loeschen: {
+        Args: { p_post: string }
+        Returns: undefined
+      }
+      academy_gruppe_posten: {
+        Args: { p_kanal: string; p_parent?: string; p_text: string }
+        Returns: string
+      }
+      academy_gruppe_raum: { Args: Record<PropertyKey, never>; Returns: Json }
+      academy_gruppenfrage_antworten: {
+        Args: { p_prompt: string; p_text: string }
+        Returns: Json
+      }
+      academy_gruppenfrage_einordnen: {
+        Args: { p_prompt: string; p_text: string }
+        Returns: undefined
+      }
+      academy_gruppenfrage_offen: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_gruppenfrage_stellen: {
+        Args: { p_frage: string; p_group: string; p_lesson: string }
+        Returns: Json
+      }
+      academy_gruppenfrage_thema: { Args: { p_lesson: string }; Returns: Json }
+      academy_gutschein_anlegen: {
+        Args: {
+          p_code: string
+          p_gueltig_bis: string
+          p_max: number
+          p_notiz: string
+          p_paket: string
+        }
+        Returns: Json
+      }
+      academy_gutschein_pruefen: { Args: { p_code: string }; Returns: Json }
+      academy_gutschein_sperren: {
+        Args: { p_gesperrt: boolean; p_id: string }
+        Returns: Json
+      }
+      academy_gutscheine_liste: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_hat_aktiven_abschluss: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      academy_in_meiner_gruppe: { Args: { p_user: string }; Returns: boolean }
+      academy_ist_pruefer: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      academy_ist_trainerin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      academy_lernpartner_feedback: {
+        Args: {
+          p_aenderung: string
+          p_rubrik: Json
+          p_staerke: string
+          p_submission: string
+        }
+        Returns: string
+      }
+      academy_lernpartner_stuecke: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_lernpartner_zuordnen: {
+        Args: { p_group: string; p_partner: string; p_user: string }
+        Returns: undefined
+      }
+      academy_lp_review_gegeben: {
+        Args: { p_submission: string }
+        Returns: boolean
+      }
+      academy_mein_abschluss: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_mein_platz: { Args: Record<PropertyKey, never>; Returns: Json }
+      academy_meine_direktnachrichten: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_meine_faehigkeiten: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_meine_gruppe: { Args: Record<PropertyKey, never>; Returns: Json }
+      academy_nachweis_oeffentlich: {
+        Args: { p_oeffentlich: boolean }
+        Returns: Json
+      }
+      academy_nachweis_pruefen: { Args: { p_nummer: string }; Returns: Json }
+      academy_paket_waehlen: { Args: { p_paket: string }; Returns: Json }
+      academy_platz_annehmen: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_platz_zurueckgeben: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_pruefen_fall: { Args: { p_attempt: string }; Returns: Json }
+      academy_pruefen_liste: { Args: Record<PropertyKey, never>; Returns: Json }
+      academy_pruefung_buchen: { Args: { p_slot: string }; Returns: Json }
+      academy_pruefungstermine: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_reflexion_antworten: {
+        Args: { p_text: string; p_woche: number }
+        Returns: string
+      }
+      academy_reflexion_frage_setzen: {
+        Args: { p_frage: string; p_group: string; p_woche: number }
+        Returns: undefined
+      }
+      academy_reflexion_hilfreich: {
+        Args: { p_answer: string }
+        Returns: boolean
+      }
+      academy_review_answer: {
+        Args: { p_answer: Json; p_question: string }
+        Returns: Json
+      }
+      academy_review_today: { Args: { p_limit?: number }; Returns: Json }
+      academy_rueckzahlung_gelesen: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_runde_loeschen: { Args: { p_id: string }; Returns: undefined }
+      academy_runde_speichern: {
+        Args: {
+          p_ablauf?: string
+          p_bis: string
+          p_folien_url?: string
+          p_group: string
+          p_id: string
+          p_join_url?: string
+          p_nacharbeit?: string
+          p_nacharbeit_bis?: string
+          p_nr: number
+          p_recording_min?: number
+          p_recording_url?: string
+          p_tag: string
+          p_titel: string
+          p_von: string
+        }
+        Returns: string
+      }
+      academy_start_attempt: {
+        Args: { p_kind: string; p_ref: string }
+        Returns: Json
+      }
+      academy_suche: { Args: { p_q: string }; Returns: Json }
+      academy_trainerin_abgabe: {
+        Args: { p_submission: string }
+        Returns: Json
+      }
+      academy_trainerin_abgaben: { Args: { p_group: string }; Returns: Json }
+      academy_trainerin_bewerbungen: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_trainerin_gruppen: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      academy_trainerin_uebersicht: { Args: { p_group: string }; Returns: Json }
+      academy_uebungsmandat: { Args: Record<PropertyKey, never>; Returns: Json }
+      academy_uebungsmandat_bearbeiten: {
+        Args: { p_stueck: number }
+        Returns: Json
+      }
+      academy_uebungsmandat_einreichen: {
+        Args: { p_sichtbarkeit: string; p_stueck: number }
+        Returns: Json
+      }
+      academy_uebungsmandat_kommentieren: {
+        Args: { p_submission: string; p_text: string }
+        Returns: string
+      }
+      academy_uebungsmandat_speichern: {
+        Args: { p_inhalt: Json; p_sichtbarkeit?: string; p_stueck: number }
+        Returns: Json
+      }
+      academy_uebungsmandat_status_setzen: {
+        Args: { p_status: string; p_submission: string }
+        Returns: undefined
+      }
+      academy_video_merken: {
+        Args: { p_lesson: string; p_sekunden: number }
+        Returns: Json
+      }
+      academy_wartung_abschliessen: {
+        Args: { p_attempt: string }
+        Returns: Json
+      }
+      academy_wartung_antworten: {
+        Args: { p_answer: Json; p_attempt: string; p_question: string }
+        Returns: Json
+      }
+      academy_wartung_starten: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }

@@ -1,0 +1,63 @@
+/* W18 · Suche über alles. Nur Werte aus academy.css (var(--ak-…)), Klassen mit Präfix suche-.
+   Der Lupen-Knopf steht in .ak-nav und übernimmt dort Größe und Farben (40 px). */
+
+.suche-knopf { min-width: 40px; justify-content: center; }
+.suche-knopf svg { flex: none; }
+
+.suche-schleier {
+  position: fixed; inset: 0; z-index: 79; background: color-mix(in srgb, var(--ak-tx) 22%, transparent);
+  animation: suche-blenden 0.16s var(--ak-leicht) both;
+}
+.suche-dialog {
+  position: fixed; z-index: 80; top: 12vh; left: 50%; display: flex; flex-direction: column;
+  width: min(640px, calc(100% - 32px)); max-height: 72vh; transform: translateX(-50%);
+  border: 1px solid var(--ak-ln); border-radius: var(--ak-r); background: var(--ak-bg);
+  font-family: var(--ak-ft); color: var(--ak-tx); overflow: hidden;
+  animation: suche-rein 0.18s var(--ak-leicht) both;
+}
+@keyframes suche-blenden { from { opacity: 0; } }
+@keyframes suche-rein { from { opacity: 0; transform: translate(-50%, -6px); } }
+
+.suche-kopf { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 18px; border-bottom: 1px solid var(--ak-ln); }
+.suche-lupe { flex: none; color: var(--ak-ls); }
+.suche-feld {
+  flex: 1; min-width: 0; min-height: 48px; border: 0; background: none; color: var(--ak-tx);
+  font: inherit; font-size: 18px; outline: none; -webkit-appearance: none; appearance: none;
+}
+.suche-feld::-webkit-search-cancel-button { display: none; }
+/* Fokus zeigt die ganze Kopfzeile des Dialogs statt eines Rahmens im Rahmen */
+.academy-shell .suche-feld:focus-visible { outline: none; }
+.suche-kopf:focus-within { border-bottom-color: var(--ak-tx); }
+.suche-feld::placeholder { color: var(--ak-ls); }
+.suche-zu { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--ak-ls); cursor: pointer; }
+.suche-zu:hover { background: var(--ak-fl2); color: var(--ak-tx); }
+
+.suche-liste { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 6px 8px 10px; }
+.suche-gruppe + .suche-gruppe { margin-top: 6px; }
+.suche-gruppe-titel { margin: 0; padding: 10px 10px 6px; font-size: 13px; font-weight: 600; color: var(--ak-ls); }
+.suche-option {
+  display: grid; gap: 4px; min-height: 44px; padding: 10px; border-radius: var(--ak-r-klein); cursor: pointer;
+}
+.suche-option[aria-selected="true"] { background: var(--ak-fl2); }
+.suche-zeile-titel { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 16px; font-weight: 500; }
+.suche-symbol { flex: none; color: var(--ak-ls); }
+.suche-nr { color: var(--ak-ls); font-weight: 500; }
+.suche-chip { flex: none; height: 24px; margin-left: auto; font-size: 12px; }
+.suche-ausschnitt {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  padding-left: 24px; font-size: 14px; line-height: 1.45; color: var(--ak-ls);
+}
+.suche-mehr { padding-left: 24px; font-size: 13px; color: var(--ak-ls); }
+.suche-mark { background: none; color: var(--ak-tx); font-weight: 600; text-decoration: underline; text-decoration-color: var(--ak-ak); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.suche-leer { margin: 0; padding: 18px 10px; color: var(--ak-ls); }
+
+.suche-fuss { display: flex; gap: 16px; margin: 0; padding: 10px 18px; border-top: 1px solid var(--ak-ln); }
+.suche-fuss kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border: 1px solid var(--ak-ln); border-radius: 6px; font: inherit; font-size: 12px; color: var(--ak-tx); }
+
+@media (max-width: 640px) {
+  .suche-dialog { top: 0; left: 0; width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; transform: none; animation-name: suche-blenden; }
+  .suche-fuss { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .suche-schleier, .suche-dialog { animation: none; }
+}

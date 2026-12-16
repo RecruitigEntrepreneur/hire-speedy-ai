@@ -596,6 +596,188 @@
       "when": 1796387720847,
       "tag": "0084_stelle_nach_besetzung",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1797347505502,
+      "tag": "0085_academy_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797347538277,
+      "tag": "0086_academy_ausbildung",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797347555811,
+      "tag": "0087_academy_lernweg",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797356104236,
+      "tag": "0088_academy_gruppen",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797356123523,
+      "tag": "0089_academy_selbsttest",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797356138873,
+      "tag": "0090_academy_eignung",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1797356154054,
+      "tag": "0091_academy_platz",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797356167330,
+      "tag": "0092_academy_start",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1797356180345,
+      "tag": "0093_academy_video",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1797356193538,
+      "tag": "0094_academy_fragen",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1797356206220,
+      "tag": "0095_academy_suche",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1797356219543,
+      "tag": "0096_academy_erinnerungen",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1797356232543,
+      "tag": "0097_academy_uebungsmandat",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1797356246979,
+      "tag": "0098_academy_training",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1797356259942,
+      "tag": "0099_academy_beispiele",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1797356274886,
+      "tag": "0100_academy_gruppe_raum",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1797356289127,
+      "tag": "0101_academy_gruppenfrage",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1797356302599,
+      "tag": "0102_academy_lernpartner",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1797356316140,
+      "tag": "0103_academy_faehigkeiten",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1797356329842,
+      "tag": "0104_academy_zulassung",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1797356343936,
+      "tag": "0105_academy_nachweis",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1797356357333,
+      "tag": "0106_academy_abschluss",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1797356370847,
+      "tag": "0107_academy_trainerin",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1797454435598,
+      "tag": "0108_academy_funnel",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1797454521574,
+      "tag": "0109_academy_gutscheine",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1797456503909,
+      "tag": "0110_academy_zusage_ohne_gruppe",
+      "breakpoints": true
     }
   ]
 }

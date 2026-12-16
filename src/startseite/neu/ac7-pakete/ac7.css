@@ -1,0 +1,29 @@
+/* Akademie C, Sektion 7 „Wähl deine Begleitung“: baut auf ab3.css auf. Nur Token aus stil.css. */
+.ac7-reihe { align-items: stretch; padding-top: 16px; }
+.ac7-karte { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+.ac7 h3.ac7-name { font-size: clamp(24px, 2.1vw, 30px); font-weight: var(--mu-hw); color: var(--mu-tx); margin: 0; }
+.ac7-satz { margin: 10px 0 0; font-size: 17px; line-height: 1.4; color: var(--mu-ls); }
+.ac7 .ac7-inhalt li { border-bottom-style: solid; line-height: 1.4; color: var(--mu-tx); }
+.ac7 .ac7-inhalt li.ac7-davor { font-size: 15px; color: var(--mu-ls); }
+.ac7 .ac7-preis { color: var(--mu-tx); font-variant-numeric: tabular-nums; }
+.ac7-top { border: 2px solid var(--mu-ak); box-shadow: 0 30px 60px -36px color-mix(in srgb, var(--mu-ak) 60%, transparent); }
+.ac7-top:hover { border-color: var(--mu-ak); }
+.ac7-marke { position: absolute; top: 0; left: clamp(22px, 2.4vw, 36px); transform: translateY(-50%); padding: 6px 14px; border-radius: 999px; background: var(--mu-ak); color: var(--mu-akt); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.ac7 { --ac7-lila: #8e5cf6; }
+.mu[data-modus="dunkel"] .ac7 { --ac7-lila: #b79bff; }
+.ac7-farbwort { background: linear-gradient(90deg, var(--mu-ak), var(--ac7-lila)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ac7 .ac7-knopf-rand { background: var(--mu-bg); color: var(--mu-tx); box-shadow: inset 0 0 0 1px var(--mu-ls); }
+.ac7 .ac7-knopf-rand:hover { filter: none; box-shadow: inset 0 0 0 1px var(--mu-tx); }
+.ac7-band { display: grid; gap: 6px; justify-items: center; margin-top: clamp(24px, 3vw, 40px); padding: clamp(24px, 3vw, 40px); border: 2px solid var(--mu-ak); border-radius: var(--mu-r); background: var(--mu-bg); text-align: center; }
+.ac7-band p { margin: 0; }
+.ac7-band-titel { font-family: var(--mu-fh), sans-serif; font-size: clamp(24px, 2.6vw, 38px); font-weight: var(--mu-hw); letter-spacing: var(--mu-hs); line-height: 1.15; color: var(--mu-tx); }
+.ac7-band-satz { font-size: 18px; line-height: 1.5; color: var(--mu-ls); }
+.ac7-zeile { margin: 18px 0 0; text-align: center; font-size: 16px; line-height: 1.5; color: var(--mu-ls); }
+/* Handy (15.12.2026, Marko): die drei Karten nebeneinander zum Wischen, die nächste Karte schaut rechts hervor. */
+@media (max-width: 899px) {
+  .ac7 .ac7-reihe { display: flex; grid-template-columns: none; gap: 12px; margin-left: calc(-1 * var(--mu-rand)); margin-right: calc(-1 * var(--mu-rand)); padding: 16px var(--mu-rand) 28px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--mu-rand); -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .ac7 .ac7-reihe::-webkit-scrollbar { display: none; }
+  .ac7 .ac7-karte { flex: 0 0 84%; scroll-snap-align: start; }
+  .ac7-band { margin-top: 4px; }
+  .ac7 .ac7-karte .mu-knopf { padding: 0 10px; font-size: 16px; white-space: nowrap; }
+}

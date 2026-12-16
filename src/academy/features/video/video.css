@@ -1,0 +1,70 @@
+/* W15 · Video-Lektion. Nur Werte aus academy.css (var(--ak-…)), Klassen mit Präfix video-. */
+
+.video-bild { aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--ak-r); background: var(--ak-tx); }
+.video-bild video, .video-bild iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--ak-tx); }
+/* „Nur hören“: Bild aus, Ton läuft weiter (das <video> bleibt im Dokument) */
+.video-bild[data-aus="true"] { height: 0; aspect-ratio: auto; }
+.video-bild video::cue { font-family: var(--ak-ft); }
+
+.video-hoeren {
+  display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: var(--ak-r); background: var(--ak-karte); box-shadow: inset 0 0 0 1px var(--ak-kante);
+}
+.video-rund {
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid var(--ak-ln); border-radius: 50%;
+  background: var(--ak-bg); color: var(--ak-tx); cursor: pointer;
+}
+.video-rund:hover { border-color: var(--ak-ls); }
+.video-rund-gross { width: 52px; height: 52px; border-color: var(--ak-tx); background: var(--ak-tx); color: var(--ak-bg); }
+.video-rund-gross:hover { border-color: var(--ak-tx); }
+
+/* Kapitelleiste: Segmente nach Länge, das aktuelle schwarz */
+.video-leiste { display: flex; gap: 3px; margin-top: 12px; }
+.video-segment { display: flex; align-items: center; min-width: 6px; height: 20px; cursor: pointer; }
+.video-segment i { display: block; width: 100%; height: 6px; border-radius: var(--ak-rk); background: var(--ak-fl2); transition: background 0.2s; }
+.video-segment:hover i { background: var(--ak-ln); }
+.video-segment[data-jetzt="true"] i { background: var(--ak-tx); }
+
+.video-kapitel { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 2px 0 0; padding: 0; list-style: none; }
+.video-kapitel li { display: inline-flex; align-items: center; }
+.video-kapitel button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; border: 0; background: none;
+  font: inherit; font-size: 14px; color: var(--ak-ls); cursor: pointer; text-align: left;
+}
+.video-kapitel button:hover { color: var(--ak-tx); }
+.video-kapitel button[aria-current="true"] { color: var(--ak-tx); font-weight: 600; }
+
+.video-werkzeuge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.video-tempo { display: inline-flex; padding: 3px; border-radius: var(--ak-rk); background: var(--ak-karte); box-shadow: inset 0 0 0 1px var(--ak-kante); }
+.video-tempo button {
+  min-width: 52px; min-height: 38px; padding: 0 10px; border: 0; border-radius: var(--ak-rk); background: none;
+  font: inherit; font-size: 14px; font-weight: 500; color: var(--ak-ls); cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.video-tempo button[aria-pressed="true"] { background: var(--ak-bg); color: var(--ak-tx); outline: 1px solid var(--ak-ln); }
+.video-schalter {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--ak-ln);
+  border-radius: var(--ak-rk); background: var(--ak-bg); font: inherit; font-size: 14px; font-weight: 500; color: var(--ak-tx); cursor: pointer;
+}
+.video-schalter:hover { background: var(--ak-fl2); }
+.video-schalter[aria-pressed="true"] { border-color: var(--ak-tx); background: var(--ak-tx); color: var(--ak-bg); }
+
+/* Transkript: aktuelle Zeile hervorgehoben, Klick springt */
+.video-transkript {
+  position: relative; max-height: 320px; overflow-y: auto; margin-top: 16px; padding: 6px;
+  border: 1px solid var(--ak-ln); border-radius: var(--ak-r); overscroll-behavior: contain;
+}
+.video-zeile {
+  display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; width: 100%; min-height: 44px; padding: 10px;
+  border: 0; border-radius: var(--ak-r-klein); background: none; font: inherit; font-size: 16px; line-height: 1.5;
+  color: var(--ak-ls); text-align: left; cursor: pointer; transition: background 0.15s, color 0.15s;
+}
+.video-zeile:hover { color: var(--ak-tx); }
+.video-zeile[aria-current="true"] { background: var(--ak-fl2); color: var(--ak-tx); }
+.video-zeit { font-size: 13px; padding-top: 3px; color: var(--ak-ls); }
+
+.video-marke { height: 32px; border: 0; cursor: pointer; color: var(--ak-tx); }
+.video-weg { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--ak-ls); cursor: pointer; }
+.video-weg:hover { color: var(--ak-tx); background: var(--ak-fl2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .video-segment i, .video-zeile { transition: none; }
+}

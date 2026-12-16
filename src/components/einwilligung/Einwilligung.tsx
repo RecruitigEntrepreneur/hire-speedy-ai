@@ -25,6 +25,9 @@ import { MatchuntLogo } from '@/components/ui/MatchuntLogo';
  * davor war Marko zu viel: „ohne die blaue Farbe im Hintergrund, dass es neutral bleibt“); Ablehnen und Zustimmen
  * als zwei gleich große, gleich blaue Knöpfe („Nein, danke“ · „Ja, gern helfen“, rechtlich gleichwertig), die
  * Einstellungen als Link darunter. Nach „Ja“ bedankt sich das Fenster kurz und schließt dann.
+ * 16.12.2026 (Marko: „ja gerne blau und nein danke weiss“): in der ersten Frage ist „Nein, danke“ jetzt weiß mit
+ * blauem Rahmen, „Ja, gern helfen“ bleibt blau. Hinweis vorher gegeben: Behörden (DSK, EDPB) werten ungleich
+ * gestaltete Knöpfe als Lenkung zur Zustimmung. In den Einstellungen bleiben Ablehnen und Akzeptieren gleich.
  */
 export function Einwilligung({ ort, ersteFrage }: { ort: Ort; ersteFrage?: boolean }) {
   const roh = useEinwilligungRoh();
@@ -103,7 +106,8 @@ export function Einwilligung({ ort, ersteFrage }: { ort: Ort; ersteFrage?: boole
     setZentrale(null);
   };
 
-  // Ablehnen und Zustimmen immer gleich (voll, blau); nur „Auswahl speichern“ ist hell.
+  // Erste Frage: „Nein, danke“ hell, „Ja, gern helfen“ voll (16.12.2026). Einstellungen: Ablehnen und Zustimmen voll,
+  // „Auswahl speichern“ hell.
   const knopf = 'min-h-11 rounded-full px-5 py-2.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2';
   const voll = `${knopf} bg-[#0071e3] text-white hover:bg-[#0062c4]`;
   const leer = `${knopf} border border-[#0071e3]/40 bg-white text-[#0071e3] hover:bg-[#0071e3]/5`;
@@ -144,9 +148,9 @@ export function Einwilligung({ ort, ersteFrage }: { ort: Ort; ersteFrage?: boole
               {t.e1.text}
               {zusatzNamen.length > 0 && <> {zt.ausserdem} {zusatzNamen.join(', ')}.</>}
             </p>
-            {/* Zwei gleich starke Knöpfe: Nein links, Ja rechts (wo der Blick beim Lesen endet) */}
+            {/* Zwei gleich große Knöpfe: Nein links (weiß), Ja rechts (blau, wo der Blick beim Lesen endet) */}
             <div className="mt-5 grid grid-cols-2 gap-2">
-              <button type="button" className={voll} onClick={() => fertig(nichts(), 'keine')}>{t.e1.ablehnen}</button>
+              <button type="button" className={leer} onClick={() => fertig(nichts(), 'keine')}>{t.e1.ablehnen}</button>
               <button type="button" className={voll} onClick={() => { fertig(alles(werkzeuge ?? {}), 'alle'); setDank(true); }}>{t.e1.akzeptieren}</button>
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500">

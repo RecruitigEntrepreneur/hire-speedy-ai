@@ -1,0 +1,20 @@
+/* Akademie C, „Nach dem Abschluss“: Zeitstrahl aus ak23.css, hier Kopf, die fünf Schritte und der Fuß. */
+.ac6-kopf { display: grid; gap: clamp(14px, 1.6vw, 20px); max-width: 46em; }
+.ac6-kopf .mu-text { color: var(--mu-ls); }
+.ac6-raster { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: start; margin-top: clamp(36px, 4.5vw, 64px); }
+.ac6-spalte { min-width: 0; }
+.ac6-dach { margin: 0 0 clamp(18px, 2vw, 26px); font-size: 15px; font-weight: 600; color: var(--mu-ak); }
+.ac6-schritte { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--mu-ln); border-radius: var(--mu-r); overflow: hidden; }
+.ac6-schritte li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 16px clamp(14px, 1.6vw, 20px); border-top: 1px solid var(--mu-ln); }
+.ac6-schritte li:first-child { border-top: 0; }
+.ac6-nr { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--mu-fl); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ac6-inhalt { display: grid; gap: 3px; min-width: 0; }
+.ac6-inhalt b { font-size: clamp(16.5px, 1.3vw, 18.5px); font-weight: 600; line-height: 1.3; }
+.ac6-inhalt span { font-size: 15px; line-height: 1.45; color: var(--mu-ls); text-wrap: pretty; }
+.ac6-hilfe { margin-top: 3px; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--mu-ak) 9%, var(--mu-bg)); color: var(--mu-ak); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.ac6 .ac6-hinweis { margin-top: 14px; color: var(--mu-ls); }
+.ac6 .ak23-was { font-size: clamp(16.5px, 1.3vw, 19px); }
+.ac6-fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 32px; margin-top: clamp(32px, 4vw, 52px); }
+.ac6-fuss .ak23-ruecklage { margin: 0; flex: 1 1 320px; max-width: 40em; }
+@media (max-width: 899px) { .ac6-raster { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 479px) { .ac6-schritte li { grid-template-columns: 30px minmax(0, 1fr); } .ac6-hilfe { grid-column: 2; justify-self: start; } }

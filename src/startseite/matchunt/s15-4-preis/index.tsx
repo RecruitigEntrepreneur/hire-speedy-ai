@@ -2,4 +2,5 @@
 import { PreisGeschwaerzt } from "../s15-3-preis/PreisGeschwaerzt";
 import "./s154.css";
 
-export default function PreisErfolgsbasiert() { return <PreisGeschwaerzt erfolg />; }
+// 13.12.2026 (Marko): auf der Startseite hält die Seite beim Hereinscrollen an, bis die Animation fertig ist.
+export default function PreisErfolgsbasiert() { return <PreisGeschwaerzt erfolg halten />; }

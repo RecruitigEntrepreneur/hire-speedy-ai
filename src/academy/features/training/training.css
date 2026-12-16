@@ -1,0 +1,85 @@
+/* W4 · Trainingsraum (Präfix training-, nur Werte aus academy.css) */
+
+/* Festes Band „Übung“ direkt unter der Kopfzeile */
+.training-band { position: sticky; top: 64px; z-index: 30; text-align: center; border-bottom: 1px solid var(--ak-ln); }
+.training-weit { max-width: 980px; }
+.training-h1 { font-size: clamp(30px, 3.6vw, 44px); }
+.training-zeile { grid-template-columns: 32px minmax(0, 1fr) auto; }
+.training-zeile .ak-nr svg { width: 15px; height: 15px; }
+@media (max-width: 520px) {
+  .training-zeile { grid-template-columns: 32px minmax(0, 1fr); }
+  .training-zeile > .ak-chip { grid-column: 2; justify-self: start; }
+}
+
+/* Persona */
+.training-persona { display: flex; align-items: flex-start; gap: 14px; }
+.training-bild {
+  display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 50%;
+  background: var(--ak-fl2); color: var(--ak-ls); font-weight: 600; letter-spacing: 0.02em;
+}
+.training-bild.klein { width: 40px; height: 40px; font-size: 14px; }
+.training-etikett { height: 24px; font-size: 12px; background: var(--ak-bg); border: 1px solid var(--ak-ln); }
+.training-punkte { display: grid; gap: 8px; padding: 0; list-style: none; }
+.training-punkte li { display: flex; align-items: center; gap: 10px; }
+.training-punkte li::before { content: ""; width: 8px; height: 8px; flex: none; border-radius: 50%; border: 1.5px solid var(--ak-ls); }
+
+/* Anruf */
+.training-anruf-raster { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 900px) {
+  .training-anruf-raster { grid-template-columns: minmax(0, 1fr) 230px; }
+  .training-spick { position: sticky; top: 120px; }
+}
+.training-anruf { border: 1px solid var(--ak-ln); border-radius: var(--ak-r); padding: clamp(16px, 3vw, 24px); background: var(--ak-bg); min-width: 0; }
+.training-anruf-kopf { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--ak-ln); }
+.training-uhr { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.training-auflegen { color: var(--ak-fehler); border-color: color-mix(in srgb, var(--ak-fehler) 40%, var(--ak-ln)); }
+@media (max-width: 520px) {
+  .training-anruf-kopf { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .training-auflegen { grid-column: 1 / -1; width: 100%; min-height: 44px; }
+}
+.training-einstieg { margin: 14px 0 0; padding: 10px 14px; border-radius: var(--ak-r-klein); background: var(--ak-karte); box-shadow: inset 0 0 0 1px var(--ak-kante); font-size: 15px; }
+
+.training-chat { display: grid; gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; }
+.training-satz { display: grid; gap: 4px; max-width: 88%; }
+.training-satz[data-wer="du"] { justify-self: end; justify-items: end; }
+.training-satz-kopf { font-size: 12px; color: var(--ak-ls); }
+.training-blase { padding: 10px 14px; border-radius: 16px; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.training-satz[data-wer="brandt"] .training-blase { background: var(--ak-karte); box-shadow: inset 0 0 0 1px var(--ak-kante); border-top-left-radius: 6px; }
+.training-satz[data-wer="du"] .training-blase { background: var(--ak-bg); border: 1px solid var(--ak-ln); border-top-right-radius: 6px; }
+.training-tippt { color: var(--ak-ls); animation: training-atmen 1.2s ease-in-out infinite; }
+@keyframes training-atmen { 50% { opacity: 0.45; } }
+
+.training-wahl { margin: 20px 0 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--ak-ln); min-width: 0; }
+.training-wahl > legend { float: left; width: 100%; padding: 0; }
+.training-wahl > div { clear: both; }
+.training-option { min-height: 52px; line-height: 1.45; }
+.training-ende { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--ak-ln); }
+
+/* Spickzettel (Stufe 1) und Stichworte (ab Stufe 2) */
+.training-spick { padding: 16px 18px; border-radius: var(--ak-r); background: var(--ak-karte); box-shadow: inset 0 0 0 1px var(--ak-kante); font-size: 15px; }
+.training-spick ul { padding: 0; list-style: none; }
+.training-spick-zeile { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; color: var(--ak-ls); }
+.training-spick-zeile > span:first-child { display: grid; place-items: center; height: 22px; }
+.training-spick-zeile[data-ok] { color: var(--ak-tx); }
+.training-spick-zeile[data-ok] svg { color: var(--ak-ok-tx); }
+.training-spick-punkt { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--ak-ls); }
+
+/* Danach */
+.training-fokus:focus { outline: none; }
+.training-karte { padding: 18px 20px; }
+.training-karte[data-status="nicht"] { border-left: 3px solid var(--ak-fehler); }
+.training-karte[data-status="erfuellt"] { border-left: 3px solid var(--ak-ok); }
+.training-zitat { margin: 12px 0 0; padding-left: 12px; border-left: 2px solid var(--ak-ln); color: var(--ak-tx); }
+.training-besser { margin: 12px 0 0; padding: 10px 14px; border-radius: var(--ak-r-klein); background: var(--ak-karte); box-shadow: inset 0 0 0 1px var(--ak-kante); }
+.training-verlauf > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; list-style: none; }
+.training-verlauf > summary::-webkit-details-marker { display: none; }
+.training-verlauf-pfeil { transition: transform 0.2s var(--ak-leicht); }
+.training-verlauf[open] .training-verlauf-pfeil { transform: rotate(180deg); }
+.training-verlauf ol { padding: 0; list-style: none; }
+.training-verlauf-zeile { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.training-ab { margin-left: 8px; min-height: 44px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .training-tippt { animation: none; }
+  .training-verlauf-pfeil { transition: none; }
+}

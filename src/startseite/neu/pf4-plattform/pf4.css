@@ -67,6 +67,29 @@
 .mu .pf4-vgl-tabelle td.pf4-vgl-jb, .mu .pf4-vgl-tabelle td.pf4-vgl-hh { color: var(--mu-ls); }
 .mu .pf4-vgl-tabelle tbody:last-of-type tr:last-child td.pf4-vgl-wir { border-radius: 0 0 10px 10px; }
 .mu .pf4-vgl-klein { display: none; }
+.mu .pf4-vgl-n5 { display: none; }
+/* Bis 767 px sind alle Galerie-Karten so hoch wie die längste (pf8.css): zugeklappt dort nur die ersten 5 Zeilen,
+   sonst würde der Vergleich alle Karten verlängern (10.12.2026). Am Rechner (feste 600 px) bleiben es 7. */
+@media (max-width: 767px) {
+  .mu .pf4-vgl:not(.offen) .pf4-vgl-tabelle > tbody:first-of-type > tr:nth-child(n+6) { display: none; }
+  .mu .pf4-vgl:not(.offen) .pf4-vgl-tabelle > tbody:first-of-type > tr:nth-child(5) td.pf4-vgl-wir { border-radius: 0 0 10px 10px; }
+  .mu .pf4-vgl-n7 { display: none; }
+  .mu .pf4-vgl-n5 { display: inline; }
+}
+/* 10.12.2026: Logo im Spaltenkopf, Gesichter bei „Viele geprüfte Headhunter“, Matchunt-Spalte als durchgehender Streifen */
+.mu .pf4-vgl-tabelle thead th.pf4-vgl-wir { font-size: 14px; color: var(--mu-ak); }
+.mu .pf4-vgl-marke { display: inline-flex; align-items: center; gap: 7px; }
+.mu .pf4-vgl-marke svg { flex: none; }
+.mu .pf4-vgl-tabelle tbody tr td.pf4-vgl-wir { border-top: 1px solid color-mix(in srgb, var(--mu-ak) 14%, transparent); }
+.mu .pf4-vgl-tabelle tbody tr { border-top-color: transparent; }
+.mu .pf4-vgl-tabelle tbody tr > th, .mu .pf4-vgl-tabelle tbody tr > td.pf4-vgl-jb, .mu .pf4-vgl-tabelle tbody tr > td.pf4-vgl-hh { border-top: 1px solid color-mix(in srgb, var(--mu-ln) 70%, transparent); }
+.mu .pf4-vgl-tabelle .pf4-vgl-gruppe th { border-top: 0; }
+.mu .pf4-vgl-tabelle td.leer { color: color-mix(in srgb, var(--mu-ls) 55%, transparent); }
+.mu .pf4-vgl-gesichter { display: flex; align-items: center; margin: 0 0 7px; }
+.mu .pf4-vgl-gesichter img, .mu .pf4-vgl-gesichter i, .mu .pf4-vgl-gesichter b { width: 26px; height: 26px; margin-left: -8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--mu-fl); }
+.mu .pf4-vgl-gesichter img, .mu .pf4-vgl-gesichter i { object-fit: cover; background: var(--mu-fl2); }
+.mu .pf4-vgl-gesichter b { display: grid; place-items: center; background: var(--mu-ak); color: var(--mu-akt); font-size: 15px; font-weight: 600; line-height: 1; }
+.mu .pf4-vgl-gesichter :first-child { margin-left: 0; }
 .mu .pf4-vgl-tabelle .pf4-vgl-gruppe { border-top: 0; }
 .mu .pf4-vgl-tabelle .pf4-vgl-gruppe th { padding: 22px 0 6px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.01em; color: var(--mu-ls); }
 .mu .pf4-vgl-mehr { animation: pf4-vgl-auf 0.35s var(--mu-leicht, ease-out) both; }
@@ -95,6 +118,18 @@
   .mu .pf4-vgl .pf4-vgl-tabelle tbody th { grid-column: 1 / -1; width: auto; padding: 10px 0 4px; font-size: 12px; font-weight: 600; color: var(--mu-tx); }
   .mu .pf4-vgl .pf4-vgl-tabelle tbody td { width: auto; padding: 4px 6px 10px; font-size: 12px; line-height: 1.3; }
   .mu .pf4-vgl .pf4-vgl-tabelle td.pf4-vgl-wir { font-size: 12.5px; }
+  .mu .pf4-vgl-gesichter img, .mu .pf4-vgl-gesichter i, .mu .pf4-vgl-gesichter b { width: 22px; height: 22px; margin-left: -7px; font-size: 13px; }
+  .mu .pf4-vgl-gesichter :first-child { margin-left: 0; }
+  .mu .pf4-vgl-tabelle thead th.pf4-vgl-wir { font-size: 12px; }
+  /* Handy: Gesichter und Abstände knapper, damit die Karte nicht länger wird als die übrigen Galerie-Karten */
+  .mu .pf4-vgl-gesichter { margin-bottom: 4px; }
+  .mu .pf4-vgl-gesichter img, .mu .pf4-vgl-gesichter i, .mu .pf4-vgl-gesichter b { width: 19px; height: 19px; margin-left: -6px; font-size: 12px; }
+  .mu .pf4-vgl .pf4-vgl-tabelle thead th { padding-top: 4px; padding-bottom: 4px; }
+  .mu .pf4-vgl-quelle { margin-top: 8px; }
+  /* Handy: Zeilen als Raster, die Linie gehört wieder an die Zeile, nicht an jede Zelle */
+  .mu .pf4-vgl .pf4-vgl-tabelle tbody tr { border-top: 1px solid color-mix(in srgb, var(--mu-ln) 70%, transparent); }
+  .mu .pf4-vgl .pf4-vgl-tabelle tbody tr > th, .mu .pf4-vgl .pf4-vgl-tabelle tbody tr > td { border-top: 0; }
+  .mu .pf4-vgl .pf4-vgl-tabelle tbody tr.pf4-vgl-gruppe { border-top: 0; }
   .mu .pf4-vgl .pf4-vgl-tabelle tbody:last-of-type tr:last-child td.pf4-vgl-wir { border-radius: 0 0 8px 8px; }
   .mu .pf4-vgl .pf4-vgl-tabelle thead .pf4-vgl-wir { border-radius: 8px 8px 0 0; }
   .mu .pf4-vgl .pf4-vgl-tabelle .pf4-vgl-gruppe th { padding: 16px 0 2px; color: var(--mu-ls); }
@@ -110,6 +145,11 @@
 .mu .s603-quer .s602-raster > .s602-klein:has(.pf4-f) .s602-bild { flex: none; }
 .mu .pf4-f { transition: opacity 0.35s; }
 .mu .pf4-f.aus { opacity: 0; }
+/* 10.12.2026: Weg bis zur Unterschrift als Kasten unten in „Wer sucht“ (Galerie 60.8) */
+.mu .pf4-uk { transition: opacity 0.5s; }
+.mu .pf4-uk.aus { opacity: 0; }
+.mu .pf4-uk.neu .pf4-f-weg i::after { transition: none; }
+.mu .pf4-uk .s602-weg { margin-top: 14px; }
 .mu .pf4-f .s602-jobkopf { min-height: 40px; }
 .mu .pf4-f-weg i, .mu .pf4-f-weg i.an { position: relative; overflow: hidden; background: var(--mu-ln); }
 .mu .pf4-f-weg i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--mu-ak); transform: scaleX(0); transform-origin: left; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -132,3 +172,45 @@
 .mu .pf4-f-liste small { display: block; margin-top: 2px; font-size: 13.5px; transition: color 0.4s; }
 .mu .pf4-f-liste li.da small { color: var(--mu-ak); font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { .mu .pf4-f, .mu .pf4-f-weg i::after, .mu .pf4-f-liste i, .mu .pf4-f-liste li::before { transition: none; } .mu .pf4-f-stand { animation: none; } }
+
+/* 12.12.2026: Galerie-Fassung der Aufnahme (Aufnahme mehr): Anzeige, Fortschritt, Gehalt mit einem Klick, danach */
+.mu .pf4-am-quelle { position: relative; display: flex; align-items: center; min-height: 38px; margin-bottom: 10px; padding: 0 12px; border-radius: 10px; border: 1.5px dashed color-mix(in srgb, var(--mu-ln) 90%, transparent); font-size: 12.5px; color: var(--mu-ls); transition: border-color 0.3s, background 0.3s; }
+.mu .pf4-am-leer { transition: opacity 0.25s; }
+.mu .pf4-am-datei { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--mu-ak); font-weight: 500; opacity: 0; transform: translate(40px, -24px) rotate(3deg); transition: opacity 0.3s, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.mu .pf4-am-datei span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mu .pf4-am-datei em { flex: none; font-style: normal; font-weight: 400; font-size: 12px; color: var(--mu-ls); }
+.mu .pf4-am-quelle.da { border-style: solid; border-color: color-mix(in srgb, var(--mu-ak) 35%, transparent); background: color-mix(in srgb, var(--mu-ak) 7%, transparent); }
+.mu .pf4-am-quelle.da .pf4-am-leer { opacity: 0; }
+.mu .pf4-am-quelle.da .pf4-am-datei { opacity: 1; transform: none; }
+.mu .pf4-am-fort { height: 4px; margin: 8px 0 0; border-radius: 2px; background: color-mix(in srgb, var(--mu-ln) 70%, transparent); overflow: hidden; }
+.mu .pf4-am-fort i { display: block; height: 100%; border-radius: 2px; background: var(--mu-ak); transition: width 0.5s var(--mu-leicht, ease-out); }
+.mu .pf4-am .s602-hinweis { margin-top: 6px; }
+.mu .pf4-am-gehalt { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+.mu .pf4-am-chip { padding: 3px 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--mu-ln) 85%, transparent); font-size: 12px; font-weight: 500; color: var(--mu-tx); white-space: nowrap; animation: pf4-am-ein 0.3s both; transition: background 0.3s, border-color 0.3s, color 0.3s, opacity 0.3s; }
+.mu .pf4-am-chip.da { background: color-mix(in srgb, var(--mu-ak) 12%, transparent); border-color: color-mix(in srgb, var(--mu-ak) 50%, transparent); color: var(--mu-ak); }
+.mu .pf4-am-chip.weg { opacity: 0.35; }
+.mu .pf4-am-kurz { display: none; }
+.mu .pf4-am-raster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 14px; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid color-mix(in srgb, var(--mu-ln) 60%, transparent); list-style: none; }
+.mu .pf4-am-raster li { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.mu .pf4-am-raster small { display: flex; align-items: center; gap: 4px; font-size: 11.5px; line-height: 1.25; color: var(--mu-ls); }
+.mu .pf4-am-raster small svg { flex: none; width: 10px; height: 10px; color: var(--mu-ak); }
+.mu .pf4-am-raster b { overflow: hidden; font-size: 13.5px; line-height: 1.25; font-weight: 500; color: var(--mu-tx); text-overflow: ellipsis; white-space: nowrap; }
+.mu .pf4-am-weitere small { color: var(--mu-ak); font-weight: 500; }
+.mu .pf4-am-weitere b { font-weight: 400; color: var(--mu-ls); }
+.mu .pf4-am-offen { margin-top: 8px; }
+.mu .pf4-am-offen > div { padding: 7px 0; }
+.mu .pf4-am .pf4-am-etappen { margin-bottom: 10px; }
+.mu .pf4-am-offen + .s602-knopf { margin-top: 10px; }
+@keyframes pf4-am-ein { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.mu .pf4-am-danach { margin-top: auto; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--mu-ln) 60%, transparent); }
+.mu .pf4-am-danach small { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--mu-tx); }
+.mu .pf4-am-danach ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.mu .pf4-am-danach li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mu-ls); transition: color 0.3s; }
+.mu .pf4-am-danach li i { display: grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--mu-ln) 70%, transparent); color: transparent; transition: background 0.3s, color 0.3s; transition-delay: inherit; }
+.mu .pf4-am-danach li.an { color: var(--mu-tx); }
+.mu .pf4-am-danach li.an i { background: var(--mu-ak); color: var(--mu-akt); }
+.mu .pf4-am .s602-knopf { margin-top: 14px; }
+@media (max-width: 767px) { .mu .pf4-am-quelle { margin-bottom: 8px; } .mu .pf4-am-etappen { margin-bottom: 10px; } .mu .pf4-am-danach { padding-top: 9px; } .mu .pf4-am-danach small { margin-bottom: 4px; } .mu .pf4-am-danach ol { gap: 3px; } .mu .pf4-am-danach li { line-height: 1.3; } .mu .pf4-am-raster { row-gap: 6px; margin-top: 8px; padding-top: 8px; } .mu .pf4-am-offen { margin-top: 6px; } }
+@media (max-width: 480px) { .mu .pf4-am-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; } .mu .pf4-am-gross { display: none !important; } .mu .pf4-am-etappen { flex-wrap: nowrap; overflow: hidden; margin-bottom: 10px; padding-bottom: 3px; -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); } .mu .pf4-am-etappen span { flex: none; } .mu .pf4-am-datei em { display: none; } .mu .pf4-am-gehalt { flex-wrap: nowrap; gap: 4px; } .mu .pf4-am-chip { padding: 2px 7px; font-size: 11px; } .mu .pf4-am-lang { display: none; } .mu .pf4-am-kurz { display: inline; } }
+@media (prefers-reduced-motion: reduce) { .mu .pf4-am-datei, .mu .pf4-am-fort i, .mu .pf4-am-chip, .mu .pf4-am-danach li, .mu .pf4-am-danach li i { transition: none; animation: none; } }
+

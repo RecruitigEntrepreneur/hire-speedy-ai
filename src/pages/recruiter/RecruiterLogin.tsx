@@ -116,6 +116,9 @@ export default function RecruiterLogin() {
 
   // Schon angemeldet, etwa über den Link in der Willkommensmail: direkt weiter.
   if (phase === 'email' && user && (role === 'recruiter' || role === 'admin')) return <Navigate to={next} replace />;
+  // 13.12.2026: Ohne persönlichen Link gibt es nur noch die gemeinsame Anmeldung (/anmelden); `next` geht mit.
+  // Mit Link (#Schlüssel aus der Willkommensmail) bleibt diese Seite, damit die Mails weiter funktionieren.
+  if (!link && !user) return <Navigate to={next === '/recruiter' ? '/anmelden' : `/anmelden?next=${encodeURIComponent(next)}`} replace />;
 
   const checkingLink = !!link && !peek;
   const emailLead = checkingLink ? t('common.oneMoment')
