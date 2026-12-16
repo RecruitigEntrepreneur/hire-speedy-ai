@@ -81,7 +81,7 @@ export default function Einstieg({ modus = 'neu' }: { modus?: 'neu' | 'anmelden'
     const { error, unbekannt } = await codeSenden(adresse, modus === 'neu' ? name : undefined);
     setBusy(false);
     if (unbekannt) { setFehler('Zu dieser Adresse gibt es noch kein Konto. Geh unten auf „Akademie starten“.'); return; }
-    if (error) { setFehler('Der Code konnte gerade nicht verschickt werden. Versuch es gleich noch einmal.'); return; }
+    if (error) { setFehler(error.grund ? error.message : 'Der Code konnte gerade nicht verschickt werden. Versuch es gleich noch einmal.'); return; }
     setCode(''); setPhase('code'); setGesendet((n) => n + 1);
     if (nochmal) setHinweis('Wir haben dir einen neuen Code geschickt.');
   };
@@ -92,9 +92,7 @@ export default function Einstieg({ modus = 'neu' }: { modus?: 'neu' | 'anmelden'
     setBusy(false);
     if (!error) return; // useAuth meldet die Sitzung, oben greift <Navigate>.
     setCode('');
-    setFehler(error.code === 'otp_expired' || /expired/i.test(error.message)
-      ? 'Der Code stimmt nicht oder ist abgelaufen. Schau noch einmal nach oder lass dir einen neuen schicken.'
-      : 'Das hat gerade nicht geklappt. Versuch es noch einmal.');
+    setFehler(error.message);
   };
 
   return (

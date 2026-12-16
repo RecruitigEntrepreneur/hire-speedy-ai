@@ -131,17 +131,33 @@ export function zielVon(s: FunnelStand): string {
 }
 
 // Konto mit Code statt Passwort. Der Code kommt per E-Mail (Supabase „E-Mail-OTP“).
-// ◆ Für den Livegang muss die Anmelde-Mail den Code enthalten ({{ .Token }}), sonst kommt nur ein Link.
+// Anmeldung per Code über die eigene Funktion academy-login (16.12.2026): eigener Code, eigene Mail, eigener Absender.
+// Vorher verschickte Supabase die Mail selbst; live kam darin nur ein Link.
+type LoginFehler = Error & { grund?: string };
+async function akademieLogin<T>(body: Record<string, unknown>): Promise<{ data: T | null; error: LoginFehler | null }> {
+  try {
+    const { data, error } = await supabase.functions.invoke('academy-login', { body });
+    if (!error) return { data: data as T, error: null };
+    const fehler: LoginFehler = new Error('Das hat gerade nicht geklappt. Versuch es noch einmal.');
+    const antwort = (error as { context?: unknown }).context;
+    if (antwort instanceof Response) {
+      const detail = await antwort.clone().json().catch(() => null) as { message?: unknown; reason?: unknown } | null;
+      if (typeof detail?.message === 'string') fehler.message = detail.message;
+      if (typeof detail?.reason === 'string') fehler.grund = detail.reason;
+    }
+    return { data: null, error: fehler };
+  } catch {
+    return { data: null, error: new Error('Das hat gerade nicht geklappt. Versuch es noch einmal.') };
+  }
+}
 /** `name` gesetzt = neuer Interessent (Konto wird angelegt). Ohne `name` = Anmelden: es wird kein Konto angelegt. */
 export async function codeSenden(email: string, name?: string) {
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { shouldCreateUser: !!name, data: { account_type: 'academy', ...(name ? { full_name: name } : {}) } },
-  });
-  const unbekannt = !!error && !name && /signups? not allowed|otp_disabled|user not found/i.test(`${(error as { code?: string }).code ?? ''} ${error.message}`);
-  return { error: error as Error | null, unbekannt };
+  const { data, error } = await akademieLogin<{ sent: boolean; unbekannt?: boolean }>({ action: 'code', email, ...(name ? { name } : {}) });
+  return { error, unbekannt: !!data?.unbekannt };
 }
 export async function codePruefen(email: string, code: string) {
-  const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' });
-  return { error: error as (Error & { code?: string }) | null };
+  const { data, error } = await akademieLogin<{ access_token: string; refresh_token: string }>({ action: 'verify', email, code });
+  if (error || !data?.access_token) return { error: error ?? new Error('Das hat gerade nicht geklappt. Versuch es noch einmal.') };
+  const sitzung = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+  return { error: sitzung.error ? new Error('Das hat gerade nicht geklappt. Versuch es noch einmal.') as LoginFehler : null };
 }
