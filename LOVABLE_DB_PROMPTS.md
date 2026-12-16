@@ -2748,3 +2748,25 @@ Auftrag 111 ist bis auf Punkt 3 (Auth-Mails) durch: Migrationen im Journal als `
 
 **Danach:** live prüfen unter `matchunt.ai/akademie/einstieg` mit einer frischen Adresse: Mail kommt mit
 sechsstelligem Code vom Matchunt-Absender, Code öffnet den Eignungscheck.
+
+## 113 — Akademie: Zusage auch ohne Gruppe (16.12.2026)
+
+Live-Test 16.12.2026: „Zusagen“ war gesperrt, weil live noch keine Gruppe existiert und es im Admin keinen Weg gibt,
+eine anzulegen. Marko: „wir wollen ihn einfach zulassen“. Auftrag 112 ist durch (Function `academy-login` live,
+Code-Mail kommt an).
+
+- Migration `20261216140000_academy_zusage_ohne_gruppe.sql`: `academy_bewerbung_entscheiden` nimmt `p_group` auch
+  leer; eine angegebene Gruppe wird wie bisher geprüft. Nur `CREATE OR REPLACE`, keine Tabellen, keine neuen Rechte.
+- Admin-Dialog „Ansehen und entscheiden“: Auswahl „Ohne Gruppe“; ohne Gruppen ist „Zusagen“ nicht mehr gesperrt.
+- Lernweg: Karte „Deine Bewerbung“ entfällt bei Zusage ohne Gruppe (zeigte sonst „[Gruppe]“).
+- Offen: Gruppen anlegen und eine Gruppe nachträglich zuweisen gibt es im Admin noch nicht.
+
+**Prompt für Lovable:**
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese eine Migration ausführen, sonst keine: `20261216140000_academy_zusage_ohne_gruppe.sql`.
+>    Sie ersetzt nur die Funktion `academy_bewerbung_entscheiden` (gleiche Parameter). Unverändert übernehmen.
+>    Wenn eine Prüfung anschlägt: nichts ändern, Befund melden.
+> 3. Keine Edge Function deployen. Keine Secrets anlegen oder ändern. Auth-Mails nicht einrichten.
+> 4. Publish.
+> 5. Am Code nichts ändern. Am Ende melden: Migration durch (Journal-Nummer), Publish durch.
