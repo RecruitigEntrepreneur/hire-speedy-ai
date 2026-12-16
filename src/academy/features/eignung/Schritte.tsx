@@ -4,6 +4,7 @@ import { ArrowRight, Check } from 'lucide-react';
 import {
   ANZAHL_FIRMEN, Angaben, Aufgaben, FACHBEREICHE, STUNDEN, Slot, Status, firmenFertig, saetzeZaehlen, tagLang, terminKurz, terminLang,
 } from './daten';
+import { GESPRAECH, OFFEN } from '../../lib/funnel';
 
 // Die drei Schritte des Eignungschecks (W12). Zustand und Speichern liegen in Seite.tsx.
 
@@ -55,7 +56,7 @@ export function SchrittAngaben({ angaben: a, aendern, gesperrt, weiter }: {
           ))}
         </div>
         {a.stunden === 'unter_8' && (
-          <p className="ak-rueck mb-0">Die Ausbildung braucht 8 bis 10 Stunden pro Woche. Sprich das im Gespräch an.</p>
+          <p className="ak-rueck mb-0">Die Ausbildung braucht 8 bis 10 Stunden pro Woche.{GESPRAECH ? ' Sprich das im Gespräch an.' : ''}</p>
         )}
       </fieldset>
 
@@ -89,7 +90,7 @@ export function SchrittAufgaben({ aufgaben: t, aendern, gesperrt, weiter }: {
     <div className="grid gap-4">
       <div>
         <h2 className="ak-h2">Drei Aufgaben</h2>
-        <p className="mt-2 mb-0">Die Aufgaben sind ein Eindruck für das Gespräch. Sie werden nicht automatisch bewertet.</p>
+        <p className="mt-2 mb-0">{GESPRAECH ? 'Die Aufgaben sind ein Eindruck für das Gespräch.' : 'Ein Mensch aus unserem Team liest deine Aufgaben.'} Sie werden nicht automatisch bewertet.</p>
       </div>
 
       <div className="ak-rahmen eg-stelle p-6">
@@ -164,7 +165,7 @@ export function SchrittAufgaben({ aufgaben: t, aendern, gesperrt, weiter }: {
         </label>
       </div>
 
-      <button type="button" className="ak-knopf justify-self-start" onClick={weiter}>Weiter: Gespräch <ArrowRight className="h-4 w-4" /></button>
+      <button type="button" className="ak-knopf justify-self-start" onClick={weiter}>Weiter: {GESPRAECH ? 'Gespräch' : 'Absenden'} <ArrowRight className="h-4 w-4" /></button>
     </div>
   );
 }
@@ -272,6 +273,51 @@ export function SchrittGespraech(p: {
           <button type="button" className="ak-knopf mt-4" disabled={p.fehlt.length > 0 || p.sendet} onClick={p.absenden}>
             {p.sendet ? 'Wird eingereicht …' : 'Bewerbung einreichen'}
           </button>
+          {p.sendFehler && <p className="mt-3 mb-0" role="alert" style={{ color: 'var(--ak-fehler)' }}>{p.sendFehler}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ----------------------------------------------------------------------------
+// Schritt 3 ohne Gespräch: Absenden (16.12.2026)
+// ----------------------------------------------------------------------------
+export function SchrittAbsenden(p: {
+  fehlt: string[];
+  zuSchritt: (n: number) => void;
+  ersterOffenerSchritt: number;
+  status: Status;
+  sendet: boolean;
+  absenden: () => void;
+  sendFehler: string;
+}) {
+  const offen = p.status === 'entwurf';
+  return (
+    <div className="ak-karte p-6">
+      <h2 className="ak-h2">{offen ? 'Alles fertig? Dann schick es ab.' : 'Deine Bewerbung ist da.'}</h2>
+      {offen ? (
+        <p className="mt-2 mb-0">Ein Mensch aus unserem Team liest deine Aufgaben. Du bekommst Ja oder Noch nicht, mit Begründung.</p>
+      ) : (
+        // Wer liest und bis wann, steht schon im Band „Eingereicht.“ darüber; hier nicht noch einmal.
+        <p className="mt-2 mb-0">An Angaben und Aufgaben lässt sich jetzt nichts mehr ändern.</p>
+      )}
+
+      {offen && (
+        <div className="mt-6">
+          {p.fehlt.length > 0 ? (
+            <>
+              <p className="ak-rueck mb-0">Es fehlt noch: {p.fehlt.join(', ')}.</p>
+              <button type="button" className="ak-knopf-rand mt-4" onClick={() => p.zuSchritt(p.ersterOffenerSchritt)}>Dorthin</button>
+            </>
+          ) : (
+            <p className="ak-klein m-0">Alles da. Danach lassen sich Angaben und Aufgaben nicht mehr ändern.</p>
+          )}
+          <div>
+            <button type="button" className="ak-knopf mt-4" disabled={p.fehlt.length > 0 || p.sendet} onClick={p.absenden}>
+              {p.sendet ? 'Wird eingereicht …' : 'Bewerbung einreichen'}
+            </button>
+          </div>
           {p.sendFehler && <p className="mt-3 mb-0" role="alert" style={{ color: 'var(--ak-fehler)' }}>{p.sendFehler}</p>}
         </div>
       )}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Check } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
@@ -8,6 +8,9 @@ import { wochentag } from '../../lib/gruppe';
 import {
   MeinPlatz, PLATZ_KEY, annehmen, neuAb, startDatum, tagMonat, tagMonatJahr, terminLang, uhrText, useMeinPlatz, zurueckgeben,
 } from './daten';
+import { CHECK_GESPRAECH, GESPRAECH, OFFEN, useFunnelStand } from '../../lib/funnel';
+import { Zusage } from '../buchung/Seiten';
+import { WEBSITE_AKADEMIE } from '../../lib/adressen';
 import './platz.css';
 
 // W13 Zusage und Platz. Vorbilder: YC und Toptal (Zusage und Absage mit Begründung, „neu bewerben ab …“),
@@ -122,7 +125,8 @@ function Zugesagt({ d }: { d: MeinPlatz }) {
 
 export default function Seite() {
   const { data, isLoading, error } = useMeinPlatz();
-  if (isLoading) return <Laden />;
+  const { data: stand, isLoading: standLaedt } = useFunnelStand();
+  if (isLoading || standLaedt) return <Laden />;
   const s = data?.bewerbung.status;
 
   return (
@@ -134,7 +138,7 @@ export default function Seite() {
           <>
             <p className="ak-dach">Dein Platz</p>
             <h1 className="ak-h1 mt-2">Noch keine Bewerbung</h1>
-            <p className="ak-text ak-leise mt-4">Vor dem Platz kommt der Eignungscheck: deine Angaben, drei kleine Aufgaben und ein Gespräch von 15 Minuten.</p>
+            <p className="ak-text ak-leise mt-4">Vor dem Platz kommt der Eignungscheck: deine Angaben{GESPRAECH ? ', drei kleine Aufgaben und ein Gespräch von 15 Minuten' : ' und drei kleine Aufgaben'}.</p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
               <Link to="/bewerbung" className="ak-knopf">Eignungscheck starten <ArrowRight className="h-4 w-4" /></Link>
               <Link to="/selbsttest" className="ak-link">Erst der Selbsttest</Link>
@@ -151,12 +155,19 @@ export default function Seite() {
           <>
             <p className="ak-dach">Dein Platz</p>
             <h1 className="ak-h1 mt-2">Deine Bewerbung ist da.</h1>
-            <p className="ak-text mt-4">
-              {data.termin ? <>Dein Gespräch: <b>{terminLang(data.termin.starts_at)}</b>.</> : 'Dein Gespräch: Termin folgt.'}{' '}
-              Danach entscheidet ein Mensch und sagt dir Bescheid.
-            </p>
-            {/* ◆ später: Bestätigung per E-Mail mit Teams-Link */}
-            <p className="ak-klein mt-2">Den Teams-Link schicken wir dir vor dem Gespräch.</p>
+            {GESPRAECH ? (
+              <>
+                <p className="ak-text mt-4">
+                  {data.termin ? <>Dein Gespräch: <b>{terminLang(data.termin.starts_at)}</b>.</> : 'Dein Gespräch: Termin folgt.'}{' '}
+                  Danach entscheidet ein Mensch und sagt dir Bescheid.
+                </p>
+                {/* ◆ später: Bestätigung per E-Mail mit Teams-Link */}
+                <p className="ak-klein mt-2">Den Teams-Link schicken wir dir vor dem Gespräch.</p>
+              </>
+            ) : (
+              // ◆ Wer liest und bis wann: offen, Platzhalter bleiben sichtbar.
+              <p className="ak-text mt-4">{OFFEN.leser} liest {CHECK_GESPRAECH ? 'deinen Weg durchs Gespräch' : 'deine Aufgaben'}. Du bekommst die Antwort bis {OFFEN.antwortFrist} per E-Mail.</p>
+            )}
             <Link to="/bewerbung?schritt=3" className="ak-knopf-rand mt-8">Bewerbung ansehen</Link>
           </>
         ) : s === 'noch_nicht' ? (
@@ -171,10 +182,17 @@ export default function Seite() {
                 ? `Du kannst dich ab ${tagMonatJahr(neuAb(data.bewerbung.entschieden_at))} neu bewerben.`
                 : 'Du kannst dich in drei Monaten neu bewerben.'}
             </p>
-            <Link to="/dashboard" className="ak-knopf-rand mt-8">Zum Lernweg</Link>
+            {WEBSITE_AKADEMIE
+              ? <a href={WEBSITE_AKADEMIE} className="ak-knopf-rand mt-8">Zur Akademie-Seite</a>
+              : <Link to="/dashboard" className="ak-knopf-rand mt-8">Zum Lernweg</Link>}
           </>
-        ) : (
+        ) : stand?.bestellung ? (
+          <Navigate to="/gebucht" replace />
+        ) : data.bewerbung.angenommen_at ? (
+          // Pilot: wer seinen Platz schon auf dem alten Weg angenommen hat, sieht ihn weiter (W13).
           <Zugesagt d={data} />
+        ) : (
+          <Zusage begruendung={data.bewerbung.begruendung} entschiedenAm={data.bewerbung.entschieden_at} />
         )}
       </section>
     </AcademyLayout>

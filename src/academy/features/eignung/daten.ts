@@ -4,6 +4,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth';
 import { db, unwrap } from '../../lib/gruppe';
+import { GESPRAECH } from '../../lib/funnel';
 
 export const FACHBEREICHE = ['Finance', 'IT', 'Sales', 'Engineering', 'HR', 'Operations', 'Legal', 'Healthcare', 'Executive'] as const;
 
@@ -18,7 +19,20 @@ export type Status = 'entwurf' | 'eingereicht' | 'gespraech_gebucht' | 'zugesagt
 
 export interface Angaben { fachbereich: string | null; netzwerk: string; stunden: Stunden | null; linkedin: string }
 export interface Firma { firma: string; grund: string }
-export interface Aufgaben { ansprache: string; firmen: Firma[]; telefonat_erledigt: boolean }
+/** Klickbarer Check (16.12.2026): der Weg durchs Gespräch mit Herrn Brandt, ein Tipp, ein wiederholter Zug, ein eigener Satz. */
+export interface CheckZug { zug: string; wahl: number }
+export interface CheckStand {
+  /** Probe-Zug gemacht (zählt nicht) */
+  probe: boolean;
+  weg: CheckZug[];
+  /** Zug, zu dem es den Tipp gab; '' = kein Tipp nötig; null = noch nicht so weit */
+  tippZug: string | null;
+  /** Wahl beim zweiten Anlauf dieses Zugs */
+  wieder: number | null;
+  satz: string;
+}
+export const leererCheck = (): CheckStand => ({ probe: false, weg: [], tippZug: null, wieder: null, satz: '' });
+export interface Aufgaben { ansprache: string; firmen: Firma[]; telefonat_erledigt: boolean; check?: CheckStand }
 
 export interface Bewerbung {
   id: string;
@@ -37,7 +51,8 @@ export interface Slot { id: string; starts_at: string; dauer_min: number; gebuch
 export const ANZAHL_FIRMEN = 5;
 
 /** Die drei Schritte der Bewerbung (auch für die große Kachel der Übersicht, W13) */
-export const SCHRITTE = ['Angaben', 'Drei Aufgaben', 'Gespräch'] as const;
+// Ohne Gespräch (16.12.2026, Schalter GESPRAECH in lib/funnel.ts) endet der Check mit „Absenden“.
+export const SCHRITTE = ['Angaben', 'Drei Aufgaben', GESPRAECH ? 'Gespräch' : 'Absenden'] as const;
 
 /** Wo es weitergeht: der erste Schritt, der noch nicht fertig ist */
 export const naechsterSchritt = (a: Angaben, t: Aufgaben): 1 | 2 | 3 => (!angabenFertig(a) ? 1 : !aufgabenFertig(t) ? 2 : 3);
@@ -71,6 +86,20 @@ export function normAufgaben(x: unknown): Aufgaben {
       return { firma: text(f.firma), grund: text(f.grund) };
     }),
     telefonat_erledigt: a.telefonat_erledigt === true,
+    ...(a.check && typeof a.check === 'object' ? { check: normCheck(a.check) } : {}),
+  };
+}
+export function normCheck(x: unknown): CheckStand {
+  const c = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+  const weg = (Array.isArray(c.weg) ? c.weg : [])
+    .filter((z): z is { zug: string; wahl: number } => !!z && typeof z === 'object' && typeof (z as CheckZug).zug === 'string' && Number.isInteger((z as CheckZug).wahl))
+    .map((z) => ({ zug: z.zug, wahl: z.wahl }));
+  return {
+    probe: c.probe === true,
+    weg,
+    tippZug: typeof c.tippZug === 'string' ? c.tippZug : null,
+    wieder: Number.isInteger(c.wieder) ? (c.wieder as number) : null,
+    satz: text(c.satz),
   };
 }
 
@@ -143,7 +172,11 @@ export async function terminBuchen(slotId: string) {
 }
 
 export async function einreichen() {
-  return unwrap<{ status: Status }>(await db.rpc('academy_bewerbung_einreichen'));
+  return unwrap<{ status: Status }>(await db.rpc(GESPRAECH ? 'academy_bewerbung_einreichen' : 'academy_bewerbung_einreichen_ohne_gespraech'));
+}
+
+export async function einreichenCheck() {
+  return unwrap<{ status: Status }>(await db.rpc('academy_bewerbung_einreichen_check'));
 }
 
 // Termine immer in deutscher Zeit, wie das Gespräch.

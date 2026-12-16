@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Bell, CalendarPlus, Check, Plus, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bell, CalendarPlus, Check, Plus, X } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { AcademyLayout, Laden } from '../../components/AcademyLayout';
 import { useMeineGruppe, wochentag } from '../../lib/gruppe';
@@ -226,6 +226,15 @@ export default function Seite() {
             <p className="ak-klein mt-3">Ein Abo, das sich selbst aktualisiert, folgt. Änderst du deine Woche, lade die Datei neu.</p>
           </div>
         </section>
+
+        {/* Abschluss (16.12.2026): die Seite endete ohne nächsten Schritt. */}
+        <div className="start-weiter">
+          <div className="min-w-0">
+            <p className="m-0 font-semibold">Das war alles für den Start.</p>
+            <p className="ak-klein mt-1 mb-0">Deine Angaben sind gespeichert. Jetzt beginnt dein erster Lerntag.</p>
+          </div>
+          <Link to="/dashboard" className="ak-knopf">Zum Lernweg <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+        </div>
       </section>
     </AcademyLayout>
   );

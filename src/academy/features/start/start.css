@@ -68,3 +68,6 @@
   .start-block { animation: none; }
   .start-chip { transition: none; }
 }
+
+/* Abschluss: nächster Schritt nach dem Kalender */
+.start-weiter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--ak-ln); }
