@@ -13,6 +13,7 @@ import { ALTE_SEITEN } from './websitePfade';
  */
 const Startseite = lazy(() => import('./pages/Startseite'));
 const Headhunter = lazy(() => import('./pages/Headhunter'));
+const Akademie = lazy(() => import('./pages/Akademie'));
 const Karriere = lazy(() => import('./pages/Karriere'));
 const Impressum = lazy(() => import('./pages/public/Impressum'));
 const Datenschutz = lazy(() => import('./pages/public/Datenschutz'));
@@ -42,6 +43,7 @@ export default function WebsiteApp() {
             <Route path="/" element={<Startseite />} />
             <Route path="/w/:sprache" element={<Startseite />} />
             <Route path="/headhunter" element={<Headhunter />} />
+            <Route path="/akademie" element={<Akademie />} />
             <Route path="/karriere" element={<Karriere />} />
             <Route path="/impressum" element={<Impressum />} />
             <Route path="/datenschutz" element={<Datenschutz />} />
