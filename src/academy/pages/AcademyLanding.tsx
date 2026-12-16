@@ -51,8 +51,8 @@ export default function AcademyLanding() {
         <p className="ak-text ak-leise mt-5">Wer seine Branche kennt, lernt hier das Handwerk der Besetzung. Die Kunden bringt Matchunt.</p>
         <div className="mt-8 flex flex-wrap gap-3">
           {featureAn('eignung')
-            ? <Link to="/auth?mode=signup&next=%2Fbewerbung" className="ak-knopf">Eignungscheck starten <ArrowRight className="h-4 w-4" /></Link>
-            : <Link to="/auth?mode=signup" className="ak-knopf">Konto erstellen <ArrowRight className="h-4 w-4" /></Link>}
+            ? <Link to="/einstieg?next=%2Fbewerbung" className="ak-knopf">Eignungscheck starten <ArrowRight className="h-4 w-4" /></Link>
+            : <Link to="/einstieg" className="ak-knopf">Konto erstellen <ArrowRight className="h-4 w-4" /></Link>}
           <a href="#lehrplan" className="ak-knopf-rand">Lehrplan ansehen</a>
         </div>
       </section>

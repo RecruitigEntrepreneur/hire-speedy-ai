@@ -8,7 +8,9 @@ import {
   ANZAHL_FIRMEN, Angaben, Aufgaben, SCHRITTE, Status, angabenFertig, aufgabenFertig, einreichen, entwurfSpeichern, firmenFertig, leereAngaben,
   leereAufgaben, naechsterSchritt, terminBuchen, terminLang, useBewerbung, useSlots, uhrzeit,
 } from './daten';
-import { SchrittAngaben, SchrittAufgaben, SchrittGespraech } from './Schritte';
+import { SchrittAbsenden, SchrittAngaben, SchrittAufgaben, SchrittGespraech } from './Schritte';
+import { CHECK_GESPRAECH, GESPRAECH, OFFEN } from '../../lib/funnel';
+import { CheckSeite } from './Check';
 import './eignung.css';
 
 // W12 Eignungscheck. Vorbilder: YC (Statusleiste), Stripe und Check-U (später weitermachen, Entwurf
@@ -18,6 +20,10 @@ import './eignung.css';
 type Speichern = 'ruhe' | 'laeuft' | 'fehler';
 
 export default function Seite() {
+  return CHECK_GESPRAECH ? <CheckSeite /> : <AlteSeite />;
+}
+
+function AlteSeite() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const { data: bewerbung, isLoading, error } = useBewerbung();
@@ -137,7 +143,7 @@ export default function Seite() {
     !aufgaben.ansprache.trim() && 'Aufgabe 1',
     firmenFertig(aufgaben) < ANZAHL_FIRMEN && 'Aufgabe 2',
     !aufgaben.telefonat_erledigt && 'Aufgabe 3',
-    !meinSlot && 'ein Termin',
+    GESPRAECH && !meinSlot && 'ein Termin',
   ].filter((x): x is string => !!x);
 
   const neuLaden = () => {
@@ -181,14 +187,15 @@ export default function Seite() {
       <section className="ak-wrap ak-seite">
         <p className="ak-dach">Eignungscheck</p>
         <h1 className="ak-h1 mt-2">Deine Bewerbung</h1>
-        <p className="ak-text ak-leise mt-4">Drei Schritte: deine Angaben, drei kleine Aufgaben, ein kurzes Gespräch. Du kannst jederzeit pausieren.</p>
+        <p className="ak-text ak-leise mt-4">{GESPRAECH ? 'Drei Schritte: deine Angaben, drei kleine Aufgaben, ein kurzes Gespräch.' : 'Deine Angaben, drei kleine Aufgaben, absenden.'} Du kannst jederzeit pausieren.</p>
 
         {(status === 'eingereicht' || status === 'gespraech_gebucht') && (
           <div className="ak-rahmen mt-8 p-5" role="status">
             <p className="m-0 font-semibold">Eingereicht.</p>
             <p className="mt-1 mb-0">
-              {meinSlot ? `Dein Gespräch: ${terminLang(meinSlot.starts_at)}. ` : ''}
-              Danach entscheidet ein Mensch und sagt dir Bescheid.
+              {GESPRAECH
+                ? `${meinSlot ? `Dein Gespräch: ${terminLang(meinSlot.starts_at)}. ` : ''}Danach entscheidet ein Mensch und sagt dir Bescheid.`
+                : `${OFFEN.leser} liest deine Aufgaben. Du bekommst die Antwort bis ${OFFEN.antwortFrist} per E-Mail.`}
             </p>
             <Link to="/platz" className="ak-link mt-3">Stand deiner Bewerbung <ArrowRight className="h-4 w-4" /></Link>
           </div>
@@ -226,7 +233,18 @@ export default function Seite() {
               {schritt === 2 && (
                 <SchrittAufgaben aufgaben={aufgaben} aendern={aendereAufgaben} gesperrt={gesperrt} weiter={() => gehe(3)} />
               )}
-              {schritt === 3 && (
+              {schritt === 3 && !GESPRAECH && (
+                <SchrittAbsenden
+                  fehlt={fehlt}
+                  zuSchritt={gehe}
+                  ersterOffenerSchritt={!s1 ? 1 : 2}
+                  status={status}
+                  sendet={sendet}
+                  absenden={absenden}
+                  sendFehler={sendFehler}
+                />
+              )}
+              {schritt === 3 && GESPRAECH && (
                 <SchrittGespraech
                   slots={slots ?? []}
                   slotId={slotId}
@@ -254,7 +272,7 @@ export default function Seite() {
             </div>
             <div className="ak-rahmen p-5">
               <p className="m-0 font-semibold">So lange dauert es</p>
-              <p className="ak-klein mt-1 mb-0">Etwa eine Stunde für Angaben und Aufgaben. Dazu 15 Minuten Gespräch per Teams.</p>
+              <p className="ak-klein mt-1 mb-0">Etwa eine Stunde für Angaben und Aufgaben.{GESPRAECH ? ' Dazu 15 Minuten Gespräch per Teams.' : ''}</p>
             </div>
           </aside>
         </div>

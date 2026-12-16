@@ -442,3 +442,44 @@ li[data-gesperrt] .bn-punkt { border-color: transparent; color: var(--ak-ls); }
   .bn-leiste-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .bn-leiste { transition: none; } }
+
+/* Sperre für Wartende (lib/funnel SPERRE, 16.12.2026, Wireframe A „Band oben“): die Akademie ist zu sehen,
+   aber blass und ohne Klick; darüber ein Band mit dem Stand. Entfernen: diesen Block löschen. */
+.ak-band { position: sticky; top: 64px; z-index: 30; border-bottom: 1px solid var(--ak-kante); background: var(--ak-lernen-fl); }
+.ak-band[data-stark="ja"] { border-bottom-color: var(--ak-ak); }
+.ak-band-innen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding-top: 12px; padding-bottom: 12px; font-size: 15px; }
+.ak-band-innen .ak-link, .ak-band-innen .ak-knopf { flex: none; min-height: 44px; }
+.ak-zu { opacity: 0.42; filter: saturate(0.4); user-select: none; }
+.ak-nav-zu { display: inline-flex; align-items: center; gap: 2px; opacity: 0.42; }
+.ak-nav-zu span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; font-size: 15px; color: var(--ak-ls); }
+
+/* ── Weg in die Akademie als Blatt (components/FunnelBlatt.tsx), 16.12.2026 ──────────────────────
+   Wie die Funnel von Kunde und Headhunter: grauer Grund, ein weißes Blatt in der Mitte. */
+.fb { min-height: 100vh; display: flex; flex-direction: column; background: var(--ak-grund); color: var(--ak-tx); }
+.fb-kopf { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; width: 100%; max-width: 1024px; margin: 0 auto; padding: 16px; }
+.fb-kopf > :last-child { justify-self: end; }
+.fb-zurueck { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 500; color: var(--ak-ak); cursor: pointer; text-decoration: none; }
+.fb-zurueck:hover { text-decoration: underline; }
+.fb-haupt { flex: 1; width: 100%; max-width: 576px; margin: 0 auto; padding: 0 12px 24px; }
+.fb-blatt { background: var(--ak-karte); border-radius: 22px; padding: 28px 20px; box-shadow: 0 1px 3px color-mix(in srgb, var(--ak-tx) 5%, transparent); }
+@media (min-width: 640px) { .fb-blatt { padding: 32px; } }
+.fb-zeichen { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0 auto 14px; border-radius: 50%; background: var(--ak-fl); }
+.fb-titel { margin: 0; font-size: clamp(22px, 2.4vw, 26px); line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; text-align: center; text-wrap: balance; }
+.fb-text { margin: 8px auto 0; max-width: 46ch; text-align: center; font-size: 15px; line-height: 1.5; color: var(--ak-ls); text-wrap: pretty; }
+.fb-inhalt { margin-top: 24px; }
+.fb-blatt .ak-knopf { width: 100%; justify-content: center; }
+.fb-aktion { display: grid; gap: 14px; justify-items: center; margin-top: 24px; }
+.fb-aktion > .ak-link, .fb-aktion > p { font-size: 14px; margin: 0; text-align: center; }
+.fb-mitte { text-align: center; }
+.fb-punkte { display: flex; justify-content: center; gap: 6px; margin: 20px 0 0; padding: 0; list-style: none; }
+.fb-punkte li { width: 6px; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--ak-tx) 15%, transparent); transition: width 0.2s var(--ak-leicht); }
+.fb-punkte li[data-art="war"] { background: color-mix(in srgb, var(--ak-tx) 50%, transparent); }
+.fb-punkte li[aria-current] { width: 20px; background: var(--ak-tx); }
+.fb-fuss { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; max-width: 576px; margin: 0 auto; padding: 0 16px 40px; font-size: 12px; color: var(--ak-ls); text-align: center; }
+.fb-fuss a { color: inherit; }
+.fb-fuss a:hover { color: var(--ak-tx); }
+/* Das Gespräch des Eignungschecks liegt schon auf dem Blatt: kein zweiter Rahmen. */
+.fb-blatt .eg-tel { border: 0; padding: 0; background: none; }
+.fb-blatt .eg-striche { margin: 0 auto; }
+@media (prefers-reduced-motion: reduce) { .fb-punkte li { transition: none; } }
+.fb-blatt .bu-code { justify-content: center; }

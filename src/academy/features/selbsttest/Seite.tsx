@@ -121,7 +121,7 @@ export default function Seite() {
             {speicherFehler && <p className="ak-klein mt-1" role="alert" style={{ color: 'var(--ak-fehler)' }}>{speicherFehler}</p>}
 
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link to={user ? '/bewerbung' : '/auth?mode=signup&next=/bewerbung'} className="ak-knopf">Eignungscheck starten <ArrowRight className="h-4 w-4" /></Link>
+              <Link to={user ? '/bewerbung' : '/einstieg?next=/bewerbung'} className="ak-knopf">Eignungscheck starten <ArrowRight className="h-4 w-4" /></Link>
               <Link to="/dashboard" className="ak-knopf-rand">Erstes Thema ansehen</Link>
             </div>
             <p className="ak-klein mt-4">Der Eignungscheck: drei kleine Aufgaben und ein Gespräch von 15 Minuten. Am Ende entscheidet ein Mensch.</p>

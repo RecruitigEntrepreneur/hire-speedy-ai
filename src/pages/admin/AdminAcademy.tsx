@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ContentImportDialog } from '@/components/admin/academy/ContentImportDialog';
+import { AdminBewerbungen, useWartend } from '@/components/admin/academy/AdminBewerbungen';
+import { AdminGutscheine } from '@/components/admin/academy/AdminGutscheine';
 
 const db = supabase as any;
 
@@ -37,6 +39,7 @@ const LEVELS = ['beginner', 'intermediate', 'advanced'];
 const LEVEL_LABEL: Record<string, string> = { beginner: 'Einsteiger', intermediate: 'Fortgeschritten', advanced: 'Profi' };
 
 export default function AdminAcademy() {
+  const wartend = useWartend();
   const [loading, setLoading] = useState(true);
   const [courses, setCourses] = useState<Course[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
@@ -144,6 +147,8 @@ export default function AdminAcademy() {
             <TabsList>
               <TabsTrigger value="courses">Kurse</TabsTrigger>
               <TabsTrigger value="members">Mitglieder</TabsTrigger>
+              <TabsTrigger value="bewerbungen">Bewerbungen{wartend > 0 ? ` · ${wartend}` : ''}</TabsTrigger>
+              <TabsTrigger value="gutscheine">Gutscheine</TabsTrigger>
             </TabsList>
 
             <TabsContent value="courses">
@@ -214,6 +219,13 @@ export default function AdminAcademy() {
                   </Table>
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            <TabsContent value="gutscheine">
+              <AdminGutscheine />
+            </TabsContent>
+            <TabsContent value="bewerbungen">
+              <AdminBewerbungen />
             </TabsContent>
           </Tabs>
         )}

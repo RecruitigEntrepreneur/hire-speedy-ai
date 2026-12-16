@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
 import { Meldung } from './Rahmen';
+import { TRAININGS } from '../training/baum';
+import { normCheck } from '../eignung/daten';
+import { tippFinden, wegLesen } from '../eignung/Check';
 import {
   TR, entscheiden, heuteIso, tagMonat, terminAnlegen, terminBestaetigen, terminLang, terminLoeschen, useBewerbungen, vorname,
   type Bewerbung, type BewerbungStatus, type Termin, type ZielGruppe,
@@ -21,11 +24,12 @@ const sicher = (u: string) => (/^https:\/\/[^\s]+$/i.test(u) ? u : null);
 function Angaben({ b }: { b: Bewerbung }) {
   const a = b.angaben ?? {};
   const linkedin = text(a.linkedin);
+  const hatCheck = !!(b.aufgaben && typeof b.aufgaben.check === 'object' && b.aufgaben.check);
   return (
     <dl className="tr-angaben">
       <div><dt>Fachbereich</dt><dd>{text(a.fachbereich) || '–'}</dd></div>
       <div><dt>Stunden pro Woche</dt><dd>{STUNDEN[text(a.stunden)] ?? '–'}</dd></div>
-      <div className="tr-angaben-breit"><dt>Wo sie oder er Leute kennt</dt><dd className="tr-absatz">{text(a.netzwerk) || '–'}</dd></div>
+      {!hatCheck && <div className="tr-angaben-breit"><dt>Wo sie oder er Leute kennt</dt><dd className="tr-absatz">{text(a.netzwerk) || '–'}</dd></div>}
       {linkedin && (
         <div className="tr-angaben-breit"><dt>LinkedIn</dt>
           <dd>{sicher(linkedin) ? <a href={linkedin} target="_blank" rel="noopener noreferrer" className="ak-link tr-link tr-umbruch">{linkedin}</a> : <span className="tr-umbruch">{linkedin}</span>}</dd>
@@ -35,8 +39,39 @@ function Angaben({ b }: { b: Bewerbung }) {
   );
 }
 
+const GUETE = { gut: 'stark', mittel: 'mittel', schlecht: 'schwach' } as const;
+
+/** Klickbarer Check (16.12.2026): der Weg durchs Gespräch, daneben die Einordnung aus dem Gesprächsbaum (von uns festgelegt, keine KI). */
+function CheckWeg({ c, name }: { c: Record<string, unknown>; name: string }) {
+  const mit = (x: string) => x.replace(/\{name\}/g, name);
+  const stand = normCheck(c);
+  const { schritte } = wegLesen(stand.weg);
+  const tipp = tippFinden(schritte);
+  const zweite = stand.tippZug ? TRAININGS['erstanruf-1'].zuege[stand.tippZug]?.[stand.wieder ?? -1] : undefined;
+  return (
+    <details className="tr-verlauf" open>
+      <summary><ChevronDown className="h-4 w-4 tr-pfeil" aria-hidden="true" /> Weg durchs Gespräch lesen</summary>
+      <div className="mt-3 grid gap-5">
+        <div>
+          <p className="ak-klein m-0">Erster Anlauf · {schritte.length} Züge</p>
+          <ol className="tr-firmen mt-1">
+            {schritte.map((s, n) => <li key={n}>{mit(s.wahl.text)} <span className="ak-klein">({GUETE[s.wahl.guete]})</span></li>)}
+          </ol>
+        </div>
+        <div>
+          <p className="ak-klein m-0">Tipp und zweiter Anlauf</p>
+          {tipp && stand.tippZug
+            ? <p className="mt-1 mb-0">Tipp: {tipp.titel}. {zweite ? <>Danach gewählt: {mit(zweite.text)} <span className="ak-klein">({GUETE[zweite.guete]})</span></> : 'Der zweite Anlauf fehlt.'}</p>
+            : <p className="mt-1 mb-0">Kein Tipp nötig, kein Pflichtpunkt verfehlt.</p>}
+        </div>
+      </div>
+    </details>
+  );
+}
+
 function Aufgaben({ b }: { b: Bewerbung }) {
   const t = b.aufgaben ?? {};
+  if (t.check && typeof t.check === 'object') return <CheckWeg c={t.check as Record<string, unknown>} name={b.name} />;
   const firmen = (Array.isArray(t.firmen) ? t.firmen : []) as { firma?: string; grund?: string }[];
   return (
     <details className="tr-verlauf">
@@ -127,7 +162,7 @@ function Offen({ b, gruppen }: { b: Bewerbung; gruppen: ZielGruppe[] }) {
         <span className="ak-chip">{STATUS_TEXT[b.status]}</span>
       </div>
       <p className="ak-klein m-0 ak-zahl">
-        {b.termin ? `Gespräch: ${terminLang(b.termin.starts_at)} · ${b.termin.dauer_min} Minuten` : 'Noch kein Gesprächstermin'}
+        {b.termin ? `Gespräch: ${terminLang(b.termin.starts_at)} · ${b.termin.dauer_min} Minuten` : b.aufgaben?.check ? 'Klickbarer Eignungscheck, ohne Gespräch' : 'Noch kein Gesprächstermin'}
       </p>
       <Angaben b={b} />
       <Aufgaben b={b} />

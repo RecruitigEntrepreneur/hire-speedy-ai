@@ -2673,3 +2673,41 @@ Dazu (13.–14.12.2026, nur Frontend, im selben Publish):
 > 6. Am Code nichts ändern. Am Ende melden: Function deployt, Publish durch.
 
 ---
+
+---
+
+## 111 — Akademie: Weg in die Akademie (Funnel), Freigabe im Admin, Gutscheine (16.12.2026)
+
+Commit siehe `git log` („Akademie: Weg in die Akademie“). Nach Nr. 110 (Akademie-Migrationen 1 bis 23).
+- Alle Knöpfe der Akademie-Seite führen auf `akademie.<domain>/einstieg`. Weg: Name und E-Mail → Code →
+  Eignungscheck (klickbarer Anruf) → Paket wählen → Akademie gesperrt mit Band → Zusage durch einen Menschen →
+  Rückzahlung lesen → Bezahlen → Akademie offen. Im Blatt-Design wie bei Kunde und Headhunter
+  (`src/academy/components/FunnelBlatt.tsx`).
+- Admin-Bereich · Akademie: neue Reiter „Bewerbungen“ (ansehen, zusagen oder „noch nicht“, immer mit Begründung)
+  und „Gutscheine“ (anlegen, Link kopieren, sperren).
+- Gutschein: deckt das ganze Paket, wird auf „Bezahlen“ eingelöst (Link `/einstieg?code=…`), überspringt die
+  Rückzahlungs-Seite. Eignungscheck und Zusage bleiben.
+- ◆ Es ist kein Zahlungsanbieter angeschlossen: „Zahlungspflichtig bestellen“ bucht nichts ab und schaltet frei.
+  Platzhalter in eckigen Klammern (Frist, Name, AGB/Widerruf, Rechnung, Mentor) sind sichtbar.
+
+Zwei Migrationen, in dieser Reihenfolge:
+1. `supabase/migrations/20261216120000_academy_funnel.sql`
+2. `supabase/migrations/20261216130000_academy_gutscheine.sql`
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Genau diese zwei Migrationen ausführen, in dieser Reihenfolge, sonst keine:
+>    `20261216120000_academy_funnel.sql`, dann `20261216130000_academy_gutscheine.sql`.
+>    Wenn eine Prüfung anschlägt: nichts ändern, alle Befunde gesammelt melden.
+> 3. Anmeldung per Code: Die Akademie meldet mit `supabase.auth.signInWithOtp` an und prüft einen sechsstelligen
+>    Code (`verifyOtp`, type `email`). Dafür müssen die Auth-E-Mails „Magic Link“ und „Confirm signup“ den Code
+>    `{{ .Token }}` im Text zeigen, auf Deutsch, Absender wie bei den übrigen Mails; neue Konten per E-Mail müssen
+>    erlaubt sein, und der Code muss sechs Stellen haben. Bitte so einrichten und melden, was vorher eingestellt war.
+>    An den bestehenden Anmeldungen (Edge Function `client-login`) nichts ändern.
+> 4. Keine Edge Function deployen. Keine Secrets anlegen oder ändern.
+> 5. Publish.
+> 6. Am Code nichts ändern. Am Ende melden: beide Migrationen durch (Journal-Nummern), Auth-Mails eingestellt,
+>    Publish durch.
+
+Danach selbst prüfen: `drizzle/migrations/meta/_journal.json` zeigt zwei neue Einträge (`academy_funnel`,
+`academy_gutscheine`). Die Adresse `akademie.matchunt.ai` braucht einen DNS-Eintrag und muss im Lovable-Projekt als
+Domain verbunden sein, sonst ist der Weg live nicht erreichbar (Stand 16.12.2026: kein DNS-Eintrag).

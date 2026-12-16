@@ -1,11 +1,12 @@
 import { ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, matchPath, useLocation } from 'react-router-dom';
-import { ListChecks, LogOut, Menu, NotebookPen, Repeat } from 'lucide-react';
+import { ArrowRight, ListChecks, LogOut, Menu, NotebookPen, Repeat } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { MatchuntLogo } from '@/components/ui/MatchuntLogo';
 import { useReviewToday } from '../lib/ausbildung';
 import { useIstTrainerin } from '../lib/gruppe';
+import { bandVon, istFunnelSeite, istGesperrt, useFunnelStand } from '../lib/funnel';
 import { FEATURES } from '../features';
 import type { AkNav, Bereich } from '../features/typen';
 
@@ -105,7 +106,18 @@ function Mehr({ eintraege, auchKlein }: { eintraege: AkNav[]; auchKlein: AkNav[]
   );
 }
 
-function Eingeloggt() {
+/** `inert` nimmt Klick und Tastatur weg. React 18 kennt das Attribut noch nicht als Eigenschaft, deshalb als Text. */
+const ohneKlick = (an: boolean) => (an ? { inert: '' } as Record<string, string> : {});
+
+/** Wer wartet (lib/funnel SPERRE), sieht das Menü blass und ohne Klick. Abmelden bleibt möglich. */
+function useSperre() {
+  const { user } = useAuth();
+  const { data: stand } = useFunnelStand(true);
+  return user && istGesperrt(stand) ? stand! : null;
+}
+
+function Eingeloggt({ gesperrt }: { gesperrt: boolean }) {
+  const { signOut } = useAuth();
   const { data: review } = useReviewToday();
   const { data: istTrainerin } = useIstTrainerin();
   const faellig = review?.due_count ?? 0;
@@ -115,6 +127,16 @@ function Eingeloggt() {
   const mehr = alle.filter((n) => n.ort === 'mehr');
   // Am Handy bleiben nur Lernweg und Wiederholen oben, der Rest steht im Menü „Mehr“.
   const immerOben = new Set(['/dashboard', '/wiederholen']);
+  if (gesperrt) {
+    return (
+      <>
+        <span className="ak-nav-zu" aria-hidden="true" {...ohneKlick(true)}>
+          {haupt.map((n) => <span key={n.pfad} className={immerOben.has(n.pfad) ? undefined : 'ak-nur-gross'}>{n.text}</span>)}
+        </span>
+        <button type="button" onClick={() => signOut()}>Abmelden</button>
+      </>
+    );
+  }
   return (
     <>
       {FEATURES.filter((f) => f.kopfzeile).map((f) => {
@@ -134,6 +156,11 @@ function Eingeloggt() {
 export function AcademyLayout({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const farbe = useSeitenFarbe();
+  const { pathname } = useLocation();
+  const stand = useSperre();
+  // Auf den Seiten des Funnels (Check, Platz, Buchen) wird gearbeitet; überall sonst ist der Inhalt für Wartende blass.
+  const zu = !!stand && !istFunnelSeite(pathname);
+  const band = stand ? bandVon(stand) : null;
 
   return (
     <div className="flex min-h-screen flex-col" data-bereich={farbe}>
@@ -141,18 +168,27 @@ export function AcademyLayout({ children }: { children: ReactNode }) {
         <div className="ak-wrap ak-kopf-innen">
           <AcademyLogo />
           <nav className="ak-nav" aria-label="Akademie">
-            {loading ? null : user ? <Eingeloggt /> : (
+            {loading ? null : user ? <Eingeloggt gesperrt={!!stand} /> : (
               <>
                 <a href="/#lehrplan" className="ak-nav-text">Lehrplan</a>
                 <Link to="/auth">Anmelden</Link>
-                <Link to="/auth?mode=signup" className="ak-knopf ak-klein-knopf" style={{ color: 'var(--ak-akt)', background: 'var(--ak-ak)' }}>Registrieren</Link>
+                <Link to="/einstieg" className="ak-knopf ak-klein-knopf" style={{ color: 'var(--ak-akt)', background: 'var(--ak-ak)' }}>Akademie starten</Link>
               </>
             )}
           </nav>
         </div>
       </header>
 
-      <main className="flex-1">{children}</main>
+      {zu && band && (
+        <div className="ak-band" role="status" data-stark={band.stark ? 'ja' : undefined}>
+          <div className="ak-wrap ak-band-innen">
+            <p className="m-0">{band.text}</p>
+            <Link to={band.ziel} className={band.stark ? 'ak-knopf ak-klein-knopf' : 'ak-link'}>{band.knopf} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+          </div>
+        </div>
+      )}
+
+      <main className={zu ? 'flex-1 ak-zu' : 'flex-1'} aria-hidden={zu || undefined} {...ohneKlick(zu)}>{children}</main>
 
       <footer className="ak-fuss">
         <div className="ak-wrap ak-fuss-innen">

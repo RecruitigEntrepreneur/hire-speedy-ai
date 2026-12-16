@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { FEATURES } from './features';
 import { Laden } from './components/AcademyLayout';
 import { Toaster } from '@/components/ui/toaster';
@@ -10,8 +10,8 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import './academy.css';
 
 import { WEBSITE_AKADEMIE } from './lib/adressen';
+import { istFunnelSeite, istGesperrt, useFunnelStand } from './lib/funnel';
 import AcademyLanding from './pages/AcademyLanding';
-import AcademyAuth from './pages/AcademyAuth';
 import AusbildungPage from './pages/AusbildungPage';
 import ModulPage from './pages/ModulPage';
 import ThemaPage from './pages/ThemaPage';
@@ -19,6 +19,9 @@ import AbfragePage from './pages/AbfragePage';
 import ModulTestPage from './pages/ModulTestPage';
 import WiederholenPage from './pages/WiederholenPage';
 import NotizenPage from './pages/NotizenPage';
+
+// Anmelden mit Code statt Passwort (16.12.2026): derselbe Bildschirm wie der Einstieg, nur ohne Paket.
+const Einstieg = lazy(() => import('./features/buchung/Einstieg'));
 
 const queryClient = new QueryClient();
 
@@ -35,7 +38,7 @@ function StartWeiterleitung() {
     if (!loading && !user && WEBSITE_AKADEMIE) window.location.replace(WEBSITE_AKADEMIE);
   }, [loading, user]);
   if (loading) return null;
-  if (user) return <Navigate to="/dashboard" replace />;
+  if (user) return <Navigate to="/weiter" replace />;
   return WEBSITE_AKADEMIE ? null : <AcademyLanding />;
 }
 
@@ -58,6 +61,16 @@ function AcademyProtected({ children }: { children: React.ReactNode }) {
 
   if (loading) return <div className="min-h-screen" aria-busy="true" />;
   if (!user) return <Navigate to={`/auth?next=${encodeURIComponent(location.pathname)}`} replace />;
+  return <Sperre>{children}</Sperre>;
+}
+
+/** Wer wartet (lib/funnel SPERRE), sieht den Lernweg, blass und ohne Klick. Lektionen, Üben und Gruppe öffnen sich
+ *  auch über die direkte Adresse nicht: alles außer Lernweg und Funnel führt zurück auf den Lernweg. */
+function Sperre({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  const { data: stand, isLoading } = useFunnelStand();
+  if (isLoading) return <div className="min-h-screen" aria-busy="true" />;
+  if (istGesperrt(stand) && pathname !== '/dashboard' && !istFunnelSeite(pathname)) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 }
 
@@ -77,7 +90,7 @@ function AcademyRoutes() {
     <ScrollToTop />
     <Routes>
       <Route path="/" element={<StartWeiterleitung />} />
-      <Route path="/auth" element={<AcademyAuth />} />
+      <Route path="/auth" element={<Suspense fallback={<Laden />}><Einstieg modus="anmelden" /></Suspense>} />
       <Route path="/dashboard" element={guard(<AusbildungPage />)} />
       <Route path="/modul/:moduleId" element={guard(<ModulPage />)} />
       <Route path="/modul/:moduleId/test" element={guard(<ModulTestPage />)} />
