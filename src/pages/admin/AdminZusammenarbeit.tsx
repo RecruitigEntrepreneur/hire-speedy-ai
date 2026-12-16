@@ -141,7 +141,7 @@ function Uebersicht() {
         </Werkzeuge>
 
         {q.isError ? (
-          <FehlerZeile text={errText(q.error, 'Die Kunden konnten nicht geladen werden.')} nochmal={() => q.refetch()} />
+          <FehlerZeile text="Die Kunden konnten nicht geladen werden." nochmal={() => q.refetch()} />
         ) : q.isLoading ? (
           <LadeZeilen />
         ) : sichtbar.length === 0 ? (
@@ -258,7 +258,7 @@ function Detail({ ownerId }: { ownerId: string }) {
     <div className="w-full space-y-6">
       <Link to="/admin/zusammenarbeit" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground hover:text-foreground md:min-h-0"><ChevronLeft className="h-4 w-4" aria-hidden />Alle Kunden mit Signal</Link>
       {q.isLoading ? <LadeZeilen n={4} /> : q.isError || !d ? (
-        <FehlerZeile text={errText(q.error, 'Die Zusammenarbeit konnte nicht geladen werden.')} nochmal={() => q.refetch()} />
+        <FehlerZeile text="Die Zusammenarbeit konnte nicht geladen werden." nochmal={() => q.refetch()} />
       ) : (
         <>
           <DetailInhalt d={d} oeffne={setOpen} />
