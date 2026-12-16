@@ -37,7 +37,7 @@ const TYPEN = ['click', 'rageclick', 'mousemove', 'scrolldepth'] as const;
 
 const BEREICHE = ['website', 'aufnahme', 'plattform'] as const;
 
-/** Filter aus dem Admin (Land, Kanal, Gerät, Bereich) – nur geprüfte Werte, sie landen in HogQL. */
+/** Filter aus dem Admin (Land, Stadt, Kanal, Gerät, Bereich) – nur geprüfte Werte, sie landen in HogQL. */
 function filterAus(b: Record<string, unknown> | null | undefined): { sql: string; schluessel: string } {
   const teile: string[] = [];
   const land = String(b?.land ?? '').toUpperCase();
@@ -49,7 +49,11 @@ function filterAus(b: Record<string, unknown> | null | undefined): { sql: string
   const bereich = String(b?.bereich ?? '');
   const bereiche = (BEREICHE as readonly string[]).includes(bereich) ? [bereich] : ['website', 'aufnahme', 'plattform'];
   teile.push(`AND properties.bereich IN (${bereiche.map((x) => `'${x}'`).join(', ')})`);
-  return { sql: `${teile.join(' ')} ${HOST_FILTER} ${OHNE_INTERN}`, schluessel: `${land}|${kanal}|${geraet}|${bereich}` };
+  // Stadt (16.12.2026): Name so, wie PostHog ihn liefert (englisch, z. B. „Munich“, „Halle (Saale)“); ohne Anführungszeichen und Backslash.
+  const stadt = String(b?.stadt ?? '').trim();
+  const mitStadt = /^[\p{L}\p{M}\p{N} .()-]{1,60}$/u.test(stadt);
+  if (mitStadt) teile.push(`AND properties.$geoip_city_name = '${stadt}'`);
+  return { sql: `${teile.join(' ')} ${HOST_FILTER} ${OHNE_INTERN}`, schluessel: `${land}|${kanal}|${geraet}|${bereich}|${mitStadt ? stadt : ''}` };
 }
 
 // PostHog-Umfrage „Wie haben Sie von uns erfahren? (Website)“, angelegt am 01.12.2026.
@@ -164,14 +168,27 @@ serve(async (req) => {
       const f = filterAus({ ...body, bereich: body?.bereich ?? 'website' });
       const W = `timestamp >= now() - INTERVAL ${tage} DAY ${f.sql}`;
       const daten = await gemerkt(`herkunft:${tage}:${f.schluessel}`, 10, async () => {
-        const [kopf, kanaele, laender, staedte, geraete, sprachen, zeiten, einstieg, ziele, trichter, wieder, erfahren] = await Promise.all([
+        const [kopf, kanaele, laender, staedte, regionen, geraete, sprachen, zeiten, einstieg, ziele, trichter, wieder, erfahren] = await Promise.all([
           hogql(`SELECT uniq(distinct_id), uniq(sid), avg(d), avg(b) FROM (
                    SELECT distinct_id, $session_id AS sid, any(session.$session_duration) AS d, any(toFloat(session.$is_bounce)) AS b
                      FROM events WHERE event = '$pageview' AND ${W} GROUP BY distinct_id, sid)`).catch(() =>
             hogql(`SELECT uniq(distinct_id), uniq($session_id), null, null FROM events WHERE event = '$pageview' AND ${W}`)),
           hogql(`SELECT session.$channel_type AS k, uniq($session_id) AS n FROM events WHERE event = '$pageview' AND ${W} GROUP BY k ORDER BY n DESC LIMIT 20`),
           hogql(`SELECT properties.$geoip_country_code AS c, any(properties.$geoip_country_name), uniq($session_id) AS n FROM events WHERE event = '$pageview' AND ${W} GROUP BY c ORDER BY n DESC LIMIT 30`),
-          hogql(`SELECT properties.$geoip_city_name AS s, any(properties.$geoip_subdivision_1_name), any(properties.$geoip_country_code), uniq($session_id) AS n FROM events WHERE event = '$pageview' AND ${W} AND properties.$geoip_city_name IS NOT NULL GROUP BY s ORDER BY n DESC LIMIT 15`),
+          // Städte (16.12.2026): je Besuch einmal Ort, Dauer und Ziele, dann je Stadt und Land zusammengezählt.
+          hogql(`SELECT s, any(r), l, count() AS n, uniq(did), avg(d), sum(anfr), sum(demo) FROM (
+                   SELECT $session_id AS sid, anyIf(properties.$geoip_city_name, event = '$pageview') AS s,
+                          anyIf(properties.$geoip_subdivision_1_name, event = '$pageview') AS r,
+                          anyIf(properties.$geoip_country_code, event = '$pageview') AS l,
+                          any(distinct_id) AS did, any(session.$session_duration) AS d,
+                          max(if(event = 'ziel_klick' AND properties.ziel = 'stelle_anfragen', 1, 0)) AS anfr,
+                          max(if(event = 'ziel_klick' AND properties.ziel IN ('demo_buchen', 'demo_gebucht'), 1, 0)) AS demo
+                     FROM events WHERE event IN ('$pageview', 'ziel_klick') AND ${W} AND $session_id IS NOT NULL
+                    GROUP BY sid)
+                  WHERE s IS NOT NULL AND s != ''
+                  GROUP BY s, l ORDER BY n DESC LIMIT 200`).catch(() =>
+            hogql(`SELECT properties.$geoip_city_name AS s, any(properties.$geoip_subdivision_1_name), any(properties.$geoip_country_code), uniq($session_id) AS n FROM events WHERE event = '$pageview' AND ${W} AND properties.$geoip_city_name IS NOT NULL GROUP BY s ORDER BY n DESC LIMIT 15`)),
+          hogql(`SELECT properties.$geoip_country_code AS l, properties.$geoip_subdivision_1_name AS r, uniq($session_id) AS n FROM events WHERE event = '$pageview' AND ${W} AND properties.$geoip_subdivision_1_name IS NOT NULL GROUP BY l, r ORDER BY n DESC LIMIT 100`).catch(() => [] as unknown[][]),
           hogql(`SELECT properties.$device_type AS g, uniq($session_id) AS n FROM events WHERE event = '$pageview' AND ${W} GROUP BY g ORDER BY n DESC`),
           hogql(`SELECT properties.$browser_language_prefix AS l, uniq($session_id) AS n FROM events WHERE event = '$pageview' AND ${W} GROUP BY l ORDER BY n DESC LIMIT 8`),
           hogql(`SELECT toDayOfWeek(timestamp) AS t, toHour(timestamp) AS h, uniq($session_id) FROM events WHERE event = '$pageview' AND ${W} GROUP BY t, h`),
@@ -189,7 +206,7 @@ serve(async (req) => {
                    FROM events WHERE event = 'survey sent' AND properties.$survey_id = '${UMFRAGE_ID}'
                     AND timestamp >= now() - INTERVAL ${tage} DAY ${HOST_FILTER} ${OHNE_INTERN} GROUP BY a ORDER BY 2 DESC`).catch(() => [] as unknown[][]),
         ]);
-        return { kopf, kanaele, laender, staedte, geraete, sprachen, zeiten, einstieg, ziele, trichter, wieder, erfahren };
+        return { kopf, kanaele, laender, staedte, regionen, geraete, sprachen, zeiten, einstieg, ziele, trichter, wieder, erfahren };
       });
       const k = daten.kopf[0] ?? [];
       const t = daten.trichter[0] ?? [];
@@ -201,7 +218,12 @@ serve(async (req) => {
         },
         kanaele: daten.kanaele.map((r) => ({ kanal: String(r[0] ?? 'Unbekannt'), besuche: zahl(r[1]) })),
         laender: daten.laender.map((r) => ({ code: String(r[0] ?? ''), name: String(r[1] ?? r[0] ?? 'Unbekannt'), besuche: zahl(r[2]) })),
-        staedte: daten.staedte.map((r) => ({ stadt: String(r[0]), region: r[1] ? String(r[1]) : null, land: String(r[2] ?? ''), besuche: zahl(r[3]) })),
+        // Ältere Antwortform (Ausweich-Abfrage) hat nur vier Spalten; dann fehlen Besucher, Dauer und Ziele.
+        staedte: daten.staedte.map((r) => r.length > 4
+          ? { stadt: String(r[0]), region: r[1] ? String(r[1]) : null, land: String(r[2] ?? ''), besuche: zahl(r[3]),
+              besucher: zahl(r[4]), dauer_sekunden: oderNull(r[5]), anfragen: zahl(r[6]), demo: zahl(r[7]) }
+          : { stadt: String(r[0]), region: r[1] ? String(r[1]) : null, land: String(r[2] ?? ''), besuche: zahl(r[3]) }),
+        regionen: daten.regionen.map((r) => ({ land: String(r[0] ?? ''), region: String(r[1] ?? ''), besuche: zahl(r[2]) })),
         geraete: daten.geraete.map((r) => ({ geraet: String(r[0] ?? 'Unbekannt'), besuche: zahl(r[1]) })),
         sprachen: daten.sprachen.map((r) => ({ sprache: String(r[0] ?? '?'), besuche: zahl(r[1]) })),
         zeiten: daten.zeiten.map((r) => ({ tag: zahl(r[0]), stunde: zahl(r[1]), besuche: zahl(r[2]) })),

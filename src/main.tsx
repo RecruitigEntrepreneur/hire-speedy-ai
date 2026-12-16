@@ -8,6 +8,10 @@ import { i18nReady, i18nTeile } from "./i18n";
 import "./i18n/profileSync";
 import { istWebsitePfad } from "./websitePfade";
 import { istAkademieHost, istAkademiePfad } from "./akademiePfad";
+import { internAusAdresse } from "./lib/internGeraet";
+
+// Eigene Handys aus der Website-Zählung nehmen: ?intern=1 / ?intern=0 (16.12.2026), vor jedem Zählen.
+internAusAdresse();
 
 // Host-/Port-basierter App-Split: akademie.* (Prod) oder Dev-Port :8081 -> AcademyApp,
 // sonst Matchunt. Beide teilen Supabase, Typen & i18n. Lazy geladen -> getrennte Bundles.

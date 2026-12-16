@@ -2825,9 +2825,9 @@ alle genutzten Tabellen, Spalten und Funktionen stehen in `types.ts` von `main`)
 Admin prüfen: `matchunt.ai/admin` zeigt „Heute“ ohne Hinweis „noch nicht live“, Kennzahlen und Aufgaben laden,
 `/admin/kunden` zeigt den Kunden-Weg, eine Kundenakte öffnet sich.
 
-## 115 — Admin: iPad hochkant ohne Seitwärts-Schieben, Kleinigkeiten (16.12.2026)
+## 115 — Admin: iPad hochkant, Website-Besucher mit Städten und Karte, eigene Handys ausblenden (16.12.2026)
 
-Live-Durchklick nach Nr. 114: Auf iPad hochkant (820 px) ließen sich 8 von 41 Admin-Seiten seitlich verschieben.
+**Teil 1 – iPad hochkant.** Live-Durchklick nach Nr. 114: Auf iPad hochkant (820 px) ließen sich 8 von 41 Admin-Seiten seitlich verschieben.
 - Tabellen-Box des Seiten-Bausatzes (`tabelleKlasse` in `src/components/admin/seite/Seite.tsx`) jetzt `relative`:
   der unsichtbare Spaltentitel „Aktion(en)“ (`sr-only`, absolut) schob die Seite breiter (Kundenliste, Konten,
   Stellen, Firmen prüfen, Aufnahme-Links). Dasselbe für die zwei Wischleisten der Kundenakte.
@@ -2835,20 +2835,34 @@ Live-Durchklick nach Nr. 114: Auf iPad hochkant (820 px) ließen sich 8 von 41 A
 - Protokoll: lange Einträge brechen um (`min-w-0`, `overflow-wrap:anywhere`).
 - Matching-Konfiguration: zwei Spalten erst ab `lg`, darunter eine.
 - Firmen prüfen: doppelter Punkt nach dem Datum („seit 15. Okt..“) entfernt.
-Keine Migration, keine Edge Function.
+
+**Teil 2 – Website & Besucher › Besucher › Orte** (Marko: Variante A + B).
+- Function `nutzung-posthog`, Aktion `herkunft`: alle Städte (bis 200 statt 15) je Stadt und Land mit Besuchen,
+  Besuchern, Ø Dauer, Anfrage- und Demo-Klicks; dazu Regionen (Bundesland, Kanton). Neuer Filter `stadt`
+  (gilt für die ganze Seite). Schlägt die neue Städte-Abfrage fehl, kommt die alte (nur Besuche), die Seite bleibt.
+- Seite: Kasten „Orte“ mit Karte (Ländergrenzen Natural Earth, gemeinfrei, fest im Code, lädt nichts von außen;
+  Punktgröße = Besuche) und Städte-Liste; Klick auf Punkt oder Stadt filtert, Stadt-Knopf in der Filterleiste.
+- „Eigene Geräte ausgeblendet“ ist jetzt ein Knopf: dieses Gerät nicht mitzählen (Schalter) und Link/QR-Code
+  `matchunt.ai/?intern=1` für eure Handys (auch LinkedIn- und WhatsApp-Browser). Der Link setzt dieselbe Markierung
+  wie das Dashboard (`mu_intern`), nimmt den Parameter sofort aus der Adresse und schickt ihn nie an PostHog.
+Keine Migration, keine neuen Secrets, kein neues Paket.
 
 **Prompt für Lovable:**
 
-> **Auftrag Nr. 115 — Admin: iPad hochkant ohne Seitwärts-Schieben, Kleinigkeiten (16.12.2026)**
+> **Auftrag Nr. 115 — Admin: iPad hochkant, Website-Besucher mit Städten und Karte, eigene Handys ausblenden (16.12.2026)**
 >
 > Worum es geht: Nach dem Admin-Umbau (Nr. 114) ließen sich auf dem iPad hochkant acht Admin-Seiten seitlich
-> verschieben (Kundenliste, Konten, Stellen, Firmen prüfen, Aufnahme-Links, Interviews, Protokoll, Matching).
-> Behoben nur im Layout, dazu ein doppelter Punkt bei „Firmen prüfen“. Der Code liegt auf `main`.
+> verschieben; das ist im Layout behoben. Dazu zeigt „Website & Besucher › Besucher“ jetzt alle Städte mit Karte
+> und Filter, und eigene Handys lassen sich per Link aus der Zählung nehmen. Dafür ist die Edge Function
+> `nutzung-posthog` geändert. Der Code liegt auf `main`.
 >
 > 1. Aktuellen Stand von `main` übernehmen.
 > 2. Keine Migration ausführen.
-> 3. Keine Edge Function deployen. Keine Secrets anlegen oder ändern.
+> 3. Genau diese eine Edge Function deployen: `nutzung-posthog`. Keine andere Function.
+>    Keine Secrets anlegen oder ändern (`POSTHOG_PERSONAL_API_KEY` ist schon da).
 > 4. Publish.
-> 5. Am Code nichts ändern. Am Ende melden: Auftrag Nr. 115 – Publish durch.
+> 5. Am Code nichts ändern. Am Ende melden: Auftrag Nr. 115 – Function nutzung-posthog deployt, Publish durch.
 
-**Danach:** live auf 820 px Breite die acht Seiten öffnen; keine lässt sich seitlich schieben.
+**Danach:** live auf 820 px Breite die acht Seiten öffnen; keine lässt sich seitlich schieben. Website & Besucher ›
+Besucher: Orte zeigt Karte und Liste mit Besuchern, Dauer und Anfrage-Klicks (fehlen diese Spalten, lief die neue
+Abfrage nicht); Klick auf eine Stadt filtert. Danach den Link aus „Eigene Geräte“ auf jedem eigenen Handy öffnen.

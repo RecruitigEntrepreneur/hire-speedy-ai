@@ -4,14 +4,14 @@ import { KANAL_NAME, ZIEL_NAME, ladeHerkunft, ladeLive, seitenName, sekundenText
 import { Kasten, Kennzahl, Laden, Leer } from '@/components/admin/nutzung/teile';
 import { NichtVerbunden } from '@/components/admin/nutzung/Seiten';
 import { FilterLeiste } from '@/components/admin/nutzung/FilterLeiste';
+import { Orte } from './Orte';
+import { landName } from './ortsdaten';
 
 const FRISCH = 5 * 60_000;
 const TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const STUNDEN = Array.from({ length: 17 }, (_, i) => i + 6);
 const GERAET: Record<string, string> = { Desktop: 'Rechner', Mobile: 'Handy', Tablet: 'Tablet' };
 const SPRACHE: Record<string, string> = { de: 'Deutsch', en: 'Englisch', sv: 'Schwedisch', nb: 'Norwegisch', no: 'Norwegisch', hr: 'Kroatisch', fr: 'Französisch', it: 'Italienisch', nl: 'Niederländisch', pl: 'Polnisch' };
-const STADT: Record<string, string> = { Munich: 'München', Cologne: 'Köln', Vienna: 'Wien', Zurich: 'Zürich', Nuremberg: 'Nürnberg', Hanover: 'Hannover', Brunswick: 'Braunschweig' };
-const LAND: Record<string, string> = { DE: 'Deutschland', AT: 'Österreich', CH: 'Schweiz', HR: 'Kroatien', NL: 'Niederlande', SE: 'Schweden', NO: 'Norwegen', US: 'USA', GB: 'Großbritannien', FR: 'Frankreich', IT: 'Italien', PL: 'Polen' };
 
 const prozent = (x: number | null | undefined) => (x == null ? '–' : `${Math.round(x * 100)} %`);
 
@@ -97,13 +97,8 @@ export function BesucherHerkunft({ tage }: { tage: number }) {
             return { name: KANAL_NAME[x.kanal] ?? x.kanal, wert: x.besuche, zusatz: zusatz || undefined };
           })} />
         </Kasten>
-        <Kasten titel="Länder und Städte">
-          <Balken zeilen={(d.laender ?? []).slice(0, 6).map((x) => ({ name: LAND[x.code] ?? x.name, wert: x.besuche }))} />
-          {(d.staedte ?? []).length > 0 && (
-            <p className="mt-3 text-xs text-muted-foreground">
-              {(d.staedte ?? []).slice(0, 8).map((s) => `${STADT[s.stadt] ?? s.stadt} ${s.besuche}`).join(' · ')}
-            </p>
-          )}
+        <Kasten titel="Länder">
+          <Balken zeilen={(d.laender ?? []).slice(0, 6).map((x) => ({ name: landName(x.code, x.name), wert: x.besuche }))} />
         </Kasten>
         <Kasten titel="Gerät und Sprache">
           <Balken zeilen={(d.geraete ?? []).map((x) => ({ name: GERAET[x.geraet] ?? x.geraet, wert: x.besuche }))} />
@@ -112,6 +107,8 @@ export function BesucherHerkunft({ tage }: { tage: number }) {
           </p>
         </Kasten>
       </div>
+
+      <Orte d={d} filter={filter} setFilter={setFilter} />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Kasten titel="Trichter Website → Anfrage">
@@ -141,7 +138,7 @@ export function BesucherHerkunft({ tage }: { tage: number }) {
           <p className="mt-2 text-xs text-muted-foreground">Umfrage auf der Website, freiwillig; nur mit „Seite verbessern“ und Schalter „Umfragen“.</p>
         </Kasten>
       )}
-      <p className="text-xs text-muted-foreground">Nur Besuche mit Einwilligung „Statistik“ auf matchunt.ai; eigene Besuche ausgeblendet; Ort ungefähr aus der IP-Adresse (ohne Postleitzahl und Koordinaten).</p>
+      <p className="text-xs text-muted-foreground">Nur Besuche mit Einwilligung „Statistik“ auf matchunt.ai; eigene Geräte ausgeblendet; Ort ungefähr aus der IP-Adresse (ohne Postleitzahl und Koordinaten), beim Handy oft die Stadt des Mobilfunknetzes.</p>
     </div>
   );
 }

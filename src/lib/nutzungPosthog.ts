@@ -17,14 +17,21 @@ export interface SeitenZeile {
   ladezeit?: { lcp: number | null; inp: number | null; cls: number | null; n: number } | null;
 }
 
-/** Filter für Seiten, Aufzeichnungen und Herkunft (Etappe C). Leer = alle. */
-export interface Filter { land?: string; kanal?: string; geraet?: string; bereich?: string }
+/** Filter für Seiten, Aufzeichnungen und Herkunft (Etappe C). Leer = alle. `stadt` wie PostHog sie liefert (englisch). */
+export interface Filter { land?: string; stadt?: string; kanal?: string; geraet?: string; bereich?: string }
+
+/** Eine Stadt in „Website & Besucher › Besucher“ (16.12.2026); Besucher, Dauer und Ziele fehlen bei älteren Antworten. */
+export interface StadtZeile {
+  stadt: string; region: string | null; land: string; besuche: number;
+  besucher?: number; dauer_sekunden?: number | null; anfragen?: number; demo?: number;
+}
 
 export interface Herkunft {
   kennzahlen: { besucher: number; besuche: number; dauer_sekunden: number | null; nur_eine_seite: number | null; wiederkehrer: number | null };
   kanaele: { kanal: string; besuche: number }[];
   laender: { code: string; name: string; besuche: number }[];
-  staedte: { stadt: string; region: string | null; land: string; besuche: number }[];
+  staedte: StadtZeile[];
+  regionen?: { land: string; region: string; besuche: number }[];
   geraete: { geraet: string; besuche: number }[];
   sprachen: { sprache: string; besuche: number }[];
   zeiten: { tag: number; stunde: number; besuche: number }[];
