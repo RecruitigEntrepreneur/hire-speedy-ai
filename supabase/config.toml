@@ -388,6 +388,10 @@ verify_jwt = false
 [functions.client-login]
 verify_jwt = false
 
+# Academy sign-in by code (/akademie/einstieg): no session yet; code and rate limits checked in the handler.
+[functions.academy-login]
+verify_jwt = false
+
 # Cron every 15 minutes: fetch open customer envelopes from DocuSign. Checks the service key itself.
 [functions.docusign-sync]
 verify_jwt = false
