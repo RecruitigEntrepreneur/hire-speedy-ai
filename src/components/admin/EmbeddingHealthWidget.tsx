@@ -73,15 +73,15 @@ export function EmbeddingHealthWidget() {
       return data;
     },
     onSuccess: (data) => {
-      toast.success(`${data.processed} Embeddings verarbeitet`, {
+      toast.success(`${data.processed} Vektoren berechnet`, {
         description: data.remaining > 0 
-          ? `Noch ${data.remaining} in der Queue` 
-          : 'Queue ist leer'
+          ? `Noch ${data.remaining} in der Warteschlange` 
+          : 'Warteschlange ist leer'
       });
       queryClient.invalidateQueries({ queryKey: ['embedding-health-stats'] });
     },
     onError: (error) => {
-      toast.error('Fehler bei Embedding-Generierung', {
+      toast.error('Fehler beim Berechnen der Vektoren', {
         description: error instanceof Error ? error.message : 'Unbekannter Fehler'
       });
     }
@@ -129,11 +129,11 @@ export function EmbeddingHealthWidget() {
       return { queued: allItems.length };
     },
     onSuccess: (data) => {
-      toast.success(`${data.queued} Einträge zur Queue hinzugefügt`);
+      toast.success(`${data.queued} Einträge zur Warteschlange hinzugefügt`);
       queryClient.invalidateQueries({ queryKey: ['embedding-health-stats'] });
     },
     onError: (error) => {
-      toast.error('Fehler beim Queuen', {
+      toast.error('Fehler beim Einreihen', {
         description: error instanceof Error ? error.message : 'Unbekannter Fehler'
       });
     }
@@ -145,7 +145,7 @@ export function EmbeddingHealthWidget() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-primary" />
-            Vector Embeddings
+            Vektoren
           </CardTitle>
         </CardHeader>
         <CardContent className="flex items-center justify-center py-8">
@@ -173,13 +173,13 @@ export function EmbeddingHealthWidget() {
           <div>
             <CardTitle className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" />
-              Vector Embeddings
+              Vektoren
               <Badge variant={isReady ? "default" : "secondary"} className="ml-2">
                 {isReady ? 'Bereit' : 'In Arbeit'}
               </Badge>
             </CardTitle>
             <CardDescription>
-              Semantic Search & Similar Candidates
+              Für semantische Suche und ähnliche Kandidaten
             </CardDescription>
           </div>
           <Button 
@@ -206,7 +206,7 @@ export function EmbeddingHealthWidget() {
           
           <div className="space-y-2">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Jobs</span>
+              <span className="text-muted-foreground">Stellen</span>
               <span className="font-medium">
                 {stats?.jobsWithEmbedding}/{stats?.jobsTotal}
               </span>
@@ -219,25 +219,25 @@ export function EmbeddingHealthWidget() {
         <div className="flex items-center gap-4 p-3 bg-muted/50 rounded-lg">
           <Database className="h-4 w-4 text-muted-foreground" />
           <div className="flex-1 text-sm">
-            <span className="text-muted-foreground">Queue Status:</span>
+            <span className="text-muted-foreground">Warteschlange:</span>
           </div>
           <div className="flex items-center gap-2">
             {stats?.queuePending ? (
               <Badge variant="outline" className="gap-1">
                 <Loader2 className="h-3 w-3 animate-spin" />
-                {stats.queuePending} pending
+                {stats.queuePending} wartend
               </Badge>
             ) : null}
             {stats?.queueProcessing ? (
               <Badge variant="secondary" className="gap-1">
                 <RefreshCw className="h-3 w-3 animate-spin" />
-                {stats.queueProcessing} processing
+                {stats.queueProcessing} in Arbeit
               </Badge>
             ) : null}
             {stats?.queueFailed ? (
               <Badge variant="destructive" className="gap-1">
                 <AlertCircle className="h-3 w-3" />
-                {stats.queueFailed} failed
+                {stats.queueFailed} fehlgeschlagen
               </Badge>
             ) : null}
             {!stats?.queuePending && !stats?.queueProcessing && !stats?.queueFailed && (
@@ -265,7 +265,7 @@ export function EmbeddingHealthWidget() {
             ) : (
               <Database className="h-4 w-4 mr-2" />
             )}
-            Alle Queuen
+            Alle einreihen
           </Button>
           
           <Button
@@ -279,7 +279,7 @@ export function EmbeddingHealthWidget() {
             ) : (
               <Sparkles className="h-4 w-4 mr-2" />
             )}
-            Queue Verarbeiten
+            Warteschlange abarbeiten
           </Button>
         </div>
 
@@ -293,8 +293,8 @@ export function EmbeddingHealthWidget() {
             )}
             <span className={totalCoverage >= 80 ? 'text-green-700' : 'text-yellow-700'}>
               {totalCoverage >= 80 
-                ? 'Semantic Search & Similar Candidates aktiv' 
-                : `${Math.round(totalCoverage)}% Coverage - mindestens 80% für volle Funktionalität`}
+                ? 'Semantische Suche und ähnliche Kandidaten aktiv' 
+                : `${Math.round(totalCoverage)}% abgedeckt – mindestens 80% für volle Funktionalität`}
             </span>
           </div>
         </div>

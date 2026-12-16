@@ -1,3 +1,4 @@
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -197,6 +198,30 @@ export default function AdminMatchingConfig() {
     setHasChanges(true);
   };
 
+  // 10.12.2026: Speichern nur nach Rückfrage mit Liste der Änderungen. Die Engine rechnet die
+  // Teilgewichte selbst auf 100 % um (calculate-match-v3-1, totalWeight); gefährlich ist nur Summe 0.
+  const [pruefen, setPruefen] = useState(false);
+  const flach = (o: unknown, pfad = ''): Record<string, string> => {
+    if (o === null || typeof o !== 'object') return { [pfad]: JSON.stringify(o) };
+    return Object.entries(o as Record<string, unknown>).reduce((acc, [k, v]) => ({ ...acc, ...flach(v, pfad ? `${pfad}.${k}` : k) }), {} as Record<string, string>);
+  };
+  const aenderungen = () => {
+    if (!config || !originalConfig) return [] as { feld: string; vorher: string; nachher: string }[];
+    const felder = ['weights', 'gate_thresholds', 'hard_kill_defaults', 'display_policies', 'dealbreaker_multipliers'] as const;
+    const a = flach(Object.fromEntries(felder.map((f) => [f, (originalConfig as unknown as Record<string, unknown>)[f]])));
+    const b = flach(Object.fromEntries(felder.map((f) => [f, (config as unknown as Record<string, unknown>)[f]])));
+    return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]).map((k) => ({ feld: k, vorher: a[k] ?? '–', nachher: b[k] ?? '–' }));
+  };
+  const summeNull = () => {
+    if (!config) return true;
+    const sum = (o: Record<string, number>) => Object.values(o).reduce((x, y) => x + (Number(y) || 0), 0);
+    return sum(config.weights.fit_breakdown) <= 0 || sum(config.weights.constraint_breakdown) <= 0;
+  };
+  const speichernFragen = () => {
+    if (summeNull()) { toast.error('Eine Gewichtung steht komplett auf 0 %. So kann das Matching nicht rechnen.'); return; }
+    setPruefen(true);
+  };
+
   const handleSave = async () => {
     if (!config) return;
     
@@ -262,7 +287,7 @@ export default function AdminMatchingConfig() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold">Matching Konfiguration</h1>
+            <h1 className="text-2xl font-bold">Matching-Konfiguration</h1>
             <p className="text-muted-foreground">
               Gewichtungen und Schwellenwerte für den Matching-Algorithmus V3.1
             </p>
@@ -274,7 +299,7 @@ export default function AdminMatchingConfig() {
                 Zurücksetzen
               </Button>
             )}
-            <Button onClick={handleSave} disabled={!hasChanges || saving}>
+            <Button onClick={speichernFragen} disabled={!hasChanges || saving}>
               {saving ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
@@ -299,15 +324,15 @@ export default function AdminMatchingConfig() {
             </TabsTrigger>
             <TabsTrigger value="gates" className="flex items-center gap-1">
               <Target className="h-3 w-3" />
-              Gates
+              Schwellen
             </TabsTrigger>
             <TabsTrigger value="hardkills" className="flex items-center gap-1">
               <Shield className="h-3 w-3" />
-              Hard Kills
+              Ausschlüsse
             </TabsTrigger>
             <TabsTrigger value="policies" className="flex items-center gap-1">
               <Settings className="h-3 w-3" />
-              Policies
+              Einstufung
             </TabsTrigger>
           </TabsList>
 
@@ -318,14 +343,14 @@ export default function AdminMatchingConfig() {
               <CardHeader>
                 <CardTitle>Haupt-Gewichtung</CardTitle>
                 <CardDescription>
-                  Balance zwischen Fit (Skills, Erfahrung) und Constraints (Gehalt, Standort)
+                  Verhältnis zwischen Passung (Skills, Erfahrung) und Rahmenbedingungen (Gehalt, Standort)
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
                   <div className="flex justify-between text-sm">
-                    <span className="font-medium">Fit: {Math.round(config.weights.fit * 100)}%</span>
-                    <span className="font-medium">Constraints: {Math.round(config.weights.constraints * 100)}%</span>
+                    <span className="font-medium">Passung: {Math.round(config.weights.fit * 100)}%</span>
+                    <span className="font-medium">Rahmen: {Math.round(config.weights.constraints * 100)}%</span>
                   </div>
                   <Slider
                     value={[Math.round(config.weights.fit * 100)]}
@@ -335,7 +360,7 @@ export default function AdminMatchingConfig() {
                     step={5}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Fit = Skills + Erfahrung + Branche | Constraints = Gehalt + Pendelzeit + Startdatum
+                    Passung = Skills + Erfahrung + Branche | Rahmen = Gehalt + Pendelzeit + Startdatum
                   </p>
                 </div>
               </CardContent>
@@ -346,13 +371,13 @@ export default function AdminMatchingConfig() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center justify-between">
-                    Fit-Gewichtung
-                    <Badge variant={Math.abs(fitTotal - 1) < 0.01 ? 'default' : 'destructive'}>
+                    Gewichtung der Passung
+                    <Badge variant={fitTotal > 0 ? 'outline' : 'destructive'} title="Die Anteile werden beim Rechnen auf 100 % umgerechnet">
                       Summe: {Math.round(fitTotal * 100)}%
                     </Badge>
                   </CardTitle>
                   <CardDescription>
-                    Wie wichtig sind die einzelnen Fit-Faktoren?
+                    Wie wichtig sind die einzelnen Faktoren der Passung?
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
@@ -407,8 +432,8 @@ export default function AdminMatchingConfig() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center justify-between">
-                    Constraint-Gewichtung
-                    <Badge variant={Math.abs(constraintTotal - 1) < 0.01 ? 'default' : 'destructive'}>
+                    Gewichtung der Rahmenbedingungen
+                    <Badge variant={constraintTotal > 0 ? 'outline' : 'destructive'} title="Die Anteile werden beim Rechnen auf 100 % umgerechnet">
                       Summe: {Math.round(constraintTotal * 100)}%
                     </Badge>
                   </CardTitle>
@@ -470,7 +495,7 @@ export default function AdminMatchingConfig() {
           <TabsContent value="gates" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Gate-Schwellenwerte</CardTitle>
+                <CardTitle>Schwellenwerte</CardTitle>
                 <CardDescription>
                   Ab welchen Werten werden Warnungen oder Ausschlüsse ausgelöst?
                 </CardDescription>
@@ -560,7 +585,7 @@ export default function AdminMatchingConfig() {
 
                   {/* Skill Match */}
                   <div className="space-y-4">
-                    <h3 className="font-semibold">Skill-Match</h3>
+                    <h3 className="font-semibold">Skill-Übereinstimmung</h3>
                     <div className="space-y-2">
                       <Label className="text-xs">Mindest-Übereinstimmung (%)</Label>
                       <Input
@@ -581,7 +606,7 @@ export default function AdminMatchingConfig() {
           <TabsContent value="hardkills" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Hard Kill Einstellungen</CardTitle>
+                <CardTitle>Ausschlusskriterien</CardTitle>
                 <CardDescription>
                   Welche Kriterien führen zum sofortigen Ausschluss eines Kandidaten?
                 </CardDescription>
@@ -625,7 +650,7 @@ export default function AdminMatchingConfig() {
                     <div className="space-y-0.5">
                       <Label className="text-base">Vor-Ort-Präsenz prüfen</Label>
                       <p className="text-sm text-muted-foreground">
-                        Remote-Only Kandidaten werden für Vor-Ort-Jobs ausgeschlossen
+                        Kandidaten, die nur remote arbeiten, werden für Vor-Ort-Stellen ausgeschlossen
                       </p>
                     </div>
                     <Switch
@@ -658,9 +683,9 @@ export default function AdminMatchingConfig() {
           <TabsContent value="policies" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Policy-Schwellenwerte</CardTitle>
+                <CardTitle>Einstufung</CardTitle>
                 <CardDescription>
-                  Ab welchen Scores werden Kandidaten in welche Kategorie eingestuft?
+                  Ab welchen Werten werden Kandidaten in welche Kategorie eingestuft?
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -669,11 +694,11 @@ export default function AdminMatchingConfig() {
                   <div className="space-y-4 p-4 rounded-lg border border-green-200 bg-green-50/50">
                     <div className="flex items-center gap-2">
                       <span className="text-2xl">🔥</span>
-                      <h3 className="font-semibold text-green-700">Hot Match</h3>
+                      <h3 className="font-semibold text-green-700">Sehr gute Übereinstimmung</h3>
                     </div>
                     <div className="space-y-3">
                       <div className="space-y-1">
-                        <Label className="text-xs">Min Score</Label>
+                        <Label className="text-xs">Mindestwert</Label>
                         <Input
                           type="number"
                           value={config.display_policies.hot.minScore}
@@ -684,7 +709,7 @@ export default function AdminMatchingConfig() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-xs">Min Coverage (%)</Label>
+                        <Label className="text-xs">Mindestabdeckung (%)</Label>
                         <Input
                           type="number"
                           value={Math.round(config.display_policies.hot.minCoverage * 100)}
@@ -705,7 +730,7 @@ export default function AdminMatchingConfig() {
                     </div>
                     <div className="space-y-3">
                       <div className="space-y-1">
-                        <Label className="text-xs">Min Score</Label>
+                        <Label className="text-xs">Mindestwert</Label>
                         <Input
                           type="number"
                           value={config.display_policies.standard.minScore}
@@ -716,7 +741,7 @@ export default function AdminMatchingConfig() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-xs">Min Coverage (%)</Label>
+                        <Label className="text-xs">Mindestabdeckung (%)</Label>
                         <Input
                           type="number"
                           value={Math.round(config.display_policies.standard.minCoverage * 100)}
@@ -737,7 +762,7 @@ export default function AdminMatchingConfig() {
                     </div>
                     <div className="space-y-3">
                       <div className="space-y-1">
-                        <Label className="text-xs">Min Score</Label>
+                        <Label className="text-xs">Mindestwert</Label>
                         <Input
                           type="number"
                           value={config.display_policies.maybe.minScore}
@@ -748,7 +773,7 @@ export default function AdminMatchingConfig() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-xs">Min Coverage (%)</Label>
+                        <Label className="text-xs">Mindestabdeckung (%)</Label>
                         <Input
                           type="number"
                           value={Math.round(config.display_policies.maybe.minCoverage * 100)}
@@ -763,13 +788,34 @@ export default function AdminMatchingConfig() {
                 </div>
 
                 <p className="mt-4 text-xs text-muted-foreground">
-                  Kandidaten unter dem "Vielleicht"-Schwellenwert werden als "Hidden" eingestuft und nicht angezeigt.
+                  Kandidaten unter dem „Vielleicht“-Schwellenwert werden als „Ausgeblendet“ eingestuft und nicht angezeigt.
                 </p>
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
       </div>
+      <AlertDialog open={pruefen} onOpenChange={setPruefen}>
+        <AlertDialogContent className="max-w-lg">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Matching-Einstellungen speichern?</AlertDialogTitle>
+            <AlertDialogDescription>Das gilt sofort für alle neuen Berechnungen. Die bisherigen Werte stehen hier, falls du zurück willst.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="max-h-64 overflow-y-auto rounded-lg border text-sm">
+            {aenderungen().map((x) => (
+              <div key={x.feld} className="flex flex-wrap gap-x-3 border-b p-2 last:border-0">
+                <span className="min-w-0 flex-1 break-all font-mono text-xs">{x.feld}</span>
+                <span className="tabular-nums text-muted-foreground line-through">{x.vorher}</span>
+                <span className="tabular-nums">{x.nachher}</span>
+              </div>
+            ))}
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { setPruefen(false); handleSave(); }}>Speichern</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DashboardLayout>
   );
 }

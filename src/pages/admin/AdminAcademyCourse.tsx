@@ -29,6 +29,7 @@ interface Module {
 interface Course { id: string; slug: string; title: string; description: string; level: string; is_premium: boolean; published: boolean; }
 
 const LEVELS = ['beginner', 'intermediate', 'advanced'];
+const LEVEL_LABEL: Record<string, string> = { beginner: 'Einsteiger', intermediate: 'Fortgeschritten', advanced: 'Profi' };
 const TYPE_ICON = { video: Video, text: FileText, quiz: HelpCircle };
 
 const emptyLesson = (moduleId: string, sort: number): Partial<Lesson> => ({
@@ -150,14 +151,14 @@ export default function AdminAcademyCourse() {
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2"><Label>Titel</Label><Input value={course.title} onChange={(e) => setCourse({ ...course, title: e.target.value })} /></div>
-              <div className="space-y-2"><Label>Slug</Label><Input value={course.slug} onChange={(e) => setCourse({ ...course, slug: e.target.value })} /></div>
+              <div className="space-y-2"><Label>Kurzname (URL)</Label><Input value={course.slug} onChange={(e) => setCourse({ ...course, slug: e.target.value })} /></div>
             </div>
             <div className="space-y-2"><Label>Beschreibung</Label><Textarea rows={3} value={course.description} onChange={(e) => setCourse({ ...course, description: e.target.value })} /></div>
             <div className="flex flex-wrap items-center gap-6">
-              <div className="space-y-2"><Label>Level</Label>
+              <div className="space-y-2"><Label>Stufe</Label>
                 <Select value={course.level} onValueChange={(v) => setCourse({ ...course, level: v })}>
                   <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-                  <SelectContent>{LEVELS.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
+                  <SelectContent>{LEVELS.map((l) => <SelectItem key={l} value={l}>{LEVEL_LABEL[l] ?? l}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <label className="flex items-center gap-2 pt-6"><Switch checked={course.is_premium} onCheckedChange={(v) => setCourse({ ...course, is_premium: v })} /> Premium</label>
@@ -254,7 +255,7 @@ export default function AdminAcademyCourse() {
                 <label className="flex items-center gap-2 pt-7"><Switch checked={!!lessonForm.is_premium} onCheckedChange={(v) => setLessonForm({ ...lessonForm, is_premium: v })} /> Premium</label>
               </div>
               {lessonForm.content_type === 'video' && (
-                <div className="space-y-2"><Label>Video-URL (Embed)</Label><Input value={lessonForm.video_url ?? ''} onChange={(e) => setLessonForm({ ...lessonForm, video_url: e.target.value })} placeholder="https://..." /></div>
+                <div className="space-y-2"><Label>Video-URL (zum Einbetten)</Label><Input value={lessonForm.video_url ?? ''} onChange={(e) => setLessonForm({ ...lessonForm, video_url: e.target.value })} placeholder="https://..." /></div>
               )}
               <div className="space-y-2"><Label>Lernziel („Nach diesem Thema kannst du …“)</Label><Input value={lessonForm.learning_goal ?? ''} onChange={(e) => setLessonForm({ ...lessonForm, learning_goal: e.target.value })} /></div>
               <div className="space-y-2"><Label>Lerntext (Absätze mit Leerzeile, „## “ für Zwischenüberschriften, „- “ für Aufzählungen)</Label><Textarea rows={10} value={lessonForm.body ?? ''} onChange={(e) => setLessonForm({ ...lessonForm, body: e.target.value })} /></div>

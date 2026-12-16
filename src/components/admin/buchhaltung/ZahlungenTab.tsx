@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useRueckfrage } from '@/components/admin/Rueckfrage';
 import { toast } from 'sonner';
 import { Loader2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -37,6 +38,7 @@ export function ZahlungenTab() {
     setBusy(key);
     try { await fn(); toast.success(ok); refresh(); } catch (e) { toast.error(errText(e)); } finally { setBusy(null); }
   };
+  const frage = useRueckfrage();
   const bookSafe = async () => {
     setBusy('safe');
     try {
@@ -49,6 +51,7 @@ export function ZahlungenTab() {
 
   return (
     <div className="space-y-4">
+      {frage.dialog}
       <div className="flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm">
         <div className="min-w-0 flex-1">
           <p className="font-medium">Kontoauszug hochladen</p>
@@ -67,7 +70,7 @@ export function ZahlungenTab() {
               {d.lastImport ? `Auszug ${dateShort(d.lastImport.periodFrom)}–${d.lastImport.periodTo ? `${dateShort(d.lastImport.periodTo)}${d.lastImport.periodTo.slice(0, 4)}` : ''} · ` : ''}
               {d.open.length} offene {d.open.length === 1 ? 'Buchung' : 'Buchungen'} · {d.safeCount} sichere {d.safeCount === 1 ? 'Vorschlag' : 'Vorschläge'}
             </p>
-            {d.safeCount > 0 && <Button size="sm" disabled={busy === 'safe'} onClick={bookSafe}>{busy === 'safe' && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}{d.safeCount} sichere {d.safeCount === 1 ? 'Vorschlag' : 'Vorschläge'} buchen</Button>}
+            {d.safeCount > 0 && <Button size="sm" disabled={busy === 'safe'} onClick={() => frage.stelle({ titel: `${d.safeCount} ${d.safeCount === 1 ? 'Zahlung' : 'Zahlungen'} buchen?`, text: 'Jede Kontobewegung wird der vorgeschlagenen Rechnung zugeordnet und die Rechnung als bezahlt geführt. Ein Fehler lässt sich nur über Zuordnung lösen.', knopf: 'Buchen', los: bookSafe })}>{busy === 'safe' && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}{d.safeCount} sichere {d.safeCount === 1 ? 'Vorschlag' : 'Vorschläge'} buchen</Button>}
           </div>
 
           {d.open.length === 0 ? <Empty>Keine offenen Kontobewegungen. Lade einen neuen Auszug hoch, wenn Zahlungen eingegangen sind.</Empty> : (

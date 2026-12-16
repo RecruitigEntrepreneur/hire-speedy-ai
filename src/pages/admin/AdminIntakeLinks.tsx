@@ -1,14 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
@@ -18,12 +17,11 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
-import {
-  Check, Copy, Link2, Loader2, MoreHorizontal, Plus, Power, RefreshCw, Send,
-  TrendingUp, Users,
-} from 'lucide-react';
-import { LinkTypeBadge } from '@/components/admin/IntakeStateBadges';
+import { Check, Copy, Loader2, MoreHorizontal, Plus, Power, RefreshCw, Send } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { cn } from '@/lib/utils';
 import { useIntakeLinks, useLinkAction, useTermsTemplates } from '@/hooks/useAdminIntakes';
 import { IntakeLinkPanel } from '@/components/admin/intake/IntakeLinkPanel';
 import { copyShortcut, copyText } from '@/lib/copyText';
@@ -31,17 +29,42 @@ import { LanguagePicker, LanguageTag } from '@/components/language/LanguagePicke
 import { Flag } from '@/components/language/Flag';
 import { availableLanguages } from '@/i18n';
 import type { LanguageCode } from '@/i18n/languages';
+import { useRueckfrage } from '@/components/admin/Rueckfrage';
+import {
+  Etikett, FehlerZeile, Fussnote, LadeZeilen, LeerZeile, SeitenKopf, Suche, Werkzeuge, tabelleKlasse, tdKlasse, thKlasse, type Ton,
+} from '@/components/admin/seite/Seite';
 
 /**
- * Aufnahme-Links erzeugen und auswerten.
+ * Aufnahme-Links erzeugen und auswerten (neu gebaut 12.12.2026, Marko: Fassung „Neu“).
  *
  * Der Token liegt verschlüsselt vor (ENCRYPTION_KEY) und lässt sich wieder
  * anzeigen und per Mail versenden. Ein Klick auf eine Zeile öffnet das Panel
  * mit allem zum Link. Fehlt der Schlüssel, bleibt nur der Hash – dann gilt
  * „jetzt kopieren“, und das sagt der Anlegen-Dialog auch.
+ *
+ * Reiter Aktiv / Abgelaufen / Abgeschaltet ohne neue Felder: abgeschaltet = revoked_at,
+ * abgelaufen = expires_at in der Vergangenheit.
+ *
+ * Vorbelegung über die Adresse (12.12.2026, verlinkt aus Akte, Kundenliste und Demo-Termine):
+ *   /admin/intake-links?neu=1&firma=…&kontakt=…&email=…&position=…&quelle=…
+ * öffnet „Neuer Aufnahme-Link“ mit Firmenname, Ansprechpartner, E-Mail, Position (Aufhänger) und Quelle.
+ * Unbekannte Parameter werden ignoriert; die bekannten verschwinden nach dem Öffnen aus der Adresse.
  */
 
 type LinkType = 'personal' | 'campaign' | 'public';
+type Reiter = 'aktiv' | 'abgelaufen' | 'abgeschaltet';
+const REITER: { wert: Reiter; name: string }[] = [
+  { wert: 'aktiv', name: 'Aktiv' },
+  { wert: 'abgelaufen', name: 'Abgelaufen' },
+  { wert: 'abgeschaltet', name: 'Abgeschaltet' },
+];
+const STATUS: Record<Reiter, { text: string; ton: Ton }> = {
+  aktiv: { text: 'aktiv', ton: 'neutral' },
+  abgelaufen: { text: 'abgelaufen', ton: 'still' },
+  abgeschaltet: { text: 'abgeschaltet', ton: 'still' },
+};
+const TYP_NAME: Record<string, string> = { personal: 'persönlich', campaign: 'Kampagne', public: 'öffentlich' };
+const VORBELEGUNG = ['neu', 'firma', 'kontakt', 'email', 'position', 'quelle'] as const;
 
 const TYPE_HELP: Record<LinkType, string> = {
   personal:
@@ -78,13 +101,48 @@ const EMPTY_FORM = {
   message: '',
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type LinkZeile = Record<string, any>;
+
+const statusVon = (l: LinkZeile): Reiter =>
+  l.revoked_at ? 'abgeschaltet' : l.expires_at && new Date(l.expires_at) < new Date() ? 'abgelaufen' : 'aktiv';
+const tag = (iso: string) => format(new Date(iso), 'dd.MM.yyyy', { locale: de });
+const quote = (l: LinkZeile) => {
+  const starts = Number(l.started ?? 0);
+  return starts > 0 ? `${Math.round((Number(l.submitted ?? 0) / starts) * 100)} %` : '–';
+};
+
+/** Für wen der Link vorbelegt ist: Firma und Ansprechpartner aus intake_links.prefill. */
+function useFuer() {
+  return useQuery({
+    // Unter 'admin-intake-links', damit Anlegen, Erneuern und Abschalten diese Abfrage mit auffrischen.
+    queryKey: ['admin-intake-links', 'fuer'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('intake_links').select('id, prefill').order('created_at', { ascending: false }).limit(200);
+      if (error) return {} as Record<string, { firma: string | null; kontakt: string | null }>;
+      return Object.fromEntries((data ?? []).map((l) => {
+        const p = (l.prefill ?? {}) as Record<string, unknown>;
+        const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+        return [l.id, { firma: text(p.company_name), kontakt: text(p.contact_name) ?? text(p.contact_email) }];
+      }));
+    },
+    staleTime: 30_000,
+    retry: false,
+  });
+}
+
 export default function AdminIntakeLinks() {
-  const { data: links = [], isLoading, error } = useIntakeLinks();
+  const { data: links = [], isLoading, error, refetch } = useIntakeLinks();
   const { data: templates = [] } = useTermsTemplates();
+  const { data: fuer = {} } = useFuer();
   const action = useLinkAction();
+  const frage = useRueckfrage();
+  const [params, setParams] = useSearchParams();
 
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
+  /** Quelle auch bei persönlichen Links zeigen, wenn sie über die Adresse vorbelegt wurde. */
+  const [quelleZeigen, setQuelleZeigen] = useState(false);
   const [created, setCreated] = useState<{ url: string; emailSent: boolean | null; warning?: string | null } | null>(null);
   /** Der zuletzt angezeigte oder erneuerte Link, direkt in der Zeile. */
   const [shown, setShown] = useState<{ id: string; url: string; rotated: boolean } | null>(null);
@@ -96,11 +154,39 @@ export default function AdminIntakeLinks() {
    * Beides braucht die Migration 20260901190000 und die neue Fassung von
    * intake-link-admin. Ohne sie tun die Menüpunkte nichts — und ein Toast, der
    * nach drei Sekunden weg ist, erklärt das niemandem. Deshalb ein stehender
-   * Hinweis über der Tabelle und gesperrte Menüpunkte.
+   * Hinweis über der Tabelle und gesperrte Menüpunkte. Der Hinweis selbst
+   * spricht Klartext statt Datei- und Funktionsnamen (10.12.2026).
    */
   const [backendOutdated, setBackendOutdated] = useState<string | null>(null);
   /** Offenes Panel (Klick auf eine Zeile) */
   const [selectedLink, setSelectedLink] = useState<string | null>(null);
+  const [reiter, setReiter] = useState<Reiter>('aktiv');
+  const [suche, setSuche] = useState('');
+
+  // ?neu=1&firma=…&kontakt=…&email=…&position=…&quelle=… → Dialog mit Vorbelegung öffnen, Parameter danach entfernen
+  useEffect(() => {
+    if (params.get('neu') !== '1') return;
+    const wert = (k: string, max = 300) => (params.get(k) ?? '').trim().slice(0, max);
+    const firma = wert('firma');
+    const kontakt = wert('kontakt');
+    const quelle = wert('quelle', 60);
+    setCreated(null);
+    setCopiedOnce(false);
+    setForm({
+      ...EMPTY_FORM,
+      label: [firma, kontakt].filter(Boolean).join(' · ').slice(0, 160),
+      company_name: firma,
+      contact_name: kontakt,
+      contact_email: wert('email'),
+      seed_title: wert('position'),
+      source: quelle,
+    });
+    setQuelleZeigen(Boolean(quelle));
+    setOpen(true);
+    const n = new URLSearchParams(params);
+    VORBELEGUNG.forEach((k) => n.delete(k));
+    setParams(n, { replace: true });
+  }, [params, setParams]);
 
   const activeTemplate = useMemo(
     () => templates.find((t) => t.id === form.terms_template_id) ?? templates.find((t) => t.is_active),
@@ -110,11 +196,18 @@ export default function AdminIntakeLinks() {
   const set = (patch: Partial<typeof EMPTY_FORM>) => setForm((f) => ({ ...f, ...patch }));
 
   const stats = useMemo(() => {
-    const active = links.filter((l) => !l.revoked_at).length;
+    const zahl: Record<Reiter, number> = { aktiv: 0, abgelaufen: 0, abgeschaltet: 0 };
+    for (const l of links) zahl[statusVon(l)] += 1;
     const submitted = links.reduce((sum, l) => sum + Number(l.submitted ?? 0), 0);
     const started = links.reduce((sum, l) => sum + Number(l.started ?? 0), 0);
-    return { active, started, submitted };
+    return { zahl, started, submitted };
   }, [links]);
+
+  const sichtbar = useMemo(() => {
+    const s = suche.trim().toLowerCase();
+    return links.filter((l) => statusVon(l) === reiter && (!s
+      || [l.label, fuer[l.link_id]?.firma, fuer[l.link_id]?.kontakt].some((x) => typeof x === 'string' && x.toLowerCase().includes(s))));
+  }, [links, reiter, suche, fuer]);
 
   const submit = async () => {
     try {
@@ -165,8 +258,10 @@ export default function AdminIntakeLinks() {
       toast.success('Link kopiert.');
       return true;
     }
-    // Zwischenablage gesperrt (z. B. eingebetteter Browser): Feld markieren, Tasten nennen
-    const field = document.querySelector<HTMLInputElement>('input[data-copy-field]');
+    // Zwischenablage gesperrt (z. B. eingebetteter Browser): Feld markieren, Tasten nennen.
+    // Das sichtbare Feld nehmen (Tabelle und Handy-Karte tragen es beide; der Dialog liegt zuletzt im Dokument).
+    const field = Array.from(document.querySelectorAll<HTMLInputElement>('input[data-copy-field]'))
+      .filter((el) => el.offsetParent !== null).pop();
     field?.focus();
     field?.select();
     toast.message(`Link ist markiert – mit ${copyShortcut()} kopieren.`);
@@ -198,13 +293,20 @@ export default function AdminIntakeLinks() {
     }
   };
 
-  /** Neuer Token auf denselben Link; der alte wird sofort ungültig. */
-  const rotate = async (id: string, label: string): Promise<string | null> => {
-    if (!window.confirm(
-      `Für „${label}" einen neuen Link erzeugen?\n\n` +
-      'Der bisherige wird sofort ungültig. Bereits begonnene Aufnahmen bleiben erhalten — ' +
-      'sie hängen an einem eigenen Zugang.',
-    )) return null;
+  /**
+   * Neuer Token auf denselben Link; der alte wird sofort ungültig.
+   * Erst nach der Rückfrage. Das Versprechen erfüllt sich mit dem neuen Link;
+   * bei „Abbrechen“ bleibt es offen, und es passiert nichts.
+   */
+  const rotate = (id: string, label: string): Promise<string | null> =>
+    new Promise((resolve) => frage.stelle({
+      titel: 'Neuen Link erzeugen?',
+      text: `Für „${label}“ entsteht ein neuer Link. Der bisherige wird sofort ungültig. Bereits begonnene Aufnahmen bleiben erhalten – sie hängen an einem eigenen Zugang.`,
+      knopf: 'Neuen Link erzeugen',
+      los: () => { void rotateNow(id).then(resolve); },
+    }));
+
+  const rotateNow = async (id: string): Promise<string | null> => {
     try {
       const res = await action.mutateAsync({ action: 'rotate', link_id: id });
       setShown({ id, url: res.url as string, rotated: true });
@@ -218,7 +320,26 @@ export default function AdminIntakeLinks() {
     }
   };
 
-  const toggle = async (id: string, revoked: boolean) => {
+  /** Deaktivieren und wieder aktivieren, beides erst nach der Rückfrage. */
+  const toggle = (id: string, revoked: boolean): Promise<void> => {
+    const label = links.find((l) => l.link_id === id)?.label;
+    const name = label ? `„${label}“` : 'Der Link';
+    return new Promise((resolve) => frage.stelle(revoked
+      ? {
+          titel: 'Link wieder aktivieren?',
+          text: `${name} funktioniert dann wieder: Wer ihn hat, kann darüber eine Position aufnehmen.`,
+          knopf: 'Wieder aktivieren',
+          los: () => { void toggleNow(id, revoked).then(resolve); },
+        }
+      : {
+          titel: 'Link deaktivieren?',
+          text: `${name} funktioniert dann nicht mehr: Wer ihn aufruft, kann keine neue Aufnahme beginnen. Bereits begonnene Aufnahmen laufen weiter. Du kannst ihn später wieder aktivieren.`,
+          knopf: 'Deaktivieren',
+          los: () => { void toggleNow(id, revoked).then(resolve); },
+        }));
+  };
+
+  const toggleNow = async (id: string, revoked: boolean) => {
     try {
       await action.mutateAsync({ action: revoked ? 'reactivate' : 'revoke', link_id: id });
       toast.success(revoked ? 'Link wieder aktiv.' : 'Link deaktiviert.');
@@ -235,7 +356,7 @@ export default function AdminIntakeLinks() {
     // Nur wenn der Link wirklich nicht wieder anzeigbar ist (kein ENCRYPTION_KEY)
     if (!force && created && !copiedOnce && created.warning) {
       const ok = window.confirm(
-        'Sie haben den Link noch nicht kopiert.\n\n' +
+        'Du hast den Link noch nicht kopiert.\n\n' +
         'Er wird nicht erneut angezeigt. Trotzdem schließen?',
       );
       if (!ok) return;
@@ -244,177 +365,204 @@ export default function AdminIntakeLinks() {
     setCreated(null);
     setCopiedOnce(false);
     setForm(EMPTY_FORM);
+    setQuelleZeigen(false);
   };
+
+  const neu = () => { setForm(EMPTY_FORM); setQuelleZeigen(false); setCreated(null); setOpen(true); };
+
+  /** Zeilenmenü, unverändert: kopieren, neu erzeugen, deaktivieren / wieder aktivieren. */
+  const menue = (l: LinkZeile) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="h-11 w-11 md:h-8 md:w-8" aria-label={`Aktionen für ${l.label}`}>
+          <MoreHorizontal className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {l.can_reveal && (
+          <DropdownMenuItem disabled={Boolean(backendOutdated)} onClick={() => reveal(l.link_id)}>
+            <Copy className="mr-2 h-4 w-4" /> Link kopieren
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem disabled={Boolean(backendOutdated)} onClick={() => rotate(l.link_id, l.label)}>
+          <RefreshCw className="mr-2 h-4 w-4" />
+          {backendOutdated
+            ? 'Erneuern — noch nicht eingerichtet'
+            : l.can_reveal
+            ? 'Neuen Link erzeugen'
+            : 'Link erzeugen (alter wird ungültig)'}
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => toggle(l.link_id, Boolean(l.revoked_at))}>
+          <Power className="mr-2 h-4 w-4" />
+          {l.revoked_at ? 'Wieder aktivieren' : 'Deaktivieren'}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  /** Unterzeile des Links: Typ, Sprache, Kampagne, Quelle, angelegt, erneuert. */
+  const unterzeile = (l: LinkZeile) => (
+    <>
+      {TYP_NAME[l.link_type] ?? l.link_type}
+      {l.language && <> · <LanguageTag code={l.language} className="inline-flex items-center gap-1 align-middle" /></>}
+      {l.campaign_key && <> · Kampagne {l.campaign_key}</>}
+      {l.source && <> · {l.source}</>}
+      {' · '}angelegt {tag(l.created_at)}
+      {l.token_rotated_at && <> · erneuert {tag(l.token_rotated_at)}</>}
+    </>
+  );
+
+  /** Der eben angezeigte oder erneuerte Link, direkt beim Eintrag. */
+  const gezeigt = (l: LinkZeile) => shown?.id === l.link_id && (
+    <div className="mt-2 max-w-md space-y-1" onClick={(e) => e.stopPropagation()}>
+      <div className="flex items-center gap-2">
+        <Input readOnly data-copy-field value={shown.url} className="h-10 font-mono text-xs md:h-8" onFocus={(e) => e.currentTarget.select()} />
+        <Button size="sm" variant="outline" className="min-h-11 shrink-0 gap-1.5 md:h-8 md:min-h-0" onClick={() => copy(shown.url)}>
+          <Copy className="h-3.5 w-3.5" /> Kopieren
+        </Button>
+      </div>
+      <LanguageAddresses url={shown.url} onCopy={copy} />
+      {shown.rotated && <p className="text-xs text-muted-foreground">Der bisherige Link ist ab sofort ungültig.</p>}
+    </div>
+  );
+
+  const weg = (l: LinkZeile) => `${l.opened ?? 0} → ${l.started ?? 0} → ${l.verified ?? 0} → ${l.submitted ?? 0}`;
+  const wegText = (l: LinkZeile) => `${l.opened ?? 0} Aufrufe, ${l.started ?? 0} Starts, ${l.verified ?? 0} verifiziert, ${l.submitted ?? 0} Anfragen`;
+  const fuerText = (l: LinkZeile) => {
+    const f = fuer[l.link_id];
+    return f?.firma || f?.kontakt ? [f.firma, f.kontakt].filter(Boolean).join(' · ') : null;
+  };
+
+  const satz = links.length
+    ? `${stats.zahl.aktiv} ${stats.zahl.aktiv === 1 ? 'aktiver Link' : 'aktive Links'}, bisher ${stats.started} begonnene ${stats.started === 1 ? 'Aufnahme' : 'Aufnahmen'} und ${stats.submitted} ${stats.submitted === 1 ? 'Beauftragungsanfrage' : 'Beauftragungsanfragen'}.`
+    : 'Über diese Links nehmen Unternehmen eine Position auf, ohne Registrierung.';
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Aufnahme-Links</h1>
-            <p className="text-sm text-muted-foreground">
-              Über diese Links nehmen Unternehmen eine Position auf — ohne Registrierung.
-            </p>
-          </div>
-          <Button onClick={() => setOpen(true)} className="gap-2">
-            <Plus className="h-4 w-4" /> Neuer Link
-          </Button>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Stat label="Aktive Links" value={stats.active} icon={Link2} />
-          <Stat label="Begonnene Aufnahmen" value={stats.started} icon={Users} />
-          <Stat label="Beauftragungsanfragen" value={stats.submitted} icon={TrendingUp} />
-        </div>
+      <div className="w-full space-y-6">
+        <SeitenKopf
+          titel="Aufnahme-Links"
+          satz={satz}
+          aktion={<Button onClick={neu} className="min-h-11 gap-2 md:min-h-0"><Plus className="h-4 w-4" /> Neuer Link</Button>}
+        />
 
         {backendOutdated && (
-          <Alert>
-            <RefreshCw className="h-4 w-4" />
-            <AlertDescription className="space-y-1.5 text-sm">
-              <p>
-                <strong>Anzeigen und Erneuern sind noch nicht freigeschaltet.</strong> Beides
-                braucht die Migration <code className="text-xs">20260901190000_intake_link_token_recoverable.sql</code>{' '}
-                und eine neue Fassung der Function <code className="text-xs">intake-link-admin</code>.
-              </p>
-              <p className="text-muted-foreground">
-                Bis dahin: über „Neuer Link" anlegen und den Link <strong>sofort kopieren</strong> —
-                er wird nur einmal angezeigt. Bestehende Links lassen sich deaktivieren.
-              </p>
-              <p className="text-xs text-muted-foreground">Meldung des Servers: {backendOutdated}</p>
-            </AlertDescription>
-          </Alert>
+          <div className="space-y-1.5 rounded-xl border bg-card p-4 text-sm">
+            <p className="font-medium">Anzeigen und Erneuern sind in dieser Datenbank noch nicht eingerichtet.</p>
+            <p className="text-muted-foreground">
+              Bis dahin: über „Neuer Link“ anlegen und den Link <strong>sofort kopieren</strong> —
+              er wird nur einmal angezeigt. Bestehende Links lassen sich deaktivieren.
+            </p>
+            <p className="text-xs text-muted-foreground">Technische Meldung: {backendOutdated}</p>
+          </div>
         )}
 
-        <Card>
-          <CardContent className="p-0">
-            {isLoading ? (
-              <div className="flex items-center justify-center py-16">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : error ? (
-              <div className="p-6 text-sm text-destructive">
-                Die Links konnten nicht geladen werden. Prüfen Sie, ob die Migrationen angewandt und
-                die Edge Functions deployt sind.
-              </div>
-            ) : links.length === 0 ? (
-              <div className="p-10 text-center text-sm text-muted-foreground">
-                Noch kein Link angelegt. Beginnen Sie mit einem persönlichen Link für ein Unternehmen,
-                das Sie bereits kennen.
-              </div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Link</TableHead>
-                    <TableHead>Typ</TableHead>
-                    <TableHead className="text-right">Aufrufe</TableHead>
-                    <TableHead className="text-right">Starts</TableHead>
-                    <TableHead className="text-right">Verifiziert</TableHead>
-                    <TableHead className="text-right">Anfragen</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="w-10" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {links.map((l) => (
-                    <TableRow
-                      key={l.link_id}
-                      onClick={() => setSelectedLink(l.link_id)}
-                      className={`cursor-pointer ${selectedLink === l.link_id ? 'bg-muted/50' : ''}`}
-                    >
-                      <TableCell>
-                        <div className="font-medium">{l.label}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {(l as { language?: string | null }).language && <><LanguageTag code={(l as { language?: string | null }).language} className="inline-flex items-center gap-1 align-middle" /> · </>}
-                          {l.campaign_key && <>Kampagne {l.campaign_key} · </>}
-                          {l.source && <>{l.source} · </>}
-                          angelegt {format(new Date(l.created_at), 'dd.MM.yyyy', { locale: de })}
-                          {l.token_rotated_at && <> · erneuert {format(new Date(l.token_rotated_at), 'dd.MM.yyyy', { locale: de })}</>}
-                        </div>
-                        {shown?.id === l.link_id && (
-                          <div className="mt-2 flex max-w-md items-center gap-2" onClick={(e) => e.stopPropagation()}>
-                            <Input
-                              readOnly
-                              data-copy-field
-                              value={shown.url}
-                              className="h-8 font-mono text-xs"
-                              onFocus={(e) => e.currentTarget.select()}
-                            />
-                            <Button size="sm" variant="outline" className="h-8 shrink-0 gap-1.5"
-                              onClick={() => copy(shown.url)}>
-                              <Copy className="h-3.5 w-3.5" /> Kopieren
-                            </Button>
-                          </div>
-                        )}
-                        {shown?.id === l.link_id && <LanguageAddresses url={shown.url} onCopy={copy} />}
-                        {shown?.id === l.link_id && shown.rotated && (
-                          <p className="mt-1 text-[11px] text-amber-600">
-                            Der bisherige Link ist ab sofort ungültig.
-                          </p>
-                        )}
-                      </TableCell>
-                      <TableCell><LinkTypeBadge type={l.link_type} /></TableCell>
-                      <TableCell className="text-right tabular-nums">{l.opened ?? 0}</TableCell>
-                      <TableCell className="text-right tabular-nums">{l.started ?? 0}</TableCell>
-                      <TableCell className="text-right tabular-nums">{l.verified ?? 0}</TableCell>
-                      <TableCell className="text-right tabular-nums font-medium">{l.submitted ?? 0}</TableCell>
-                      <TableCell>
-                        {l.revoked_at ? (
-                          <Badge variant="outline" className="font-normal text-muted-foreground">deaktiviert</Badge>
-                        ) : l.expires_at && new Date(l.expires_at) < new Date() ? (
-                          <Badge variant="outline" className="font-normal text-muted-foreground">abgelaufen</Badge>
-                        ) : (
-                          <Badge variant="outline" className="border-emerald-600/40 font-normal text-emerald-700">aktiv</Badge>
-                        )}
-                      </TableCell>
-                      <TableCell onClick={(e) => e.stopPropagation()}>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            {l.can_reveal && (
-                              <DropdownMenuItem
-                                disabled={Boolean(backendOutdated)}
-                                onClick={() => reveal(l.link_id)}
-                              >
-                                <Copy className="mr-2 h-4 w-4" /> Link kopieren
-                              </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem
-                              disabled={Boolean(backendOutdated)}
-                              onClick={() => rotate(l.link_id, l.label)}
-                            >
-                              <RefreshCw className="mr-2 h-4 w-4" />
-                              {backendOutdated
-                                ? 'Erneuern — erst nach dem Deploy'
-                                : l.can_reveal
-                                ? 'Neuen Link erzeugen'
-                                : 'Link erzeugen (alter wird ungültig)'}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => toggle(l.link_id, Boolean(l.revoked_at))}>
-                              <Power className="mr-2 h-4 w-4" />
-                              {l.revoked_at ? 'Wieder aktivieren' : 'Deaktivieren'}
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
+        <section className="space-y-3">
+          <Werkzeuge>
+            <Tabs value={reiter} onValueChange={(v) => setReiter(v as Reiter)}>
+              <TabsList>
+                {REITER.map((r) => (
+                  <TabsTrigger key={r.wert} value={r.wert} className="gap-1.5">
+                    {r.name}
+                    {links.length > 0 && <span className="tabular-nums text-xs text-muted-foreground">{stats.zahl[r.wert]}</span>}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+            <Suche wert={suche} setze={setSuche} platzhalter="Bezeichnung oder Firma suchen" />
+          </Werkzeuge>
 
-        <p className="text-xs text-muted-foreground">
-          Der Link selbst enthält keine vertraulichen Daten — nur die Vorbelegung. Deshalb lässt er
-          sich über das Zeilenmenü jederzeit erneut kopieren. Was ein Unternehmen eingibt, hängt
-          dagegen an einem eigenen Zugang je Aufnahme, wird nur als Hashwert gespeichert und ist
-          einzeln entziehbar.
-        </p>
+          {isLoading ? (
+            <LadeZeilen />
+          ) : error ? (
+            <FehlerZeile text="Die Links konnten nicht geladen werden." nochmal={() => void refetch()} />
+          ) : links.length === 0 ? (
+            <LeerZeile>Noch kein Link angelegt. Beginne mit einem persönlichen Link für ein Unternehmen, das du bereits kennst.</LeerZeile>
+          ) : sichtbar.length === 0 ? (
+            <LeerZeile>
+              {suche.trim() ? 'Kein Link passt zur Suche.'
+                : reiter === 'aktiv' ? 'Kein aktiver Link. Leg über „Neuer Link“ einen an.'
+                : reiter === 'abgelaufen' ? 'Kein abgelaufener Link.' : 'Kein abgeschalteter Link.'}
+            </LeerZeile>
+          ) : (
+            <>
+              <div className={tabelleKlasse}>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b">
+                      <th className={thKlasse}>Link</th>
+                      <th className={thKlasse}>Für</th>
+                      <th className={thKlasse} title="Aufrufe → Starts → verifiziert → Anfragen">Weg</th>
+                      <th className={cn(thKlasse, 'text-right')}>Quote</th>
+                      <th className={thKlasse}>Status</th>
+                      <th className={cn(thKlasse, 'w-10')}><span className="sr-only">Aktionen</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sichtbar.map((l) => {
+                      const status = STATUS[statusVon(l)];
+                      const f = fuerText(l);
+                      return (
+                        <tr key={l.link_id} onClick={() => setSelectedLink(l.link_id)}
+                          className={cn('cursor-pointer border-b transition-colors last:border-0 hover:bg-muted/40', selectedLink === l.link_id && 'bg-muted/50')}>
+                          <td className={cn(tdKlasse, 'max-w-[22rem]')}>
+                            <button type="button" onClick={(e) => { e.stopPropagation(); setSelectedLink(l.link_id); }}
+                              className="block max-w-full truncate text-left font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                              {l.label}
+                            </button>
+                            <div className="text-xs text-muted-foreground">{unterzeile(l)}</div>
+                            {gezeigt(l)}
+                          </td>
+                          <td className={cn(tdKlasse, 'max-w-[14rem]')}>
+                            {f ? <span className="block truncate">{f}</span> : <span className="text-muted-foreground">{l.link_type === 'personal' ? '–' : 'alle'}</span>}
+                          </td>
+                          <td className={cn(tdKlasse, 'whitespace-nowrap tabular-nums')} title={wegText(l)}>
+                            <span className="sr-only">{wegText(l)}</span>
+                            <span aria-hidden>{weg(l)}</span>
+                          </td>
+                          <td className={cn(tdKlasse, 'text-right tabular-nums')}>{quote(l)}</td>
+                          <td className={tdKlasse}><Etikett ton={status.ton}>{status.text}</Etikett></td>
+                          <td className={cn(tdKlasse, 'py-1')} onClick={(e) => e.stopPropagation()}>{menue(l)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <div className="space-y-2 md:hidden">
+                {sichtbar.map((l) => {
+                  const status = STATUS[statusVon(l)];
+                  const f = fuerText(l);
+                  return (
+                    <div key={l.link_id} className="space-y-1.5 rounded-xl border bg-card p-3 text-sm">
+                      <div className="flex items-start gap-2">
+                        <button type="button" onClick={() => setSelectedLink(l.link_id)} className="min-h-11 min-w-0 flex-1 text-left">
+                          <span className="block truncate font-medium">{l.label}</span>
+                          <span className="block break-words text-xs text-muted-foreground">{unterzeile(l)}</span>
+                        </button>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <Etikett ton={status.ton}>{status.text}</Etikett>
+                          {menue(l)}
+                        </div>
+                      </div>
+                      {f && <p className="break-words">Für {f}</p>}
+                      <p className="text-xs tabular-nums text-muted-foreground">{wegText(l)} · Quote {quote(l)}</p>
+                      {gezeigt(l)}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+
+          <Fussnote>
+            Über diese Links nehmen Unternehmen eine Position auf, ohne Registrierung. Weg: Aufrufe → Starts → E-Mail
+            verifiziert → Beauftragungsanfragen; Quote = Anfragen geteilt durch Starts. Der Link selbst enthält keine
+            vertraulichen Daten — nur die Vorbelegung. Deshalb lässt er sich über das Zeilenmenü jederzeit erneut kopieren.
+            Was ein Unternehmen eingibt, hängt dagegen an einem eigenen Zugang je Aufnahme, wird nur als Hashwert gespeichert
+            und ist einzeln entziehbar.
+          </Fussnote>
+        </section>
       </div>
 
       {/* ---- Anlegen ------------------------------------------------------ */}
@@ -426,8 +574,8 @@ export default function AdminIntakeLinks() {
                 <DialogTitle>Link angelegt</DialogTitle>
                 <DialogDescription>
                   {created.warning
-                    ? 'Kopieren Sie ihn jetzt. Er wird nicht noch einmal angezeigt — gespeichert ist nur sein Hashwert.'
-                    : 'Sie können ihn jederzeit wieder anzeigen und per Mail senden: Klick auf die Zeile in der Liste.'}
+                    ? 'Kopier ihn jetzt. Er wird nicht noch einmal angezeigt — gespeichert ist nur sein Hashwert.'
+                    : 'Du kannst ihn jederzeit wieder anzeigen und per Mail senden: Klick auf die Zeile in der Liste.'}
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-3">
@@ -460,9 +608,7 @@ export default function AdminIntakeLinks() {
               </div>
               <DialogFooter>
                 {!copiedOnce && created.warning && (
-                  <span className="mr-auto self-center text-xs text-amber-600">
-                    Noch nicht kopiert
-                  </span>
+                  <span className="mr-auto self-center text-xs font-medium">Noch nicht kopiert</span>
                 )}
                 <Button onClick={() => close()} variant={copiedOnce || !created.warning ? 'default' : 'outline'}>
                   {copiedOnce || !created.warning ? 'Fertig' : 'Ohne Kopieren schließen'}
@@ -494,10 +640,8 @@ export default function AdminIntakeLinks() {
                 </div>
 
                 {form.link_type !== 'public' && (
-                  <div className="rounded-lg border p-4">
-                    <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Vorbelegung
-                    </p>
+                  <div className="rounded-xl border p-4">
+                    <p className="mb-3 text-sm font-semibold">Vorbelegung</p>
                     <div className="grid gap-3 sm:grid-cols-2">
                       <Field label="Firmenname" value={form.company_name} onChange={(v) => set({ company_name: v })} />
                       <Field label="Domain" value={form.company_domain} onChange={(v) => set({ company_domain: v })}
@@ -517,19 +661,19 @@ export default function AdminIntakeLinks() {
                     <div className="mt-3">
                       <Label className="text-xs text-muted-foreground">Bekannter Kontext (optional)</Label>
                       <Textarea rows={2} value={form.seed_text} onChange={(e) => set({ seed_text: e.target.value })}
-                        className="mt-1" placeholder="Was Sie über die Vakanz schon wissen — wird als Startpunkt angezeigt." />
+                        className="mt-1" placeholder="Was du über die Vakanz schon weißt — wird als Startpunkt angezeigt." />
                     </div>
                   </div>
                 )}
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   {form.link_type === 'campaign' && (
-                    <>
-                      <Field label="Kampagnenkennung" value={form.campaign_key} onChange={(v) => set({ campaign_key: v })}
-                        placeholder="q4-linkedin" />
-                      <Field label="Quelle" value={form.source} onChange={(v) => set({ source: v })}
-                        placeholder="linkedin, partner, messe" />
-                    </>
+                    <Field label="Kampagnenkennung" value={form.campaign_key} onChange={(v) => set({ campaign_key: v })}
+                      placeholder="q4-linkedin" />
+                  )}
+                  {(form.link_type === 'campaign' || quelleZeigen) && (
+                    <Field label="Quelle" value={form.source} onChange={(v) => set({ source: v })}
+                      placeholder="linkedin, partner, messe" />
                   )}
                   <div>
                     <Label className="text-xs text-muted-foreground">Konditionsvorlage</Label>
@@ -575,7 +719,7 @@ export default function AdminIntakeLinks() {
                 </div>
 
                 {form.link_type === 'public' && (
-                  <label className="flex items-center gap-3 rounded-lg border p-3">
+                  <label className="flex items-center gap-3 rounded-xl border p-3">
                     <Switch checked={form.allow_freemail} onCheckedChange={(v) => set({ allow_freemail: v })} />
                     <span className="text-sm">
                       Private E-Mail-Adressen zulassen
@@ -588,9 +732,9 @@ export default function AdminIntakeLinks() {
                 )}
 
                 {form.link_type === 'personal' && (
-                  <div className="rounded-lg border p-4">
-                    <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      <Send className="h-3.5 w-3.5" /> Direkt versenden (optional)
+                  <div className="rounded-xl border p-4">
+                    <p className="mb-3 flex items-center gap-1.5 text-sm font-semibold">
+                      <Send className="h-3.5 w-3.5" aria-hidden /> Direkt versenden (optional)
                     </p>
                     <Field label="An" value={form.send_to} onChange={(v) => set({ send_to: v })}
                       placeholder={form.contact_email || 'name@unternehmen.de'} />
@@ -619,19 +763,8 @@ export default function AdminIntakeLinks() {
         onRotate={rotate}
         onToggle={toggle}
       />
+      {frage.dialog}
     </DashboardLayout>
-  );
-}
-
-function Stat({ label, value, icon: Icon }: { label: string; value: number; icon: any }) {
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
-        <Icon className="h-4 w-4 text-muted-foreground" />
-      </CardHeader>
-      <CardContent><div className="text-2xl font-bold">{value}</div></CardContent>
-    </Card>
   );
 }
 
@@ -654,10 +787,10 @@ function LanguageAddresses({ url, onCopy }: { url: string; onCopy: (url: string)
   };
   return (
     <div className="mt-2 max-w-md" onClick={(e) => e.stopPropagation()}>
-      <p className="text-[11px] text-muted-foreground">Mit festem Sprachzusatz kopieren:</p>
+      <p className="text-xs text-muted-foreground">Mit festem Sprachzusatz kopieren:</p>
       <div className="mt-1 flex flex-wrap gap-1.5">
         {availableLanguages().map((l) => (
-          <Button key={l.code} type="button" size="sm" variant="outline" className="h-7 gap-1.5 px-2 text-xs" onClick={() => onCopy(withLang(l.code))}>
+          <Button key={l.code} type="button" size="sm" variant="outline" className="h-9 gap-1.5 px-2 text-xs md:h-7" onClick={() => onCopy(withLang(l.code))}>
             <Flag code={l.flag} /> {l.label}
           </Button>
         ))}

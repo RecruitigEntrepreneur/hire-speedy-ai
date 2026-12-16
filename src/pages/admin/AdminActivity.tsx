@@ -43,6 +43,32 @@ const ACTION_COLORS: Record<string, string> = {
   hired: 'bg-green-600',
 };
 
+// Anzeige-Texte für Objekt-Typen und Aktionen aus activity_logs (unbekannte bleiben roh)
+const ENTITY_LABEL: Record<string, string> = {
+  job: 'Stelle',
+  submission: 'Vorstellung',
+  placement: 'Besetzung',
+  candidate: 'Kandidat',
+  interview: 'Interview',
+  user: 'Benutzer',
+  client: 'Kunde',
+  recruiter: 'Headhunter',
+  company: 'Firma',
+  invoice: 'Rechnung',
+  payout: 'Auszahlung',
+  session: 'Sitzung',
+  platform: 'Plattform',
+};
+const ACTION_LABEL: Record<string, string> = {
+  created: 'erstellt',
+  updated: 'aktualisiert',
+  deleted: 'gelöscht',
+  published: 'veröffentlicht',
+  accepted: 'angenommen',
+  rejected: 'abgelehnt',
+  hired: 'eingestellt',
+};
+
 export default function AdminActivity() {
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,7 +96,7 @@ export default function AdminActivity() {
     const color = ACTION_COLORS[action.toLowerCase()] || 'bg-gray-500';
     return (
       <Badge className={`${color} text-white`}>
-        {action}
+        {ACTION_LABEL[action.toLowerCase()] ?? action}
       </Badge>
     );
   };
@@ -80,7 +106,7 @@ export default function AdminActivity() {
   };
 
   const formatAction = (log: ActivityLog) => {
-    const entityName = log.entity_type || 'Item';
+    const entityName = (log.entity_type && ENTITY_LABEL[log.entity_type]) || log.entity_type || 'Eintrag';
     const details = log.details as Record<string, any> | null;
     
     switch (log.action.toLowerCase()) {
@@ -91,7 +117,7 @@ export default function AdminActivity() {
       case 'deleted':
         return `${entityName} gelöscht`;
       case 'published':
-        return `Job veröffentlicht${details?.title ? `: "${details.title}"` : ''}`;
+        return `Stelle veröffentlicht${details?.title ? `: "${details.title}"` : ''}`;
       case 'accepted':
         return `Kandidat akzeptiert${details?.candidate ? `: ${details.candidate}` : ''}`;
       case 'rejected':
@@ -128,7 +154,7 @@ export default function AdminActivity() {
     <DashboardLayout>
         <div className="space-y-6">
           <div>
-            <h1 className="text-3xl font-bold">Aktivitäts-Log</h1>
+            <h1 className="text-3xl font-bold">Protokoll</h1>
             <p className="text-muted-foreground mt-1">
               Übersicht aller Systemaktivitäten
             </p>
@@ -162,7 +188,7 @@ export default function AdminActivity() {
             </Card>
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Jobs</CardTitle>
+                <CardTitle className="text-sm font-medium">Stellen</CardTitle>
                 <Briefcase className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
@@ -173,7 +199,7 @@ export default function AdminActivity() {
             </Card>
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Submissions</CardTitle>
+                <CardTitle className="text-sm font-medium">Vorstellungen</CardTitle>
                 <FileText className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
@@ -197,13 +223,13 @@ export default function AdminActivity() {
             </div>
             <Select value={entityFilter} onValueChange={setEntityFilter}>
               <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Entity" />
+                <SelectValue placeholder="Bereich" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Alle</SelectItem>
                 {entityTypes.map((type) => (
                   <SelectItem key={type} value={type!}>
-                    {type}
+                    {ENTITY_LABEL[type!] ?? type}
                   </SelectItem>
                 ))}
               </SelectContent>

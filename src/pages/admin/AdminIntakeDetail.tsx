@@ -27,6 +27,7 @@ import { useIntakeDetail, useIntakeAction, useContractAction, useClarifyAction, 
 import { IntakeAnswers } from '@/components/admin/IntakeAnswers';
 import { ClientAccessPanel } from '@/components/admin/ClientAccessPanel';
 import { ZurueckholenKasten } from '@/components/admin/abbrecher/ZurueckholenKasten';
+import { useRueckfrage } from '@/components/admin/Rueckfrage';
 
 /**
  * Eine Aufnahme prüfen, annehmen und durch den Vertragslauf führen.
@@ -42,10 +43,53 @@ import { ZurueckholenKasten } from '@/components/admin/abbrecher/ZurueckholenKas
 const fmt = (iso?: string | null) =>
   iso ? format(new Date(iso), 'dd.MM.yyyy HH:mm', { locale: de }) : '—';
 
+/*
+ * Klartext statt interner Codes (10.12.2026). Unbekannte Werte erscheinen
+ * unverändert, damit nichts verschwindet. Stellen-Status wie in AdminJobs.
+ */
+const STELLEN_STATUS: Record<string, string> = {
+  draft: 'Entwurf', pending_client_approval: 'Interne Freigabe', pending_approval: 'Zur Prüfung',
+  pending_client_terms: 'Vertrag offen', published: 'Veröffentlicht', filled: 'Besetzt',
+  closed: 'Geschlossen', paused: 'Pausiert',
+};
+const AUFTRAG_STATUS: Record<string, string> = {
+  proposed: 'vorgeschlagen', client_confirmed: 'vom Kunden bestätigt', accepted: 'angenommen',
+  declined: 'abgelehnt', superseded: 'ersetzt', withdrawn: 'zurückgezogen',
+};
+const RUECKFRAGE_STATUS: Record<string, string> = {
+  open: 'offen', answered: 'beantwortet', resolved: 'erledigt', withdrawn: 'zurückgezogen', expired: 'abgelaufen',
+};
+const FIRMENPRUEFUNG: Record<string, string> = {
+  not_checked: 'noch nicht geprüft', checking: 'Prüfung läuft',
+  verified: 'ohne Auffälligkeiten', needs_review: 'Abweichungen gefunden',
+  failed: 'harte Widersprüche',
+};
+const SCHWERE: Record<string, string> = {
+  info: 'Hinweis', warning: 'Warnung', critical: 'kritisch', low: 'gering', medium: 'mittel', high: 'hoch',
+};
+const EMPFEHLUNG: Record<string, string> = { accept: 'annehmen', review: 'genauer prüfen', reject: 'ablehnen' };
+const FELD: Record<string, string> = {
+  company_name: 'Firmenname', company_legal_name: 'Firmierung', company_street: 'Straße',
+  company_postal_code: 'PLZ', company_city: 'Ort', company_country: 'Land',
+  company_vat_id: 'USt-IdNr.', company_registration_number: 'Handelsregister',
+  company_website: 'Website', company_domain: 'Domain',
+  contact_name: 'Ansprechpartner', contact_email: 'E-Mail', contact_phone: 'Telefon',
+  contact_role: 'Funktion', billing_email: 'Rechnungs-E-Mail',
+};
+const klar = (map: Record<string, string>, code: unknown) =>
+  code == null || code === '' ? '—' : map[String(code)] ?? String(code);
+/** „company_vat_id, company_city“ → „USt-IdNr., Ort“ */
+const felder = (codes: unknown) =>
+  String(codes ?? '').split(',').map((f) => f.trim()).filter(Boolean).map((f) => FELD[f] ?? f).join(', ');
+/** Feldcodes in einem Freitext der Prüfung (z. B. „Pflichtangaben fehlen: company_street“) lesbar machen. */
+const felderImText = (text: unknown) =>
+  String(text ?? '').replace(/\b(?:company|contact|billing)_[a-z_]+\b/g, (k) => FELD[k] ?? k);
+
 export default function AdminIntakeDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { data, isLoading, error } = useIntakeDetail(id);
+  const { data, isLoading, error, refetch } = useIntakeDetail(id);
+  const frage = useRueckfrage();
   const action = useIntakeAction(id);
   const contract = useContractAction(id);
   const clarify = useClarifyAction(id);
@@ -68,13 +112,23 @@ export default function AdminIntakeDetail() {
   }
 
   if (error || !data?.draft) {
+    // Nur wenn es die Aufnahme wirklich nicht gibt, kann die 30-Tage-Löschung der Grund sein.
+    const nichtGefunden = !error || (error as { code?: string }).code === '22P02';
     return (
       <DashboardLayout>
-        <Alert variant="destructive">
+        <Alert variant={nichtGefunden ? 'default' : 'destructive'}>
           <TriangleAlert className="h-4 w-4" />
-          <AlertDescription>
-            Diese Aufnahme konnte nicht geladen werden. Möglicherweise wurde sie nach 30 Tagen
-            Inaktivität gelöscht.
+          <AlertDescription className="space-y-3">
+            <p>
+              {nichtGefunden
+                ? 'Diese Jobaufnahme gibt es nicht. Möglicherweise wurde sie nach 30 Tagen Inaktivität gelöscht.'
+                : 'Die Jobaufnahme konnte nicht geladen werden.'}
+            </p>
+            {nichtGefunden ? (
+              <Button size="sm" variant="outline" onClick={() => navigate('/admin/intakes')}>Alle Aufnahmen</Button>
+            ) : (
+              <Button size="sm" variant="outline" onClick={() => void refetch()}>Erneut versuchen</Button>
+            )}
           </AlertDescription>
         </Alert>
       </DashboardLayout>
@@ -187,8 +241,8 @@ export default function AdminIntakeDetail() {
           <Alert>
             <MessageSquare className="h-4 w-4" />
             <AlertDescription className="text-sm">
-              Der Kunde möchte die Konditionen besprechen. Sie können die Aufnahme trotzdem annehmen —
-              legen Sie danach im Reiter „Konditionen" eine neue Fassung vor.
+              Der Kunde möchte die Konditionen besprechen. Du kannst die Aufnahme trotzdem annehmen —
+              leg danach im Reiter „Konditionen" eine neue Fassung vor.
             </AlertDescription>
           </Alert>
         )}
@@ -305,11 +359,16 @@ export default function AdminIntakeDetail() {
                 <Building2 className="h-4 w-4" />
                 <AlertDescription className="text-sm">
                   Wir kennen ein Unternehmen mit dieser Domain bereits.
-                  <strong> Zugeordnet wird es nur, wenn Sie es hier bestätigen</strong> — eine
+                  <strong> Zugeordnet wird es nur, wenn du es hier bestätigst</strong> — eine
                   Domainübereinstimmung allein darf niemandem Zugriff auf bestehende Stellen geben.
                   <div className="mt-2 flex gap-2">
                     <Button size="sm" variant="outline"
-                      onClick={() => run({ action: 'accept', organization_id: d.matched_organization_id }, 'Aufnahme angenommen und zugeordnet.')}
+                      onClick={() => frage.stelle({
+                        titel: 'Zuordnen und annehmen?',
+                        text: 'Die Aufnahme wird der bestehenden Organisation zugeordnet und angenommen. Der Kunde bekommt damit Zugriff auf diese Organisation und ihre bestehenden Stellen. Die neue Stelle wird angelegt, veröffentlicht wird sie erst nach unterzeichnetem Vertrag.',
+                        knopf: 'Zuordnen und annehmen',
+                        los: () => { void run({ action: 'accept', organization_id: d.matched_organization_id }, 'Aufnahme angenommen und zugeordnet.'); },
+                      })}
                       disabled={d.review_state !== 'pending_admin'}>
                       Zur bestehenden Organisation zuordnen und annehmen
                     </Button>
@@ -324,7 +383,7 @@ export default function AdminIntakeDetail() {
                   <div>
                     <p className="text-sm font-medium">Angelegte Stelle</p>
                     <p className="text-xs text-muted-foreground">
-                      Status {data.job.status}
+                      Status: {klar(STELLEN_STATUS, data.job.status)}
                       {data.job.fee_percentage != null && <> · Honorar {data.job.fee_percentage} %</>}
                     </p>
                   </div>
@@ -469,7 +528,7 @@ export default function AdminIntakeDetail() {
                               <span className="ml-2 text-muted-foreground">{m.fee_percentage} %</span>
                             </div>
                             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                              <Badge variant="outline" className="font-normal">{m.status}</Badge>
+                              <Badge variant="outline" className="font-normal">{klar(AUFTRAG_STATUS, m.status)}</Badge>
                               {fmt(m.created_at)}
                             </div>
                           </div>
@@ -561,7 +620,12 @@ export default function AdminIntakeDetail() {
                   <X className="mr-1.5 h-4 w-4" /> Ablehnen
                 </Button>
                 <Button size="sm" disabled={action.isPending}
-                  onClick={() => run({ action: 'accept' }, 'Auftrag angenommen. Stelle und Kundenkonto sind angelegt.')}>
+                  onClick={() => frage.stelle({
+                    titel: 'Auftrag annehmen?',
+                    text: 'Mit der Annahme entstehen Kundenkonto, Organisation und die Stelle. Veröffentlicht wird erst nach unterzeichnetem Vertrag.',
+                    knopf: 'Auftrag annehmen',
+                    los: () => { void run({ action: 'accept' }, 'Auftrag angenommen. Stelle und Kundenkonto sind angelegt.'); },
+                  })}>
                   {action.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Check className="mr-1.5 h-4 w-4" />}
                   Auftrag annehmen
                 </Button>
@@ -577,8 +641,8 @@ export default function AdminIntakeDetail() {
             <DialogTitle>{rejectOpen === 'reject' ? 'Anfrage ablehnen' : 'Rückfrage stellen'}</DialogTitle>
             <DialogDescription>
               {rejectOpen === 'reject'
-                ? 'Der Kunde erhält Ihre Begründung per E-Mail. Ein offenes Konditionsangebot wird zurückgezogen.'
-                : 'Der Kunde erhält Ihre Rückfrage und einen frischen Zugang, um die Aufnahme zu ergänzen.'}
+                ? 'Der Kunde erhält deine Begründung per E-Mail. Ein offenes Konditionsangebot wird zurückgezogen.'
+                : 'Der Kunde erhält deine Rückfrage und einen frischen Zugang, um die Aufnahme zu ergänzen.'}
             </DialogDescription>
           </DialogHeader>
           <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={4}
@@ -600,6 +664,7 @@ export default function AdminIntakeDetail() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {frage.dialog}
     </DashboardLayout>
   );
 }
@@ -667,6 +732,8 @@ function ContractPanel({
 }) {
   const rvAktiv = framework?.status === 'active';
   const auftragFertig = Boolean(mandate.countersigned_at);
+  const frage = useRueckfrage();
+  const mitBefund = companyState !== 'verified';
 
   return (
     <div className="space-y-4">
@@ -733,12 +800,19 @@ function ContractPanel({
               Weg weiter -- vorher gab es keinen, und der Vorgang blieb liegen. */}
           {!mandate.envelope_id && (
             <Button size="sm" className="gap-1.5" disabled={busy}
-              onClick={() => onRun(
-                { action: 'send_contract', draft_id: draftId, override: true },
-                'Vertrag ist zur Unterschrift unterwegs.')}>
+              onClick={() => frage.stelle({
+                titel: mitBefund ? 'Vertrag trotz Befund senden?' : 'Vertrag jetzt senden?',
+                text: mitBefund
+                  ? `Die Firmenprüfung steht auf „${klar(FIRMENPRUEFUNG, companyState)}“. Der Kunde bekommt den Vertrag trotzdem jetzt zur Unterschrift per E-Mail.`
+                  : 'Der Kunde bekommt den Vertrag jetzt zur Unterschrift per E-Mail.',
+                knopf: mitBefund ? 'Trotzdem senden' : 'Jetzt senden',
+                los: () => { void onRun(
+                  { action: 'send_contract', draft_id: draftId, override: true },
+                  'Vertrag ist zur Unterschrift unterwegs.'); },
+              })}>
               <Send className="h-3.5 w-3.5" />
               Vertrag jetzt senden
-              {companyState !== 'verified' && ' (trotz Befund)'}
+              {mitBefund && ' (trotz Befund)'}
             </Button>
           )}
 
@@ -794,6 +868,7 @@ function ContractPanel({
           )}
         </CardContent>
       </Card>
+      {frage.dialog}
     </div>
   );
 }
@@ -812,11 +887,15 @@ function SignatureSteps({
   gesperrt?: string | null;
   companyState?: string;
 }) {
+  const frage = useRueckfrage();
   if (gesperrt) {
     return <p className="text-sm text-muted-foreground">{gesperrt}</p>;
   }
+  // Nur die Gegenzeichnung des Einzelauftrags gibt dem Kunden den Zugang (contract-admin → afterCountersign).
+  const istAuftrag = 'mandate_id' in ziel;
   return (
     <div className="grid gap-3 sm:grid-cols-2">
+      {frage.dialog}
       <div className="rounded-lg border p-3">
         <p className="mb-2 text-sm font-medium">1 · Zur Unterschrift freigeben</p>
         <p className="mb-2 text-xs text-muted-foreground">
@@ -865,12 +944,19 @@ function SignatureSteps({
             Kunden, und geschuetzt hat es nichts. */}
         {companyState && companyState !== 'verified' && (
           <p className="mb-2 rounded border border-amber-500/40 bg-amber-500/5 p-2 text-xs text-amber-700 dark:text-amber-400">
-            Die Firmenprüfung steht auf „{companyState}". Vor der Gegenzeichnung
+            Die Firmenprüfung steht auf „{klar(FIRMENPRUEFUNG, companyState)}". Vor der Gegenzeichnung
             den Prüfbericht oben ansehen.
           </p>
         )}
         <Button size="sm" className="w-full" disabled={busy || !kundeUnterschrieben}
-          onClick={() => onRun({ action: 'countersign', ...ziel }, 'Gegengezeichnet — der Vertrag ist wirksam.')}>
+          onClick={() => frage.stelle({
+            titel: istAuftrag ? 'Einzelauftrag gegenzeichnen?' : 'Rahmenvertrag gegenzeichnen?',
+            text: istAuftrag
+              ? 'Der Vertrag wird damit wirksam, und der Kunde erhält Zugang zu seinem Dashboard.'
+              : 'Der Rahmenvertrag wird damit wirksam. Zugang zu seinem Dashboard erhält der Kunde, sobald auch der Einzelauftrag gegengezeichnet ist.',
+            knopf: 'Gegenzeichnen',
+            los: () => { void onRun({ action: 'countersign', ...ziel }, 'Gegengezeichnet — der Vertrag ist wirksam.'); },
+          })}>
           Gegenzeichnen
         </Button>
         {!kundeUnterschrieben && (
@@ -900,11 +986,6 @@ function VerificationPanel({
   onClear: (note: string) => Promise<boolean>;
 }) {
   const [freigabeNotiz, setFreigabeNotiz] = useState('');
-  const label: Record<string, string> = {
-    not_checked: 'noch nicht geprüft', checking: 'Prüfung läuft',
-    verified: 'ohne Auffälligkeiten', needs_review: 'Abweichungen gefunden',
-    failed: 'harte Widersprüche',
-  };
   const abweichungen = (report?.deviations ?? []) as Record<string, any>[];
   const risiken = (report?.risk_notes ?? []) as Record<string, any>[];
 
@@ -916,7 +997,7 @@ function VerificationPanel({
             <ShieldAlert className="h-3.5 w-3.5" /> Firmenprüfung
           </p>
           <Badge variant={state === 'verified' ? 'secondary' : state === 'failed' ? 'destructive' : 'outline'}>
-            {label[state] ?? state}
+            {klar(FIRMENPRUEFUNG, state)}
           </Badge>
         </div>
 
@@ -938,13 +1019,13 @@ function VerificationPanel({
                 {abweichungen.map((d, i) => (
                   <div key={i} className="rounded-md border p-2.5 text-sm">
                     <div className="flex items-start justify-between gap-2">
-                      <span className="font-medium">{d.field}</span>
+                      <span className="font-medium">{felder(d.field)}</span>
                       <Badge variant={d.severity === 'critical' ? 'destructive' : 'outline'}
                              className="shrink-0 text-[10px]">
-                        {d.severity}
+                        {klar(SCHWERE, d.severity)}
                       </Badge>
                     </div>
-                    <p className="mt-1 text-muted-foreground">{d.note}</p>
+                    <p className="mt-1 text-muted-foreground">{felderImText(d.note)}</p>
                     {d.claimed && (
                       <p className="mt-1 text-xs text-muted-foreground">
                         angegeben: {d.claimed}{d.found ? ` · gefunden: ${d.found}` : ''}
@@ -967,7 +1048,7 @@ function VerificationPanel({
             )}
 
             <p className="text-xs text-muted-foreground">
-              Empfehlung: <strong>{report.recommendation}</strong>
+              Empfehlung: <strong>{klar(EMPFEHLUNG, report.recommendation)}</strong>
               {report.confidence != null && <> · Zuversicht {Math.round(report.confidence * 100)} %</>}
               {report.model && <> · {report.model}</>}
               {report.error && <> · unvollständig: {report.error}</>}
@@ -1007,9 +1088,9 @@ function VerificationPanel({
                   Der Vertrag wurde zurückgehalten.
                 </p>
                 <p className="mt-1 text-muted-foreground">
-                  Der Kunde hat die Anfrage abgeschickt und wartet auf uns. Klären Sie die
-                  Angaben — per Rückfrage unten oder telefonisch —, geben Sie sie dann oben
-                  frei und senden Sie den Vertrag.
+                  Der Kunde hat die Anfrage abgeschickt und wartet auf uns. Kläre die
+                  Angaben — per Rückfrage unten oder telefonisch —, gib sie dann oben
+                  frei und sende den Vertrag.
                 </p>
               </div>
             )}
@@ -1063,7 +1144,7 @@ function ClarificationPanel({
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-medium">{c.question}</p>
                   <Badge variant={c.status === 'answered' ? 'secondary' : 'outline'} className="shrink-0">
-                    {c.status}
+                    {klar(RUECKFRAGE_STATUS, c.status)}
                   </Badge>
                 </div>
                 {c.answer && (
@@ -1072,7 +1153,7 @@ function ClarificationPanel({
                 <p className="mt-1.5 text-xs text-muted-foreground">
                   gestellt {fmt(c.created_at)}
                   {c.answered_at && <> · beantwortet {fmt(c.answered_at)}</>}
-                  {c.scope_fields?.length > 0 && <> · Umfang: {c.scope_fields.join(', ')}</>}
+                  {c.scope_fields?.length > 0 && <> · Umfang: {felder(c.scope_fields.join(','))}</>}
                 </p>
                 {c.status === 'answered' && (
                   <Button size="sm" variant="outline" className="mt-2" disabled={busy}
@@ -1114,7 +1195,7 @@ function ClarificationPanel({
                   className="h-7 text-xs"
                   onClick={() => setUmfang((s) =>
                     s.includes(f) ? s.filter((x) => x !== f) : [...s, f])}>
-                  {f.replace(/^(company|contact)_/, '')}
+                  {FELD[f] ?? f}
                 </Button>
               ))}
             </div>

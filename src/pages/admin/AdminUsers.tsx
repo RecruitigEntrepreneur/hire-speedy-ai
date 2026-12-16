@@ -32,6 +32,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { toast } from 'sonner';
+import { useAuth } from '@/lib/auth';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 
@@ -56,6 +58,36 @@ export default function AdminUsers() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [processing, setProcessing] = useState<string | null>(null);
+  const [ladefehler, setLadefehler] = useState(false);
+  // 10.12.2026: Rolle, Sperre und Verifizierung nur nach Rückfrage; die eigene Rolle lässt sich hier nicht ändern.
+  const [frage, setFrage] = useState<{ titel: string; text: string; knopf: string; los: () => void } | null>(null);
+  const { user: ich } = useAuth();
+  const ROLLE: Record<string, string> = { admin: 'Admin', client: 'Kunde', recruiter: 'Headhunter' };
+  const nameVon = (u: User) => u.full_name || u.email;
+  const frageStatus = (u: User) => setFrage({
+    titel: u.status === 'active' ? `${nameVon(u)} sperren?` : `${nameVon(u)} wieder freigeben?`,
+    text: u.status === 'active' ? 'Die Person kann sich danach nicht mehr in diesem Bereich anmelden, bis du sie wieder freigibst.' : 'Die Person kann die Plattform danach wieder nutzen.',
+    knopf: u.status === 'active' ? 'Sperren' : 'Freigeben',
+    los: () => handleToggleStatus(u),
+  });
+  const frageVerifiziert = (u: User) => setFrage({
+    titel: u.verified ? `Verifizierung von ${nameVon(u)} aufheben?` : `${nameVon(u)} verifizieren?`,
+    text: 'Das ändert nur das Häkchen „verifiziert“ an dieser Rolle. Prüfung, Vertrag und Freischaltung laufen über Kunden und Headhunter.',
+    knopf: u.verified ? 'Aufheben' : 'Verifizieren',
+    los: () => handleToggleVerified(u),
+  });
+  const frageRolle = (u: User, neu: string) => {
+    if (u.user_id === ich?.id) { toast.error('Deine eigene Rolle kannst du hier nicht ändern.'); return; }
+    if (neu === u.role) return;
+    setFrage({
+      titel: `${nameVon(u)} zu „${ROLLE[neu] ?? neu}“ machen?`,
+      text: neu === 'admin'
+        ? 'Als Admin sieht die Person alle Kunden, Headhunter, Kandidaten und Beträge und kann alles ändern.'
+        : `Die Rolle „${ROLLE[u.role] ?? u.role}“ wird ersetzt. Die Person sieht danach den Bereich für ${ROLLE[neu] ?? neu}.`,
+      knopf: 'Rolle ändern',
+      los: () => handleChangeRole(u, neu),
+    });
+  };
 
   useEffect(() => {
     fetchUsers();
@@ -69,10 +101,11 @@ export default function AdminUsers() {
       .order('created_at', { ascending: false });
 
     if (rolesError) {
-      console.error('Error fetching roles:', rolesError);
+      setLadefehler(true);
       setLoading(false);
       return;
     }
+    setLadefehler(false);
 
     // Fetch profiles
     const userIds = rolesData.map(r => r.user_id);
@@ -118,7 +151,7 @@ export default function AdminUsers() {
     if (error) {
       toast.error('Fehler beim Aktualisieren');
     } else {
-      toast.success(newStatus === 'suspended' ? 'Benutzer suspendiert' : 'Benutzer aktiviert');
+      toast.success(newStatus === 'suspended' ? 'Gesperrt' : 'Wieder freigegeben');
       fetchUsers();
     }
     setProcessing(null);
@@ -164,7 +197,7 @@ export default function AdminUsers() {
       case 'admin':
         return <Badge className="bg-purple-500">Admin</Badge>;
       case 'recruiter':
-        return <Badge className="bg-blue-500">Recruiter</Badge>;
+        return <Badge className="bg-blue-500">Headhunter</Badge>;
       case 'client':
         return <Badge className="bg-green-500">Kunde</Badge>;
       default:
@@ -250,7 +283,7 @@ export default function AdminUsers() {
           </Card>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Recruiter</CardTitle>
+              <CardTitle className="text-sm font-medium">Headhunter</CardTitle>
               <UserCheck className="h-4 w-4 text-blue-500" />
             </CardHeader>
             <CardContent>
@@ -287,7 +320,7 @@ export default function AdminUsers() {
               <SelectItem value="all">Alle Rollen</SelectItem>
               <SelectItem value="admin">Admin</SelectItem>
               <SelectItem value="client">Kunde</SelectItem>
-              <SelectItem value="recruiter">Recruiter</SelectItem>
+              <SelectItem value="recruiter">Headhunter</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -295,7 +328,12 @@ export default function AdminUsers() {
         {/* Users Table */}
         <Card>
           <CardContent className="p-0">
-            {filteredUsers.length === 0 ? (
+            {ladefehler ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+                <p className="text-destructive">Die Benutzer konnten nicht geladen werden.</p>
+                <Button size="sm" variant="outline" onClick={() => { setLoading(true); fetchUsers(); }}>Erneut versuchen</Button>
+              </div>
+            ) : filteredUsers.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12">
                 <Users className="h-12 w-12 text-muted-foreground mb-4" />
                 <p className="text-muted-foreground">Keine Benutzer gefunden</p>
@@ -354,20 +392,20 @@ export default function AdminUsers() {
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             {!user.verified && (
-                              <DropdownMenuItem onClick={() => handleToggleVerified(user)}>
+                              <DropdownMenuItem onClick={() => frageVerifiziert(user)}>
                                 <CheckCircle className="mr-2 h-4 w-4" />
                                 Verifizieren
                               </DropdownMenuItem>
                             )}
                             {user.verified && user.role === 'recruiter' && (
-                              <DropdownMenuItem onClick={() => handleToggleVerified(user)}>
+                              <DropdownMenuItem onClick={() => frageVerifiziert(user)}>
                                 <Shield className="mr-2 h-4 w-4" />
                                 Verifizierung aufheben
                               </DropdownMenuItem>
                             )}
-                            <DropdownMenuItem onClick={() => handleToggleStatus(user)}>
+                            <DropdownMenuItem onClick={() => frageStatus(user)}>
                               <Ban className="mr-2 h-4 w-4" />
-                              {user.status === 'active' ? 'Suspendieren' : 'Aktivieren'}
+                              {user.status === 'active' ? 'Sperren' : 'Freigeben'}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -423,14 +461,15 @@ export default function AdminUsers() {
                   <Label>Rolle ändern</Label>
                   <Select 
                     value={selectedUser.role} 
-                    onValueChange={(value) => handleChangeRole(selectedUser, value)}
+                    onValueChange={(value) => frageRolle(selectedUser, value)}
+                    disabled={selectedUser.user_id === ich?.id}
                   >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="client">Kunde</SelectItem>
-                      <SelectItem value="recruiter">Recruiter</SelectItem>
+                      <SelectItem value="recruiter">Headhunter</SelectItem>
                       <SelectItem value="admin">Admin</SelectItem>
                     </SelectContent>
                   </Select>
@@ -441,7 +480,7 @@ export default function AdminUsers() {
                     <Button 
                       className="flex-1"
                       onClick={() => {
-                        handleToggleVerified(selectedUser);
+                        frageVerifiziert(selectedUser);
                         setDetailOpen(false);
                       }}
                     >
@@ -453,18 +492,31 @@ export default function AdminUsers() {
                     variant={selectedUser.status === 'active' ? 'destructive' : 'default'}
                     className="flex-1"
                     onClick={() => {
-                      handleToggleStatus(selectedUser);
+                      frageStatus(selectedUser);
                       setDetailOpen(false);
                     }}
                   >
                     <Ban className="mr-2 h-4 w-4" />
-                    {selectedUser.status === 'active' ? 'Suspendieren' : 'Aktivieren'}
+                    {selectedUser.status === 'active' ? 'Sperren' : 'Freigeben'}
                   </Button>
                 </div>
               </div>
             )}
           </DialogContent>
         </Dialog>
+
+        <AlertDialog open={!!frage} onOpenChange={(o) => !o && setFrage(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{frage?.titel}</AlertDialogTitle>
+              <AlertDialogDescription>{frage?.text}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+              <AlertDialogAction onClick={() => { frage?.los(); setFrage(null); }}>{frage?.knopf}</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </DashboardLayout>
   );

@@ -151,14 +151,14 @@ export function CommercialTermsPanel() {
               <TriangleAlert className="h-4 w-4" />
               <AlertDescription className="text-sm">
                 Es ist keine Fassung aktiv. Ohne aktive Konditionsregel nimmt das System keine
-                Beauftragung entgegen — der Aufnahme-Flow bricht beim Konditionsschritt ab.
+                Beauftragung entgegen — die Aufnahme bricht beim Konditionsschritt ab.
               </AlertDescription>
             </Alert>
           ) : (
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <Row label="Fassung" value={`${active.label} · v${active.version}`} />
               <Row label="Erfolgshonorar" value={`${active.fee_percentage} % (Bandbreite ${active.min_fee_percentage}–${active.max_fee_percentage} %)`} />
-              <Row label="Recruiter-Anteil" value={`${active.recruiter_fee_percentage} % (Bandbreite ${active.min_recruiter_fee_percentage}–${active.max_recruiter_fee_percentage} %)`} />
+              <Row label="Headhunter-Anteil" value={`${active.recruiter_fee_percentage} % (Bandbreite ${active.min_recruiter_fee_percentage}–${active.max_recruiter_fee_percentage} %)`} />
               <Row label="Zahlungsziel" value={`${active.payment_terms_days} Tage netto`} />
               <Row label="Nachbesetzung" value={active.guarantee_days ? `${active.guarantee_days} Tage` : '—'} />
               <Row label="Unterschrift" value={active.requires_signature ? 'erforderlich (DocuSign)' : 'nicht erforderlich'} />
@@ -208,10 +208,10 @@ export function CommercialTermsPanel() {
               <Num label="Minimum (%)" k="min_fee_percentage" form={form} set={set} step={0.5} />
               <Num label="Maximum (%)" k="max_fee_percentage" form={form} set={set} step={0.5} />
             </div>
-            <Num label="Recruiter-Anteil (%)" k="recruiter_fee_percentage" form={form} set={set} step={0.5} />
+            <Num label="Headhunter-Anteil (%)" k="recruiter_fee_percentage" form={form} set={set} step={0.5} />
             <div className="grid gap-3 sm:grid-cols-2">
-              <Num label="Minimum Recruiter (%)" k="min_recruiter_fee_percentage" form={form} set={set} step={0.5} />
-              <Num label="Maximum Recruiter (%)" k="max_recruiter_fee_percentage" form={form} set={set} step={0.5} />
+              <Num label="Minimum Headhunter (%)" k="min_recruiter_fee_percentage" form={form} set={set} step={0.5} />
+              <Num label="Maximum Headhunter (%)" k="max_recruiter_fee_percentage" form={form} set={set} step={0.5} />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Num label="Zahlungsziel (Tage)" k="payment_terms_days" form={form} set={set} />

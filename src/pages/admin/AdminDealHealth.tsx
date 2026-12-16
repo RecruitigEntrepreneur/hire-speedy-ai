@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,8 +19,7 @@ import {
   ArrowUpDown,
   Clock,
   User,
-  Briefcase,
-  ExternalLink
+  Briefcase
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
@@ -151,7 +149,7 @@ export default function AdminDealHealth() {
       console.error('Error fetching deal health:', error);
       toast({
         title: 'Fehler',
-        description: 'Konnte Deal Health Daten nicht laden',
+        description: 'Vorgänge konnten nicht geladen werden',
         variant: 'destructive',
       });
     } finally {
@@ -173,8 +171,8 @@ export default function AdminDealHealth() {
       toast({
         title: 'Erfolgreich',
         description: submissionId 
-          ? 'Deal Health wurde neu berechnet'
-          : 'Alle Deal Health Scores wurden aktualisiert',
+          ? 'Zustand wurde neu berechnet'
+          : 'Zustand aller Vorgänge wurde aktualisiert',
       });
 
       await fetchDeals();
@@ -182,7 +180,7 @@ export default function AdminDealHealth() {
       console.error('Error refreshing deal health:', error);
       toast({
         title: 'Fehler',
-        description: 'Konnte Deal Health nicht aktualisieren',
+        description: 'Zustand konnte nicht aktualisiert werden',
         variant: 'destructive',
       });
     } finally {
@@ -194,11 +192,12 @@ export default function AdminDealHealth() {
     if (!bottleneck) return '-';
     const labels: Record<string, string> = {
       'candidate_response': 'Kandidaten-Antwort',
-      'client_review': 'Kunden-Review',
+      'client_review': 'Prüfung durch den Kunden',
       'interview_scheduling': 'Interview-Planung',
       'offer_pending': 'Angebot ausstehend',
-      'recruiter_action': 'Recruiter-Aktion',
-      'client_decision': 'Kunden-Entscheidung',
+      'recruiter_action': 'Headhunter ist am Zug',
+      'client_decision': 'Entscheidung des Kunden',
+      'candidate_opt_in': 'Freigabe durch den Kandidaten',
     };
     return labels[bottleneck] || bottleneck;
   };
@@ -275,9 +274,9 @@ export default function AdminDealHealth() {
           {/* Header */}
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold tracking-tight">Deal Health</h1>
+              <h1 className="text-3xl font-bold tracking-tight">Vorgänge</h1>
               <p className="text-muted-foreground">
-                Überwache den Gesundheitszustand aller aktiven Deals
+                Überwache den Zustand aller aktiven Vorgänge
               </p>
             </div>
             <Button 
@@ -300,7 +299,7 @@ export default function AdminDealHealth() {
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-muted-foreground">Gesamt Deals</p>
+                    <p className="text-sm text-muted-foreground">Vorgänge gesamt</p>
                     <p className="text-2xl font-bold">{deals.length}</p>
                   </div>
                   <Briefcase className="h-8 w-8 text-muted-foreground" />
@@ -333,7 +332,7 @@ export default function AdminDealHealth() {
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-muted-foreground">Ø Health Score</p>
+                    <p className="text-sm text-muted-foreground">Ø Zustand</p>
                     <p className="text-2xl font-bold">
                       {deals.length > 0 
                         ? Math.round(deals.reduce((sum, d) => sum + d.health_score, 0) / deals.length)
@@ -353,7 +352,7 @@ export default function AdminDealHealth() {
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Suche nach Kandidat, Job oder Firma..."
+                    placeholder="Suche nach Kandidat, Stelle oder Firma..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-9"
@@ -376,9 +375,9 @@ export default function AdminDealHealth() {
                     <SelectValue placeholder="Sortieren nach" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="health_score">Health Score</SelectItem>
+                    <SelectItem value="health_score">Zustand</SelectItem>
                     <SelectItem value="days_since_last_activity">Inaktivität</SelectItem>
-                    <SelectItem value="bottleneck_days">Bottleneck-Dauer</SelectItem>
+                    <SelectItem value="bottleneck_days">Engpass-Dauer</SelectItem>
                     <SelectItem value="calculated_at">Zuletzt berechnet</SelectItem>
                   </SelectContent>
                 </Select>
@@ -396,25 +395,25 @@ export default function AdminDealHealth() {
           {/* Deals Table */}
           <Card>
             <CardHeader>
-              <CardTitle>Aktive Deals ({filteredDeals.length})</CardTitle>
+              <CardTitle>Aktive Vorgänge ({filteredDeals.length})</CardTitle>
               <CardDescription>
-                Alle aktiven Submissions mit Health Tracking
+                Alle aktiven Vorstellungen mit Zustandsbewertung
               </CardDescription>
             </CardHeader>
             <CardContent>
               {filteredDeals.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
-                  Keine Deals gefunden
+                  Keine Vorgänge gefunden
                 </div>
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Kandidat</TableHead>
-                      <TableHead>Job</TableHead>
-                      <TableHead>Health</TableHead>
+                      <TableHead>Stelle</TableHead>
+                      <TableHead>Zustand</TableHead>
                       <TableHead>Risiko</TableHead>
-                      <TableHead>Bottleneck</TableHead>
+                      <TableHead>Engpass</TableHead>
                       <TableHead>Inaktiv</TableHead>
                       <TableHead>Aktionen</TableHead>
                     </TableRow>
@@ -489,11 +488,7 @@ export default function AdminDealHealth() {
                             >
                               <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
                             </Button>
-                            <Link to={`/dashboard/candidates/${deal.submission_id}`}>
-                              <Button variant="ghost" size="sm">
-                                <ExternalLink className="h-4 w-4" />
-                              </Button>
-                            </Link>
+                            {/* 10.12.2026: Link in den Kundenbereich entfernt (Admins kommen dort nicht hin). „Details“ zeigt den Vorgang. */}
                           </div>
                         </TableCell>
                       </TableRow>
@@ -510,7 +505,7 @@ export default function AdminDealHealth() {
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                Deal Health Details
+                Details zum Vorgang
                 {selectedDeal && (
                   <DealHealthBadge 
                     score={selectedDeal.health_score} 
@@ -528,7 +523,7 @@ export default function AdminDealHealth() {
                     <p className="font-medium">{selectedDeal.candidate_name}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Job</p>
+                    <p className="text-sm text-muted-foreground">Stelle</p>
                     <p className="font-medium">{selectedDeal.job_title}</p>
                     <p className="text-sm text-muted-foreground">{selectedDeal.company_name}</p>
                   </div>

@@ -341,6 +341,8 @@ export function useIntakeLinks() {
       return ((data as any)?.links ?? []) as Record<string, any>[];
     },
     staleTime: 30_000,
+    // 16.12.2026: Ist die Funktion nicht erreichbar, nach einem zweiten Versuch die Fehlermeldung zeigen statt lange Platzhalter.
+    retry: 1,
   });
 }
 

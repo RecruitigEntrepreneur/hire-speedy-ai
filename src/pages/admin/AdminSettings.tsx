@@ -82,9 +82,9 @@ export default function AdminSettings() {
 
   const handleSaveSettings = async () => {
     setSaving(true);
-    // In a real app, this would save to a settings table
-    await new Promise(resolve => setTimeout(resolve, 500));
-    toast.success('Einstellungen gespeichert');
+    // 10.12.2026: Hier gibt es noch keine Tabelle. Ehrlich melden statt „gespeichert“.
+    await new Promise(resolve => setTimeout(resolve, 300));
+    toast.info('Allgemein und E-Mail werden noch nicht gespeichert. Konditionen und deine Mail-Schalter speichern sich selbst.');
     setSaving(false);
   };
 
@@ -153,7 +153,7 @@ export default function AdminSettings() {
                   Plattform
                 </CardTitle>
                 <CardDescription>
-                  Grundlegende Plattform-Einstellungen
+                  Grundlegende Plattform-Einstellungen. Noch ohne Wirkung: Diese Werte werden derzeit nicht gespeichert.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -167,7 +167,7 @@ export default function AdminSettings() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="platform-logo">Logo URL</Label>
+                    <Label htmlFor="platform-logo">Logo-Adresse (URL)</Label>
                     <Input
                       id="platform-logo"
                       value={settings.platform_logo_url}
@@ -182,9 +182,9 @@ export default function AdminSettings() {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <Label>Recruiter automatisch freigeben</Label>
+                      <Label>Headhunter automatisch freigeben</Label>
                       <p className="text-sm text-muted-foreground">
-                        Neue Recruiter werden automatisch verifiziert
+                        Neue Headhunter werden automatisch verifiziert
                       </p>
                     </div>
                     <Switch
@@ -195,7 +195,7 @@ export default function AdminSettings() {
 
                   <div className="flex items-center justify-between">
                     <div>
-                      <Label>Opt-In erforderlich</Label>
+                      <Label>Freigabe durch Kandidaten erforderlich</Label>
                       <p className="text-sm text-muted-foreground">
                         Kandidaten müssen der Weitergabe ihrer Daten zustimmen
                       </p>
@@ -227,7 +227,7 @@ export default function AdminSettings() {
                   E-Mail-Konfiguration
                 </CardTitle>
                 <CardDescription>
-                  Einstellungen für E-Mail-Benachrichtigungen
+                  Einstellungen für E-Mail-Benachrichtigungen. Deine Aufgaben-Mails (oben) wirken; die Felder darunter werden noch nicht gespeichert.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -280,7 +280,7 @@ export default function AdminSettings() {
                   Automatisierungsregeln
                 </CardTitle>
                 <CardDescription>
-                  Automatische Aktionen und Workflows
+                  Automatische Aktionen und Abläufe. Noch ohne Wirkung: Diese Regeln liest derzeit kein Ablauf.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -300,7 +300,7 @@ export default function AdminSettings() {
                         <div>
                           <p className="font-medium">{rule.name}</p>
                           <p className="text-sm text-muted-foreground">
-                            {rule.description || `Trigger: ${rule.trigger_event}`}
+                            {rule.description || `Auslöser: ${rule.trigger_event}`}
                           </p>
                         </div>
                         <Switch

@@ -135,7 +135,7 @@ export function useFraudSignals(filters?: {
   const getSignalTypeLabel = (type: string): string => {
     const labels: Record<string, string> = {
       duplicate_candidate: 'Duplikat-Kandidat',
-      velocity_abuse: 'Velocity-Missbrauch',
+      velocity_abuse: 'Auffällige Häufung',
       data_inconsistency: 'Daten-Inkonsistenz',
       circumvention_attempt: 'Umgehungsversuch',
       suspicious_ip: 'Verdächtige IP',

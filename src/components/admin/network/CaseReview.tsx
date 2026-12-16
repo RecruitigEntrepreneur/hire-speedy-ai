@@ -74,7 +74,7 @@ export function CaseReview({ c, contract, history, timeline, isCountersigner, do
   })();
 
   return <div className="space-y-6">
-    <Link to={backHref} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4"/>Recruiterverwaltung</Link>
+    <Link to={backHref} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4"/>Headhunter-Netzwerk</Link>
 
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">

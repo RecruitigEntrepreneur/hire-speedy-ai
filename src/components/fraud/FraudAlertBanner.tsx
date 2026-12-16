@@ -25,7 +25,7 @@ export function FraudAlertBanner({ pendingCount, criticalCount, onViewAlerts, on
     >
       <Shield className={cn('h-4 w-4', isCritical ? 'text-red-600' : 'text-amber-600')} />
       <AlertTitle className={cn(isCritical ? 'text-red-800' : 'text-amber-800')}>
-        {isCritical ? 'Kritische Fraud-Warnung' : 'Fraud-Signale erkannt'}
+        {isCritical ? 'Kritischer Betrugsverdacht' : 'Verdachtsfälle erkannt'}
       </AlertTitle>
       <AlertDescription className={cn('flex items-center justify-between', isCritical ? 'text-red-700' : 'text-amber-700')}>
         <span>

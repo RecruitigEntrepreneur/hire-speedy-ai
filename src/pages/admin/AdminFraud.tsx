@@ -30,6 +30,7 @@ export default function AdminFraud() {
   const { 
     signals, 
     loading, 
+    error: ladefehler,
     fetchSignals, 
     updateSignal, 
     runFraudCheck,
@@ -40,8 +41,9 @@ export default function AdminFraud() {
     pendingCount,
     criticalCount
   } = useFraudSignals({
-    status: statusFilter || undefined,
-    severity: severityFilter || undefined,
+    // „Alle“ heißt kein Filter (vorher ging 'all' als Wert an die Datenbank und die Liste war leer).
+    status: statusFilter && statusFilter !== 'all' ? statusFilter : undefined,
+    severity: severityFilter && severityFilter !== 'all' ? severityFilter : undefined,
   });
 
   const handleReview = async (newStatus: string) => {
@@ -70,9 +72,9 @@ export default function AdminFraud() {
     setProcessing(true);
     const result = await runFraudCheck({ trigger: 'batch_scan' });
     if (result) {
-      toast.success(`Batch-Scan abgeschlossen: ${result.signals_created || 0} neue Signale`);
+      toast.success(`Sammelprüfung abgeschlossen: ${result.signals_created || 0} neue Signale`);
     } else {
-      toast.error('Fehler beim Batch-Scan');
+      toast.error('Fehler bei der Sammelprüfung');
     }
     setProcessing(false);
   };
@@ -106,7 +108,7 @@ export default function AdminFraud() {
             <div>
               <h1 className="text-3xl font-bold flex items-center gap-2">
                 <ShieldAlert className="h-8 w-8 text-destructive" />
-                Fraud-Management
+                Verdachtsfälle
               </h1>
               <p className="text-muted-foreground mt-1">
                 Verdächtige Aktivitäten überwachen und prüfen
@@ -114,7 +116,7 @@ export default function AdminFraud() {
             </div>
             <Button onClick={handleBatchScan} disabled={processing}>
               {processing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
-              Batch-Scan starten
+              Sammelprüfung starten
             </Button>
           </div>
 
@@ -218,10 +220,17 @@ export default function AdminFraud() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredSignals.length === 0 ? (
+                  {ladefehler ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="py-8 text-center text-destructive">
+                        Die Verdachtsfälle konnten nicht geladen werden.{' '}
+                        <Button variant="outline" size="sm" className="ml-2" onClick={() => fetchSignals()}>Erneut versuchen</Button>
+                      </TableCell>
+                    </TableRow>
+                  ) : filteredSignals.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                        Keine Fraud-Signale gefunden
+                        Keine Verdachtsfälle für diesen Filter
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -295,7 +304,7 @@ export default function AdminFraud() {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <ShieldAlert className="h-5 w-5 text-destructive" />
-                Fraud-Signal prüfen
+                Verdachtsfall prüfen
               </DialogTitle>
             </DialogHeader>
             {selectedSignal && (

@@ -16,9 +16,9 @@ export function DealHealthCard({ health, onRefresh, loading }: DealHealthCardPro
   const getBottleneckLabel = (bottleneck: string | null): string => {
     if (!bottleneck) return 'Kein Engpass';
     const labels: Record<string, string> = {
-      client_review: 'Client-Review ausstehend',
-      client_decision: 'Client-Entscheidung ausstehend',
-      candidate_opt_in: 'Kandidaten Opt-In ausstehend',
+      client_review: 'Prüfung durch den Kunden ausstehend',
+      client_decision: 'Entscheidung des Kunden ausstehend',
+      candidate_opt_in: 'Freigabe durch den Kandidaten ausstehend',
       interview_scheduling: 'Interview-Planung ausstehend',
     };
     return labels[bottleneck] || bottleneck;
@@ -29,7 +29,7 @@ export function DealHealthCard({ health, onRefresh, loading }: DealHealthCardPro
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-lg font-semibold flex items-center gap-2">
           <Activity className="h-5 w-5" />
-          Deal Health
+          Zustand
         </CardTitle>
         <div className="flex items-center gap-2">
           <DealHealthBadge 
@@ -47,7 +47,7 @@ export function DealHealthCard({ health, onRefresh, loading }: DealHealthCardPro
         {/* Health Score Progress */}
         <div className="space-y-2">
           <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Gesundheitsscore</span>
+            <span className="text-muted-foreground">Zustand</span>
             <span className="font-medium">{health.health_score}%</span>
           </div>
           <Progress 
@@ -67,7 +67,7 @@ export function DealHealthCard({ health, onRefresh, loading }: DealHealthCardPro
           <div className="space-y-1">
             <div className="flex items-center gap-1 text-sm text-muted-foreground">
               <TrendingDown className="h-3 w-3" />
-              Drop-Off Risiko
+              Absprungrisiko
             </div>
             <p className={cn(
               'font-medium',

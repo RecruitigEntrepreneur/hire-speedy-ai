@@ -71,7 +71,7 @@ export function MLHealthWidget() {
       if (error) throw error;
 
       toast.success('Training-Daten generiert', {
-        description: `${data.summary.total} Events: ${data.summary.hired} Hired, ${data.summary.rejected} Rejected, ${data.summary.withdrawn} Withdrawn`
+        description: `${data.summary.total} Ereignisse: ${data.summary.hired} eingestellt, ${data.summary.rejected} abgelehnt, ${data.summary.withdrawn} zurückgezogen`
       });
 
       // Refresh data
@@ -92,7 +92,7 @@ export function MLHealthWidget() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Brain className="h-5 w-5" />
-            ML Training Health
+            Trainingsdaten fürs Lernmodell
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -119,10 +119,10 @@ export function MLHealthWidget() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Brain className="h-5 w-5 text-primary" />
-          ML Training Health
+          Trainingsdaten fürs Lernmodell
         </CardTitle>
         <CardDescription>
-          Status der Datensammlung für Placement Prediction Model
+          Stand der Datensammlung für die Vorhersage von Besetzungen
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -132,7 +132,7 @@ export function MLHealthWidget() {
             {isReady ? (
               <>
                 <CheckCircle className="h-5 w-5 text-emerald-500" />
-                <span className="font-medium text-emerald-600">Training-ready</span>
+                <span className="font-medium text-emerald-600">Bereit fürs Training</span>
               </>
             ) : (
               <>
@@ -153,7 +153,7 @@ export function MLHealthWidget() {
               ) : (
                 <Sparkles className="h-4 w-4 mr-2" />
               )}
-              Seed 200 Events
+              200 Testereignisse erzeugen
             </Button>
           )}
         </div>
@@ -163,7 +163,7 @@ export function MLHealthWidget() {
           <div className="flex justify-between text-sm">
             <span className="flex items-center gap-1">
               <Database className="h-4 w-4" />
-              Outcomes Total
+              Ergebnisse gesamt
             </span>
             <span className="font-medium">{data.eventsWithOutcome} / {targetOutcomes}</span>
           </div>
@@ -175,7 +175,7 @@ export function MLHealthWidget() {
           <div className="flex justify-between text-sm">
             <span className="flex items-center gap-1">
               <Target className="h-4 w-4" />
-              Successful Placements
+              Erfolgreiche Besetzungen
             </span>
             <span className="font-medium">{data.hiredCount} / {targetHires}</span>
           </div>
@@ -186,7 +186,7 @@ export function MLHealthWidget() {
         <div className="grid grid-cols-2 gap-4 pt-2">
           <div className="text-center p-3 bg-muted/50 rounded-lg">
             <div className="text-2xl font-bold text-primary">{data.totalEvents}</div>
-            <div className="text-xs text-muted-foreground">Training Events</div>
+            <div className="text-xs text-muted-foreground">Trainingsereignisse</div>
           </div>
           <div className="text-center p-3 bg-muted/50 rounded-lg">
             <div className="text-2xl font-bold text-emerald-600">{data.recentEvents}</div>
@@ -198,13 +198,13 @@ export function MLHealthWidget() {
         <div className="flex gap-2 flex-wrap">
           <Badge variant="outline" className="bg-emerald-500/10 text-emerald-700 border-emerald-200">
             <CheckCircle className="h-3 w-3 mr-1" />
-            {data.hiredCount} Hired
+            {data.hiredCount} eingestellt
           </Badge>
           <Badge variant="outline" className="bg-red-500/10 text-red-700 border-red-200">
-            {data.rejectedCount} Rejected
+            {data.rejectedCount} abgelehnt
           </Badge>
           <Badge variant="outline" className="bg-amber-500/10 text-amber-700 border-amber-200">
-            {data.withdrawnCount} Withdrawn
+            {data.withdrawnCount} zurückgezogen
           </Badge>
         </div>
 
@@ -213,10 +213,10 @@ export function MLHealthWidget() {
           <div className="flex items-center justify-between text-sm text-muted-foreground">
             <span className="flex items-center gap-1">
               <TrendingUp className="h-4 w-4" />
-              Match Outcomes Sync
+              Abgleich der Match-Ergebnisse
             </span>
             <span>
-              {data.matchOutcomesWithOutcome} / {data.matchOutcomesTotal} synced
+              {data.matchOutcomesWithOutcome} / {data.matchOutcomesTotal} abgeglichen
             </span>
           </div>
         </div>

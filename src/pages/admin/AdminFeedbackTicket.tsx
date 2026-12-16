@@ -381,7 +381,7 @@ function Ticket({ row }: { row: FeedbackRow }) {
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
                 <dt className="text-muted-foreground">Seite</dt>
                 <dd className="break-all">{row.page_path ?? '—'}</dd>
-                <dt className="text-muted-foreground">Route</dt>
+                <dt className="text-muted-foreground">Pfad</dt>
                 <dd className="font-mono text-xs">{row.route_pattern ?? '—'}</dd>
                 <dt className="text-muted-foreground">Datei</dt>
                 <dd className="break-all font-mono text-xs">{row.source_file ?? '—'}</dd>

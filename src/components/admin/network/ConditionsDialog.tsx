@@ -57,10 +57,10 @@ export function ConditionsDialog({ open, legacy, onOpenChange, onChanged }: {
     <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
       <DialogHeader>
         <DialogTitle>Konditionen für alle Partner</DialogTitle>
-        <DialogDescription>Einheitlich aus dem Rahmenvertrag. Eine eigene Gebühr je Recruiter gibt es nicht.</DialogDescription>
+        <DialogDescription>Einheitlich aus dem Rahmenvertrag. Eine eigene Gebühr je Headhunter gibt es nicht.</DialogDescription>
       </DialogHeader>
       {legacy.length > 0 && <div className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-        <p><strong>{legacy.length} Altwerte ohne Wirkung.</strong> Im früheren Feld „Custom Fee“ stehen noch Einzelwerte. Gerechnet wird damit nirgends.</p>
+        <p><strong>{legacy.length} Altwerte ohne Wirkung.</strong> Im früheren Feld für eine eigene Gebühr stehen noch Einzelwerte. Gerechnet wird damit nirgends.</p>
         <ul className="list-disc pl-5">{legacy.map(a => <li key={a.userId}>{a.name || a.email}: {a.customFee} %</li>)}</ul>
         {error && <p role="alert" className="text-destructive">{error}</p>}
         <Button size="sm" variant="outline" disabled={busy} onClick={() => void clean()}>Altwerte löschen</Button>

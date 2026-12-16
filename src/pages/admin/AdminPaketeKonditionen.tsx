@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useRueckfrage } from '@/components/admin/Rueckfrage';
 import { toast } from 'sonner';
 import { Check, Loader2, X } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -25,6 +26,7 @@ export default function AdminPaketeKonditionen() {
   const [list, setList] = useState(false);
   useEffect(() => { if (d) setDate(d.settings.activeFrom ?? ''); }, [d?.settings.activeFrom]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const frage = useRueckfrage();
   const saveDate = async (value: string | null) => {
     setBusy('date');
     try { await buchhaltungApi.setConditionsDate(value); toast.success(value ? `Stichtag ${dateDe(value)} gespeichert.` : 'Stichtag entfernt. Alle Headhunter bleiben auf Fassung 1.'); refresh(); } catch (e) { toast.error(errText(e)); } finally { setBusy(null); }
@@ -36,6 +38,7 @@ export default function AdminPaketeKonditionen() {
 
   return (
     <DashboardLayout>
+      {frage.dialog}
       <div className="mx-auto max-w-5xl space-y-5">
         <div>
           <h1 className="text-2xl font-semibold">Pakete & Konditionen</h1>
@@ -82,8 +85,8 @@ export default function AdminPaketeKonditionen() {
               {d.canEditDate ? (
                 <div className="flex flex-wrap items-end gap-2">
                   <label className="block text-sm"><span className="text-muted-foreground">Stichtag („ab Live-Gang“)</span><Input type="date" min={todayIso()} value={date} onChange={(e) => setDate(e.target.value)} className="mt-1 h-9 w-48" /></label>
-                  <Button size="sm" disabled={busy === 'date' || !date || date === d.settings.activeFrom} onClick={() => saveDate(date)}>{busy === 'date' && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Stichtag speichern</Button>
-                  {d.settings.activeFrom && <Button size="sm" variant="ghost" disabled={busy === 'date'} onClick={() => saveDate(null)}>Stichtag entfernen</Button>}
+                  <Button size="sm" disabled={busy === 'date' || !date || date === d.settings.activeFrom} onClick={() => frage.stelle({ titel: `Stichtag ${dateDe(date)} speichern?`, text: 'Ab diesem Tag gilt Fassung 2 für neue Headhunter und alle, die zugestimmt haben. Für alle anderen zwölf Monate später.', knopf: 'Speichern', los: () => saveDate(date) })}>{busy === 'date' && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Stichtag speichern</Button>
+                  {d.settings.activeFrom && <Button size="sm" variant="ghost" disabled={busy === 'date'} onClick={() => frage.stelle({ titel: 'Stichtag entfernen?', text: 'Dann bleiben alle Headhunter auf Fassung 1, bis du einen neuen Stichtag setzt.', knopf: 'Entfernen', los: () => saveDate(null) })}>Stichtag entfernen</Button>}
                 </div>
               ) : <p className="text-xs text-muted-foreground">Fassung 2 gilt schon, der Stichtag lässt sich nicht mehr ändern.</p>}
               <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-sm">
@@ -93,7 +96,7 @@ export default function AdminPaketeKonditionen() {
                   {d.announce.latest && !d.settings.announcedAt ? ` · informieren spätestens bis ${dateDe(d.announce.latest)}` : ''}
                 </p>
                 <Button size="sm" variant="ghost" onClick={() => setList(true)}>Liste</Button>
-                <Button size="sm" variant="outline" disabled={!d.announce.allowed || busy === 'announce'} title={d.announce.why ?? undefined} onClick={announce}>
+                <Button size="sm" variant="outline" disabled={!d.announce.allowed || busy === 'announce'} title={d.announce.why ?? undefined} onClick={() => frage.stelle({ titel: d.settings.announcedAt ? 'Headhunter erneut informieren?' : 'Headhunter informieren?', text: `Alle ${d.consents.total} Headhunter bekommen eine Mail zu Fassung 2. Die Mail gilt als Nachweis und lässt sich nicht zurückholen.`, knopf: 'Mails verschicken', los: announce })}>
                   {busy === 'announce' && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}{d.settings.announcedAt ? 'Erneut informieren' : 'Headhunter informieren'}
                 </Button>
               </div>

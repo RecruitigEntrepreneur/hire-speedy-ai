@@ -47,15 +47,15 @@ interface SkillSynonym {
 const CATEGORIES = [
   { value: 'frontend', label: 'Frontend' },
   { value: 'backend', label: 'Backend' },
-  { value: 'database', label: 'Database' },
+  { value: 'database', label: 'Datenbanken' },
   { value: 'cloud', label: 'Cloud' },
   { value: 'devops', label: 'DevOps' },
-  { value: 'mobile', label: 'Mobile' },
-  { value: 'data', label: 'Data/ML' },
-  { value: 'finance', label: 'Finance' },
-  { value: 'methodology', label: 'Methodology' },
-  { value: 'tools', label: 'Tools' },
-  { value: 'general', label: 'General' },
+  { value: 'mobile', label: 'Mobil' },
+  { value: 'data', label: 'Daten/ML' },
+  { value: 'finance', label: 'Finanzen' },
+  { value: 'methodology', label: 'Methodik' },
+  { value: 'tools', label: 'Werkzeuge' },
+  { value: 'general', label: 'Allgemein' },
 ];
 
 export default function AdminSkillSynonyms() {
@@ -125,7 +125,7 @@ export default function AdminSkillSynonyms() {
 
   const handleSave = async () => {
     if (!formData.canonical_name || !formData.synonym) {
-      toast.error('Canonical Name und Synonym sind erforderlich');
+      toast.error('Standardname und Synonym sind erforderlich');
       return;
     }
 
@@ -237,7 +237,7 @@ export default function AdminSkillSynonyms() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold">Skill Synonyme</h1>
+            <h1 className="text-2xl font-bold">Skill-Synonyme</h1>
             <p className="text-muted-foreground">
               Verwalte Skill-Aliasse für besseres Matching
             </p>
@@ -325,7 +325,7 @@ export default function AdminSkillSynonyms() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Canonical Name</TableHead>
+                  <TableHead>Standardname</TableHead>
                   <TableHead>Synonym</TableHead>
                   <TableHead>Kategorie</TableHead>
                   <TableHead>Bidirektional</TableHead>
@@ -350,7 +350,7 @@ export default function AdminSkillSynonyms() {
                     <TableCell>
                       {synonym.category && (
                         <Badge variant="secondary" className="text-xs">
-                          {synonym.category}
+                          {CATEGORIES.find(c => c.value === synonym.category)?.label ?? synonym.category}
                         </Badge>
                       )}
                     </TableCell>
@@ -406,7 +406,7 @@ export default function AdminSkillSynonyms() {
 
             <div className="grid gap-4 py-4">
               <div className="space-y-2">
-                <Label>Canonical Name *</Label>
+                <Label>Standardname *</Label>
                 <Input
                   value={formData.canonical_name}
                   onChange={(e) => setFormData({ ...formData, canonical_name: e.target.value })}

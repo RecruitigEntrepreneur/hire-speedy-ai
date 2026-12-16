@@ -57,7 +57,7 @@ const VIEWS: { value: View; label: string }[] = [
   { value: 'open', label: 'Offen' },
   { value: 'mine', label: 'Meine' },
   { value: 'urgent', label: 'P0/P1' },
-  { value: 'built', label: 'Wartet auf Deploy' },
+  { value: 'built', label: 'Wartet auf Livegang' },
   { value: 'done', label: 'Live' },
   { value: 'closed', label: 'Verworfen/Duplikat' },
   { value: 'all', label: 'Alle' },
@@ -124,7 +124,7 @@ export default function AdminFeedback() {
       { label: 'Neu', value: rows.filter((r) => r.status === 'new').length, alert: false },
       { label: 'P0/P1 offen', value: rows.filter((r) => isOpen(r) && (r.priority === 'p0' || r.priority === 'p1')).length, alert: true },
       { label: 'In Arbeit', value: rows.filter((r) => r.status === 'in_progress').length, alert: false },
-      { label: 'Wartet auf Deploy', value: rows.filter((r) => r.status === 'built').length, alert: false },
+      { label: 'Wartet auf Livegang', value: rows.filter((r) => r.status === 'built').length, alert: false },
       { label: 'Live (7 Tage)', value: done.filter((r) => new Date(r.status_changed_at!).getTime() > week).length, alert: false },
       {
         label: 'Ø bis live (30 Tage)',

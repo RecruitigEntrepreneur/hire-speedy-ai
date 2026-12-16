@@ -76,7 +76,7 @@ const STAGE_OPTIONS = [
   { value: 'submitted', label: 'Eingereicht' },
   { value: 'in_review', label: 'In Prüfung' },
   { value: 'interview_requested', label: 'Interview angefragt' },
-  { value: 'candidate_opted_in', label: 'Opt-In erteilt' },
+  { value: 'candidate_opted_in', label: 'Freigabe erteilt' },
   { value: 'interview_scheduled', label: 'Interview geplant' },
   { value: 'interview_completed', label: 'Interview geführt' },
   { value: 'offer', label: 'Angebot' },
@@ -220,7 +220,7 @@ export default function AdminCandidates() {
 
   const handleAdminOverride = async () => {
     if (!selectedSubmissionId || !overrideReason.trim()) {
-      toast.error('Bitte geben Sie einen Grund ein');
+      toast.error('Bitte gib einen Grund ein');
       return;
     }
     
@@ -276,7 +276,7 @@ export default function AdminCandidates() {
   const getStatusBadge = (status: string) => {
     const statusConfig: Record<string, { variant: 'default' | 'secondary' | 'outline' | 'destructive'; label: string }> = {
       submitted: { variant: 'secondary', label: 'Eingereicht' },
-      screening: { variant: 'outline', label: 'Screening' },
+      screening: { variant: 'outline', label: 'Vorauswahl' },
       interview: { variant: 'default', label: 'Interview' },
       second_interview: { variant: 'default', label: '2. Interview' },
       offer: { variant: 'default', label: 'Angebot' },
@@ -342,7 +342,7 @@ export default function AdminCandidates() {
             </Card>
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Submissions</CardTitle>
+                <CardTitle className="text-sm font-medium">Vorstellungen</CardTitle>
                 <FileText className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
@@ -382,7 +382,7 @@ export default function AdminCandidates() {
             <div className="relative flex-1 min-w-[200px] max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Suche nach Name, E-Mail oder Recruiter..."
+                placeholder="Suche nach Name, E-Mail oder Headhunter..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9"
@@ -408,8 +408,8 @@ export default function AdminCandidates() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Kandidat</TableHead>
-                    <TableHead>Recruiter</TableHead>
-                    <TableHead>Jobs / Status</TableHead>
+                    <TableHead>Headhunter</TableHead>
+                    <TableHead>Stellen / Status</TableHead>
                     <TableHead>Erstellt</TableHead>
                     <TableHead className="text-right">Aktionen</TableHead>
                   </TableRow>
@@ -449,7 +449,7 @@ export default function AdminCandidates() {
                         </TableCell>
                         <TableCell>
                           {candidate.submissions.length === 0 ? (
-                            <span className="text-muted-foreground text-sm">Keine Submissions</span>
+                            <span className="text-muted-foreground text-sm">Keine Vorstellungen</span>
                           ) : (
                             <div className="space-y-1">
                               {candidate.submissions.slice(0, 2).map(sub => (
@@ -511,7 +511,7 @@ export default function AdminCandidates() {
         <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
           <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Kandidat Details</DialogTitle>
+              <DialogTitle>Details zum Kandidaten</DialogTitle>
             </DialogHeader>
             {selectedCandidate && (
               <div className="space-y-6">
@@ -529,7 +529,7 @@ export default function AdminCandidates() {
                     <p className="font-medium">{selectedCandidate.phone || '-'}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Recruiter</p>
+                    <p className="text-sm text-muted-foreground">Headhunter</p>
                     <p className="font-medium">{selectedCandidate.recruiter_name || '-'}</p>
                   </div>
                 </div>
@@ -547,16 +547,16 @@ export default function AdminCandidates() {
 
                 <Tabs defaultValue="submissions" className="w-full">
                   <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="submissions">Submissions</TabsTrigger>
-                    <TabsTrigger value="audit">Audit Trail</TabsTrigger>
+                    <TabsTrigger value="submissions">Vorstellungen</TabsTrigger>
+                    <TabsTrigger value="audit">Protokoll</TabsTrigger>
                   </TabsList>
                   
                   <TabsContent value="submissions" className="mt-4">
                     <p className="text-sm text-muted-foreground mb-2">
-                      Submissions ({selectedCandidate.submissions.length})
+                      Vorstellungen ({selectedCandidate.submissions.length})
                     </p>
                     {selectedCandidate.submissions.length === 0 ? (
-                      <p className="text-muted-foreground">Keine Submissions</p>
+                      <p className="text-muted-foreground">Keine Vorstellungen</p>
                     ) : (
                       <div className="space-y-3">
                         {selectedCandidate.submissions.map(sub => (
@@ -600,7 +600,7 @@ export default function AdminCandidates() {
                                   }}
                                 >
                                   <Unlock className="h-3 w-3 mr-1" />
-                                  Override
+                                  Manuell freigeben
                                 </Button>
                               </div>
                             )}
@@ -619,7 +619,7 @@ export default function AdminCandidates() {
                   <TabsContent value="audit" className="mt-4">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <p className="text-sm text-muted-foreground">Audit Trail</p>
+                        <p className="text-sm text-muted-foreground">Protokoll</p>
                         <Button 
                           variant="ghost" 
                           size="sm"
@@ -635,7 +635,7 @@ export default function AdminCandidates() {
                       </div>
                       {unlockLogs.length === 0 ? (
                         <p className="text-muted-foreground text-sm py-4 text-center">
-                          Klicken Sie auf "Laden" um die Audit-Logs zu sehen
+                          Klick auf „Laden“, um das Protokoll zu sehen
                         </p>
                       ) : (
                         <div className="space-y-2 max-h-[300px] overflow-y-auto">
@@ -650,7 +650,7 @@ export default function AdminCandidates() {
                                   {log.action === 'opt_in_requested' && 'Anfrage gesendet'}
                                   {log.action === 'opt_in_approved' && 'Genehmigt'}
                                   {log.action === 'opt_in_denied' && 'Abgelehnt'}
-                                  {log.action === 'admin_override' && 'Admin Override'}
+                                  {log.action === 'admin_override' && 'Admin-Freigabe'}
                                 </Badge>
                                 <span className="text-xs text-muted-foreground">
                                   {format(new Date(log.created_at), 'Pp', { locale: de })}
@@ -679,11 +679,11 @@ export default function AdminCandidates() {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Shield className="h-5 w-5 text-amber-500" />
-                Admin Override - Identität freigeben
+                Identität manuell freigeben
               </DialogTitle>
               <DialogDescription>
-                Sie sind dabei, die Identität dieses Kandidaten manuell freizugeben.
-                Dies umgeht den normalen Opt-In-Prozess und wird protokolliert.
+                Du bist dabei, die Identität dieses Kandidaten manuell freizugeben.
+                Das umgeht die normale Freigabe durch den Kandidaten und wird protokolliert.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
@@ -693,7 +693,7 @@ export default function AdminCandidates() {
                   id="override-reason"
                   value={overrideReason}
                   onChange={(e) => setOverrideReason(e.target.value)}
-                  placeholder="Warum wird diese Override-Aktion durchgeführt?"
+                  placeholder="Warum gibst du die Identität manuell frei?"
                   rows={3}
                 />
               </div>
@@ -712,7 +712,7 @@ export default function AdminCandidates() {
                 ) : (
                   <Unlock className="h-4 w-4 mr-2" />
                 )}
-                Override bestätigen
+                Freigabe bestätigen
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -724,10 +724,10 @@ export default function AdminCandidates() {
             <AlertDialogHeader>
               <AlertDialogTitle>Kandidat löschen?</AlertDialogTitle>
               <AlertDialogDescription>
-                Dieser Kandidat und alle zugehörigen Submissions werden unwiderruflich gelöscht.
+                Dieser Kandidat und alle zugehörigen Vorstellungen werden unwiderruflich gelöscht.
                 {selectedCandidate && (
                   <span className="block mt-2 font-medium">
-                    {selectedCandidate.full_name} ({selectedCandidate.submissions.length} Submissions)
+                    {selectedCandidate.full_name} ({selectedCandidate.submissions.length} Vorstellungen)
                   </span>
                 )}
               </AlertDialogDescription>

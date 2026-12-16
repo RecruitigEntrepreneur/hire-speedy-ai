@@ -6,16 +6,18 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MAX_ERINNERUNGEN, WERKTAGE_BIS_NAECHSTE, addWorkdays } from '@/lib/kundePrueft';
 
-interface Row {
+export interface Row {
   company: string;
   candidates: number;
   jobs: number;
   since: string;
+  /** Firmen- oder Konto-ID für die Kundenakte (12.12.2026) */
+  kunde: string | null;
 }
 
 const DAY_MS = 86_400_000;
 
-async function load(): Promise<Row[]> {
+export async function ladeKundenOhneReaktion(): Promise<Row[]> {
   const now = new Date();
   const { data: logs, error } = await (supabase as any)
     .from('candidate_activity_log')
@@ -45,8 +47,10 @@ async function load(): Promise<Row[]> {
     .in('status', ['submitted', 'pending', 'in_review', 'interview']);
   const open = (subs ?? []) as { id: string; job_id: string; status: string }[];
   if (!open.length) return [];
-  const { data: jobs } = await supabase.from('jobs').select('id, company_name').in('id', [...new Set(open.map(s => s.job_id))]);
-  const companyOf = new Map(((jobs ?? []) as { id: string; company_name: string | null }[]).map(j => [j.id, j.company_name || 'Unbekannter Kunde']));
+  const { data: jobs } = await supabase.from('jobs').select('id, company_name, organization_id, client_id').in('id', [...new Set(open.map(s => s.job_id))]);
+  const jobRows = (jobs ?? []) as { id: string; company_name: string | null; organization_id: string | null; client_id: string | null }[];
+  const companyOf = new Map(jobRows.map(j => [j.id, j.company_name || 'Unbekannter Kunde']));
+  const kundeOf = new Map(jobRows.map(j => [j.company_name || 'Unbekannter Kunde', j.organization_id ?? j.client_id ?? null]));
   const byCompany = new Map<string, { subs: string[]; jobs: Set<string> }>();
   for (const s of open) {
     const c = companyOf.get(s.job_id) ?? 'Unbekannter Kunde';
@@ -60,6 +64,7 @@ async function load(): Promise<Row[]> {
     candidates: e.subs.length,
     jobs: e.jobs.size,
     since: e.subs.map(id => sinceOf.get(id)!).sort()[0],
+    kunde: kundeOf.get(company) ?? null,
   })).sort((a, b) => a.since.localeCompare(b.since));
 }
 
@@ -70,7 +75,7 @@ async function load(): Promise<Row[]> {
  */
 export function KundenOhneReaktion() {
   const navigate = useNavigate();
-  const { data: rows = [], isError } = useQuery({ queryKey: ['admin-kunden-ohne-reaktion'], queryFn: load, retry: false, staleTime: 60_000 });
+  const { data: rows = [], isError } = useQuery({ queryKey: ['admin-kunden-ohne-reaktion'], queryFn: ladeKundenOhneReaktion, retry: false, staleTime: 60_000 });
   if (isError || rows.length === 0) return null;
   return (
     <Card className="border-amber-500/40 bg-amber-500/5">
@@ -89,7 +94,7 @@ export function KundenOhneReaktion() {
                 {r.candidates} {r.candidates === 1 ? 'Kandidat' : 'Kandidaten'} · {r.jobs} {r.jobs === 1 ? 'Stelle' : 'Stellen'} · 2 Erinnerungen ohne Antwort · seit {new Date(r.since).toLocaleDateString('de-DE')}
               </p>
             </div>
-            <Button size="sm" variant="outline" onClick={() => navigate('/admin/clients')}>Zum Kunden</Button>
+            <Button size="sm" variant="outline" onClick={() => navigate(r.kunde ? `/admin/kunden/${r.kunde}` : '/admin/kunden/liste')}>Zur Akte</Button>
           </div>
         ))}
         <p className="text-xs text-muted-foreground">Die Headhunter erinnern hier nicht mehr selbst. Die Zeile verschwindet, sobald der Kunde reagiert.</p>

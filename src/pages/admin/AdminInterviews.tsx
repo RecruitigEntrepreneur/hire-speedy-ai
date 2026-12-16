@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { toast } from 'sonner';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { format, isPast, isToday, isFuture, startOfDay, endOfDay, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
 
@@ -59,6 +60,7 @@ export default function AdminInterviews() {
   const [selectedInterview, setSelectedInterview] = useState<Interview | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [processing, setProcessing] = useState<string | null>(null);
+  const [stornoFrage, setStornoFrage] = useState<Interview | null>(null);
   const [editData, setEditData] = useState({
     scheduled_at: '',
     meeting_link: '',
@@ -164,24 +166,15 @@ export default function AdminInterviews() {
     setProcessing(null);
   };
 
-  const handleGenerateMeetingLink = async (interview: Interview) => {
-    setProcessing(interview.id);
-    
-    // Generate a placeholder meeting link
-    const newLink = `https://meet.example.com/${interview.id.slice(0, 8)}`;
-    
-    const { error } = await supabase
-      .from('interviews')
-      .update({ meeting_link: newLink })
-      .eq('id', interview.id);
-
-    if (error) {
-      toast.error('Fehler beim Generieren');
-    } else {
-      toast.success('Meeting-Link generiert');
-      fetchInterviews();
-    }
-    setProcessing(null);
+  // 10.12.2026: Kein erfundener Link mehr (früher meet.example.com). Den echten Link trägt man über „Bearbeiten“ ein.
+  const oeffneBearbeiten = (interview: Interview) => {
+    setSelectedInterview(interview);
+    setEditData({
+      scheduled_at: interview.scheduled_at || '',
+      meeting_link: interview.meeting_link || '',
+      status: interview.status || 'pending',
+    });
+    setEditDialogOpen(true);
   };
 
   const getStatusBadge = (status: string | null) => {
@@ -246,7 +239,7 @@ export default function AdminInterviews() {
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold">Interview-Management</h1>
+              <h1 className="text-3xl font-bold">Interviews</h1>
               <p className="text-muted-foreground mt-1">
                 Alle geplanten Interviews verwalten
               </p>
@@ -336,7 +329,7 @@ export default function AdminInterviews() {
                 <div className="relative flex-1 min-w-[200px]">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Suche nach Kandidat, Job oder Firma..."
+                    placeholder="Suche nach Kandidat, Stelle oder Firma..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-9"
@@ -360,8 +353,8 @@ export default function AdminInterviews() {
                       <TableRow>
                         <TableHead>Termin</TableHead>
                         <TableHead>Kandidat</TableHead>
-                        <TableHead>Job / Kunde</TableHead>
-                        <TableHead>Meeting</TableHead>
+                        <TableHead>Stelle / Kunde</TableHead>
+                        <TableHead>Video</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead className="text-right">Aktionen</TableHead>
                       </TableRow>
@@ -384,7 +377,7 @@ export default function AdminInterviews() {
                                   </p>
                                   <p className="text-sm text-muted-foreground">
                                     {format(parseISO(interview.scheduled_at), 'HH:mm')} Uhr
-                                    {interview.duration_minutes && ` (${interview.duration_minutes} min)`}
+                                    {interview.duration_minutes && ` (${interview.duration_minutes} Min.)`}
                                   </p>
                                 </div>
                               ) : (
@@ -412,23 +405,12 @@ export default function AdminInterviews() {
                                   className="flex items-center gap-1 text-primary hover:underline"
                                 >
                                   <Video className="h-4 w-4" />
-                                  <span className="text-sm">Meeting</span>
+                                  <span className="text-sm">Beitreten</span>
                                 </a>
                               ) : (
-                                <Button 
-                                  variant="ghost" 
-                                  size="sm"
-                                  onClick={() => handleGenerateMeetingLink(interview)}
-                                  disabled={processing === interview.id}
-                                >
-                                  {processing === interview.id ? (
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                  ) : (
-                                    <>
-                                      <Link2 className="mr-1 h-4 w-4" />
-                                      Link erstellen
-                                    </>
-                                  )}
+<Button variant="ghost" size="sm" onClick={() => oeffneBearbeiten(interview)}>
+                                  <Link2 className="mr-1 h-4 w-4" />
+                                  Link eintragen
                                 </Button>
                               )}
                             </TableCell>
@@ -455,14 +437,10 @@ export default function AdminInterviews() {
                                     <Edit className="mr-2 h-4 w-4" />
                                     Bearbeiten
                                   </DropdownMenuItem>
-                                  <DropdownMenuItem onClick={() => handleGenerateMeetingLink(interview)}>
-                                    <Link2 className="mr-2 h-4 w-4" />
-                                    Neuen Link generieren
-                                  </DropdownMenuItem>
                                   <DropdownMenuSeparator />
                                   <DropdownMenuItem 
                                     className="text-destructive"
-                                    onClick={() => handleCancelInterview(interview)}
+                                    onClick={() => setStornoFrage(interview)}
                                   >
                                     <XCircle className="mr-2 h-4 w-4" />
                                     Stornieren
@@ -494,7 +472,7 @@ export default function AdminInterviews() {
                   <p className="font-medium">{selectedInterview.candidate_name}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground mb-1">Job</p>
+                  <p className="text-sm text-muted-foreground mb-1">Stelle</p>
                   <p className="font-medium">{selectedInterview.job_title} - {selectedInterview.company_name}</p>
                 </div>
                 
@@ -508,11 +486,11 @@ export default function AdminInterviews() {
                 </div>
                 
                 <div>
-                  <label className="text-sm text-muted-foreground">Meeting-Link</label>
+                  <label className="text-sm text-muted-foreground">Video-Link</label>
                   <Input
                     value={editData.meeting_link}
                     onChange={(e) => setEditData({ ...editData, meeting_link: e.target.value })}
-                    placeholder="https://meet.example.com/..."
+                    placeholder="https://teams.microsoft.com/…"
                   />
                 </div>
                 
@@ -542,6 +520,22 @@ export default function AdminInterviews() {
         )}
       </DialogContent>
     </Dialog>
+
+    <AlertDialog open={!!stornoFrage} onOpenChange={(o) => !o && setStornoFrage(null)}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Interview stornieren?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {stornoFrage ? `${stornoFrage.candidate_name ?? 'Kandidat'} · ${stornoFrage.job_title ?? 'Stelle'}. ` : ''}
+            Das Interview gilt danach als abgesagt. Kunde, Headhunter und Kandidat werden von hier aus nicht benachrichtigt; sag ihnen selbst Bescheid.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+          <AlertDialogAction onClick={() => { if (stornoFrage) handleCancelInterview(stornoFrage); setStornoFrage(null); }}>Stornieren</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </DashboardLayout>
   );
 }

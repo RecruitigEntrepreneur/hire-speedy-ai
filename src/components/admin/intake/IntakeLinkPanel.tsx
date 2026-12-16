@@ -279,7 +279,7 @@ function PanelBody({ linkId, onRotate, onToggle }: { linkId: string; onRotate: P
                 placeholder={`Guten Tag${prefill.contact_name ? ` ${prefill.contact_name}` : ''}, wie besprochen hier der Link …`} />
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
-              <span className="mr-auto text-xs text-muted-foreground">Antworten gehen an Sie.</span>
+              <span className="mr-auto text-xs text-muted-foreground">Antworten gehen an dich.</span>
               <Button size="sm" variant="ghost" className="gap-1.5" onClick={showPreview}><Eye className="h-3.5 w-3.5" /> Mail ansehen</Button>
               <Button size="sm" className="gap-1.5" disabled={send.isPending || !recipient} onClick={() => send.mutate()}>
                 {send.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} Senden

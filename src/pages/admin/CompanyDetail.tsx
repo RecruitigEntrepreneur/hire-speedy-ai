@@ -30,7 +30,7 @@ export default function CompanyDetail() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('overview');
   
-  const { data, isLoading } = useCompanyWithLeads(companyId || null);
+  const { data, isLoading, error, refetch } = useCompanyWithLeads(companyId || null);
   const crawlMutation = useCrawlCompanyData();
   const updateMutation = useUpdateCompanyOutreach();
 
@@ -76,6 +76,27 @@ export default function CompanyDetail() {
       <DashboardLayout>
         <div className="flex items-center justify-center h-64">
           <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  // Nur „keine Zeile“ (PGRST116) oder eine ungültige ID (22P02) heißt: gibt es nicht.
+  // Jeder andere Fehler ist ein Ladefehler und bekommt „Erneut versuchen“.
+  const fehlerCode = (error as { code?: string } | null)?.code;
+  if (error && fehlerCode !== 'PGRST116' && fehlerCode !== '22P02') {
+    return (
+      <DashboardLayout>
+        <div className="text-center py-12">
+          <p className="text-destructive">Das Unternehmen konnte nicht geladen werden.</p>
+          <div className="mt-4 flex justify-center gap-2">
+            <Button variant="outline" onClick={() => void refetch()}>
+              Erneut versuchen
+            </Button>
+            <Button variant="ghost" onClick={() => navigate('/admin/outreach')}>
+              Zurück zur Übersicht
+            </Button>
+          </div>
         </div>
       </DashboardLayout>
     );

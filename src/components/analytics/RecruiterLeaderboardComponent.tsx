@@ -24,7 +24,7 @@ export function RecruiterLeaderboardComponent({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Trophy className="w-5 h-5 text-yellow-500" />
-            Recruiter Leaderboard
+            Headhunter-Rangliste
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -48,9 +48,9 @@ export function RecruiterLeaderboardComponent({
   const displayEntries = entries.slice(0, maxDisplay);
 
   const getRankBadge = (rank: number) => {
-    if (rank === 1) return <Badge className="bg-yellow-500 hover:bg-yellow-600">🥇 1st</Badge>;
-    if (rank === 2) return <Badge className="bg-gray-400 hover:bg-gray-500">🥈 2nd</Badge>;
-    if (rank === 3) return <Badge className="bg-amber-600 hover:bg-amber-700">🥉 3rd</Badge>;
+    if (rank === 1) return <Badge className="bg-yellow-500 hover:bg-yellow-600">🥇 1.</Badge>;
+    if (rank === 2) return <Badge className="bg-gray-400 hover:bg-gray-500">🥈 2.</Badge>;
+    if (rank === 3) return <Badge className="bg-amber-600 hover:bg-amber-700">🥉 3.</Badge>;
     return <Badge variant="outline">#{rank}</Badge>;
   };
 
@@ -92,15 +92,15 @@ export function RecruiterLeaderboardComponent({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Trophy className="w-5 h-5 text-yellow-500" />
-          Recruiter Leaderboard
+          Headhunter-Rangliste
         </CardTitle>
       </CardHeader>
       <CardContent>
         {displayEntries.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <Trophy className="w-12 h-12 mx-auto mb-3 opacity-50" />
-            <p>No leaderboard data available yet</p>
-            <p className="text-sm">Rankings will appear after analytics are calculated</p>
+            <p>Noch keine Daten für die Rangliste</p>
+            <p className="text-sm">Die Rangliste erscheint, sobald die Auswertung berechnet ist</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -132,16 +132,16 @@ export function RecruiterLeaderboardComponent({
 
                 <div className="flex-1 min-w-0">
                   <p className="font-medium truncate">
-                    {entry.recruiter_name || `Recruiter ${entry.recruiter_id.slice(0, 8)}`}
+                    {entry.recruiter_name || `Headhunter ${entry.recruiter_id.slice(0, 8)}`}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {entry.submissions} submissions • {entry.conversion_rate?.toFixed(1) || 0}% conversion
+                    {entry.submissions} Vorstellungen • {entry.conversion_rate?.toFixed(1) || 0}% Erfolgsquote
                   </p>
                 </div>
 
                 <div className="text-right">
                   <p className="text-lg font-bold">{entry.placements}</p>
-                  <p className="text-xs text-muted-foreground">placements</p>
+                  <p className="text-xs text-muted-foreground">Besetzungen</p>
                 </div>
 
                 {showRevenue && entry.total_revenue > 0 && (
@@ -149,7 +149,7 @@ export function RecruiterLeaderboardComponent({
                     <p className="text-lg font-bold text-green-600">
                       €{entry.total_revenue.toLocaleString()}
                     </p>
-                    <p className="text-xs text-muted-foreground">revenue</p>
+                    <p className="text-xs text-muted-foreground">Umsatz</p>
                   </div>
                 )}
               </div>
@@ -160,7 +160,7 @@ export function RecruiterLeaderboardComponent({
         {entries.length > maxDisplay && (
           <div className="mt-4 text-center">
             <button className="text-sm text-primary hover:underline">
-              View all {entries.length} recruiters →
+              Alle {entries.length} Headhunter ansehen →
             </button>
           </div>
         )}

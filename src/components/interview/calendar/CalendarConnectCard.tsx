@@ -432,8 +432,8 @@ function SettingsBody({ cal, itFlow, closeIt, ohneTitel = false, ruecksprung }: 
   if (itFlow && status.state !== 'connected') return <ItPanel cal={cal} onClose={closeIt} />;
 
   // App-Kacheln (16.11.2026, Marko: „Hinten nehmen wir die App-Kacheln“), in jedem Stand dieselbe Form.
-  const lead = demo && status.state === 'connected' ? 'Firmen sehen nur Zeiten, in denen Sie frei sind. Gebuchte Demos trägt Matchunt mit Teams-Link in Ihren Kalender ein.'
-    : demo && status.state === 'not_connected' ? 'Verbinden Sie den Kalender, in dem die Demos landen sollen. Firmen sehen dann nur Zeiten, in denen Sie frei sind.'
+  const lead = demo && status.state === 'connected' ? 'Firmen sehen nur Zeiten, in denen du frei bist. Gebuchte Demos trägt Matchunt mit Video-Link in deinen Kalender ein.'
+    : demo && status.state === 'not_connected' ? 'Verbinde den Kalender, in dem die Demos landen sollen. Firmen sehen dann nur Zeiten, in denen du frei bist.'
     : status.state === 'connected' ? t('calendar.connectedLead')
     : status.state === 'expired' ? t('calendar.expiredLead')
     : status.state === 'it_pending' ? t('calendar.waitingItLead')

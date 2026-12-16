@@ -75,7 +75,7 @@ export default function AdminDomains() {
       .order('display_name');
 
     if (error) {
-      toast.error('Fehler beim Laden der Domains');
+      toast.error('Fehler beim Laden der Fachgebiete');
       console.error(error);
     } else {
       setDomains(data || []);
@@ -123,7 +123,7 @@ export default function AdminDomains() {
 
   const handleSave = async () => {
     if (!formData.domain_key || !formData.display_name) {
-      toast.error('Domain Key und Display Name sind erforderlich');
+      toast.error('Schlüssel und Anzeigename sind erforderlich');
       return;
     }
 
@@ -162,13 +162,13 @@ export default function AdminDomains() {
       return;
     }
 
-    toast.success(editingDomain ? 'Domain aktualisiert' : 'Domain erstellt');
+    toast.success(editingDomain ? 'Fachgebiet aktualisiert' : 'Fachgebiet erstellt');
     setDialogOpen(false);
     fetchDomains();
   };
 
   const handleDelete = async (domain: TechDomain) => {
-    if (!confirm(`Domain "${domain.display_name}" wirklich löschen?`)) return;
+    if (!confirm(`Fachgebiet „${domain.display_name}“ wirklich löschen?`)) return;
 
     const { error } = await supabase
       .from('tech_domains')
@@ -181,7 +181,7 @@ export default function AdminDomains() {
       return;
     }
 
-    toast.success('Domain gelöscht');
+    toast.success('Fachgebiet gelöscht');
     fetchDomains();
   };
 
@@ -215,14 +215,14 @@ export default function AdminDomains() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold">Tech Domains</h1>
+            <h1 className="text-2xl font-bold">Fachgebiete</h1>
             <p className="text-muted-foreground">
-              Verwalte die Domain-Klassifizierung für das Matching
+              Verwalte die Einteilung in Fachgebiete für das Matching
             </p>
           </div>
           <Button onClick={openCreateDialog}>
             <Plus className="mr-2 h-4 w-4" />
-            Neue Domain
+            Neues Fachgebiet
           </Button>
         </div>
 
@@ -246,7 +246,7 @@ export default function AdminDomains() {
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Skills total</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground">Skills gesamt</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-2xl font-bold">{domains.reduce((acc, d) => acc + d.primary_skills.length, 0)}</p>
@@ -257,14 +257,14 @@ export default function AdminDomains() {
         {/* Table */}
         <Card>
           <CardHeader>
-            <CardTitle>Alle Domains</CardTitle>
+            <CardTitle>Alle Fachgebiete</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Domain</TableHead>
-                  <TableHead>Primary Skills</TableHead>
+                  <TableHead>Fachgebiet</TableHead>
+                  <TableHead>Kern-Skills</TableHead>
                   <TableHead>Inkompatibel mit</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Aktionen</TableHead>
@@ -343,17 +343,17 @@ export default function AdminDomains() {
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
-                {editingDomain ? 'Domain bearbeiten' : 'Neue Domain erstellen'}
+                {editingDomain ? 'Fachgebiet bearbeiten' : 'Neues Fachgebiet erstellen'}
               </DialogTitle>
               <DialogDescription>
-                Definiere die Skills und Inkompatibilitäten für diese Domain
+                Definiere die Skills und Inkompatibilitäten für dieses Fachgebiet
               </DialogDescription>
             </DialogHeader>
 
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Domain Key *</Label>
+                  <Label>Schlüssel *</Label>
                   <Input
                     value={formData.domain_key}
                     onChange={(e) => setFormData({ ...formData, domain_key: e.target.value })}
@@ -362,7 +362,7 @@ export default function AdminDomains() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Display Name *</Label>
+                  <Label>Anzeigename *</Label>
                   <Input
                     value={formData.display_name}
                     onChange={(e) => setFormData({ ...formData, display_name: e.target.value })}
@@ -372,7 +372,7 @@ export default function AdminDomains() {
               </div>
 
               <div className="space-y-2">
-                <Label>Display Name (Deutsch)</Label>
+                <Label>Anzeigename (Deutsch)</Label>
                 <Input
                   value={formData.display_name_de}
                   onChange={(e) => setFormData({ ...formData, display_name_de: e.target.value })}
@@ -381,7 +381,7 @@ export default function AdminDomains() {
               </div>
 
               <div className="space-y-2">
-                <Label>Primary Skills (kommagetrennt)</Label>
+                <Label>Kern-Skills (kommagetrennt)</Label>
                 <Textarea
                   value={formData.primary_skills}
                   onChange={(e) => setFormData({ ...formData, primary_skills: e.target.value })}
@@ -389,24 +389,24 @@ export default function AdminDomains() {
                   rows={3}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Skills die diese Domain eindeutig identifizieren
+                  Skills, die dieses Fachgebiet eindeutig erkennen lassen
                 </p>
               </div>
 
               <div className="space-y-2">
-                <Label>Title Keywords (kommagetrennt)</Label>
+                <Label>Stichwörter im Stellentitel (kommagetrennt)</Label>
                 <Input
                   value={formData.title_keywords}
                   onChange={(e) => setFormData({ ...formData, title_keywords: e.target.value })}
                   placeholder="backend, java, cloud, api"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Keywords in Jobtiteln die auf diese Domain hinweisen
+                  Stichwörter in Stellentiteln, die auf dieses Fachgebiet hinweisen
                 </p>
               </div>
 
               <div className="space-y-2">
-                <Label>Transferierbar zu (Domain Keys)</Label>
+                <Label>Übertragbar auf (Schlüssel)</Label>
                 <Input
                   value={formData.transferable_to}
                   onChange={(e) => setFormData({ ...formData, transferable_to: e.target.value })}
@@ -415,14 +415,14 @@ export default function AdminDomains() {
               </div>
 
               <div className="space-y-2">
-                <Label>Inkompatibel mit (Domain Keys)</Label>
+                <Label>Inkompatibel mit (Schlüssel)</Label>
                 <Input
                   value={formData.incompatible_with}
                   onChange={(e) => setFormData({ ...formData, incompatible_with: e.target.value })}
                   placeholder="embedded_hardware, design"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Domains die fundamental inkompatibel sind (führt zu 0.1x Multiplier)
+                  Fachgebiete, die grundsätzlich nicht zusammenpassen (führt zu Faktor 0,1)
                 </p>
               </div>
 

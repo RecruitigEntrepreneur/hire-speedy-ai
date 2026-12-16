@@ -26,7 +26,7 @@ export const STATUS_FLOW: FeedbackStatus[] = ['new', 'in_progress', 'built', 'do
 export const STATUS_LABEL: Record<FeedbackStatus, string> = {
   new: 'Neu',
   in_progress: 'In Arbeit',
-  built: 'Gebaut, wartet auf Deploy',
+  built: 'Gebaut, wartet auf Livegang',
   done: 'Live erledigt',
   dismissed: 'Verworfen',
   duplicate: 'Duplikat',
@@ -34,7 +34,7 @@ export const STATUS_LABEL: Record<FeedbackStatus, string> = {
 export const STATUS_SHORT: Record<FeedbackStatus, string> = {
   new: 'Neu',
   in_progress: 'In Arbeit',
-  built: 'Wartet auf Deploy',
+  built: 'Wartet auf Livegang',
   done: 'Live',
   dismissed: 'Verworfen',
   duplicate: 'Duplikat',

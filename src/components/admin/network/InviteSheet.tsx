@@ -16,7 +16,7 @@ import { onboardingApi } from '@/lib/recruiterOnboardingApi';
  */
 export interface InvitePrefill { name?: string; email?: string; company?: string }
 const EMPTY = { name: '', email: '', company: '', country: '', specialty: '', region: '', kind: 'individual', days: '7', internal_note: '', language: 'de' as LanguageCode };
-const FIELDS = { name: 'Kontaktname', email: 'E-Mail-Adresse', company: 'Vertragspartner / Firma', country: 'Sitzland', specialty: 'Recruiting-Schwerpunkt', region: 'Zielregion' } as const;
+const FIELDS = { name: 'Kontaktname', email: 'E-Mail-Adresse', company: 'Vertragspartner / Firma', country: 'Sitzland', specialty: 'Schwerpunkt', region: 'Zielregion' } as const;
 
 export function InviteSheet({ open, prefill, onOpenChange, onChanged }: {
   open: boolean; prefill: InvitePrefill | null; onOpenChange: (open: boolean) => void; onChanged: () => void;
@@ -63,7 +63,7 @@ export function InviteSheet({ open, prefill, onOpenChange, onChanged }: {
         {error && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">{error}</p>}
         {message && <p role="status" className="rounded-md bg-muted p-3 text-sm">{message}</p>}
         {!created ? <form className="space-y-4" onSubmit={e => { e.preventDefault(); void create(); }}>
-          <div className="grid grid-cols-2 gap-2">{([['individual', 'Einzelrecruiter', 'Selbstständiger Partner', UserRound], ['agency', 'Agentur', 'Zusammenarbeit mit einer Agentur', Building2]] as const).map(([value, label, detail, Icon]) =>
+          <div className="grid grid-cols-2 gap-2">{([['individual', 'Einzel-Headhunter', 'Selbstständiger Partner', UserRound], ['agency', 'Agentur', 'Zusammenarbeit mit einer Agentur', Building2]] as const).map(([value, label, detail, Icon]) =>
             <button key={value} type="button" aria-pressed={draft.kind === value} onClick={() => setDraft({ ...draft, kind: value })}
               className={`flex items-start gap-2 rounded-lg border p-3 text-left text-sm transition ${draft.kind === value ? 'border-primary ring-1 ring-primary' : 'hover:bg-muted'}`}>
               <Icon className="mt-0.5 h-4 w-4 shrink-0"/><span><strong className="block">{label}</strong><span className="text-muted-foreground">{detail}</span></span>

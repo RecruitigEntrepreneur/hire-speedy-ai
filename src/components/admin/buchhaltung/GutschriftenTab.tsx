@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useRueckfrage } from '@/components/admin/Rueckfrage';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,11 +16,13 @@ export function GutschriftenTab() {
   const q = useQuery({ queryKey: ['admin-buchhaltung', 'gutschriften'], queryFn: () => buchhaltungApi.creditRun() });
   const [busy, setBusy] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
+  const frage = useRueckfrage();
   const d = q.data;
   if (q.isLoading) return <Loading />;
   if (q.error || !d) return <ErrorLine error={q.error} />;
 
   const ready = d.groups.filter((g) => !g.blocked);
+  const readyCents = ready.reduce((n, g) => n + g.totalCents, 0);
   const openRun = d.runs.find((r) => r.status !== 'paid' && r.notes.some((n) => n.status === 'issued'));
   const step = !d.issued ? 1 : openRun ? (openRun.sepaCreatedAt ? 4 : 3) : 4;
   const create = async () => {
@@ -45,6 +48,7 @@ export function GutschriftenTab() {
 
   return (
     <div className="space-y-5">
+      {frage.dialog}
       <div className="space-y-3 rounded-lg border p-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="font-medium">Gutschriftlauf {d.label}</p>
@@ -84,7 +88,11 @@ export function GutschriftenTab() {
           <div className="flex flex-wrap items-center justify-end gap-2">
             {d.blockedItems > 0 && <p className="mr-auto text-xs text-muted-foreground">Gesperrte Posten wandern in den nächsten Lauf, sobald das Konto bestätigt ist.</p>}
             <Button variant="outline" size="sm" disabled={!ready.length} onClick={() => setPreview(true)}>Vorschau der Gutschriften</Button>
-            <Button size="sm" disabled={!d.canCreate || !ready.length || d.blockers.length > 0 || busy === 'create'} title={!d.canCreate ? `Erst ab ${dateDe(d.opensOn)}` : undefined} onClick={create}>
+            <Button size="sm" disabled={!d.canCreate || !ready.length || d.blockers.length > 0 || busy === 'create'} title={!d.canCreate ? `Erst ab ${dateDe(d.opensOn)}` : undefined} onClick={() => frage.stelle({
+              titel: `${ready.length} ${ready.length === 1 ? 'Gutschrift' : 'Gutschriften'} über ${eur(readyCents)} erstellen?`,
+              text: 'Die Gutschriften werden sofort erstellt und per Mail an die Headhunter verschickt. Danach lassen sie sich nur noch stornieren, nicht mehr ändern.',
+              knopf: 'Erstellen und verschicken', los: create,
+            })}>
               {busy === 'create' && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}{d.totals.notes} {d.totals.notes === 1 ? 'Gutschrift' : 'Gutschriften'} erstellen und senden
             </Button>
           </div>

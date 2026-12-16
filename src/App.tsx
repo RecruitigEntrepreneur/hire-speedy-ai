@@ -60,6 +60,16 @@ import ProvideReference from "./pages/reference/ProvideReference";
 
 // Admin pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminZentrale from "./pages/admin/AdminZentrale";
+import AdminKunden from "./pages/admin/AdminKunden";
+import AdminKundenakte from "./pages/admin/AdminKundenakte";
+import AdminKundenBereich from "./pages/admin/AdminKundenBereich";
+import AdminFirmenPruefen from "./pages/admin/AdminFirmenPruefen";
+import AdminHeadhunterBereich from "./pages/admin/AdminHeadhunterBereich";
+import AdminVermittlungBereich from "./pages/admin/AdminVermittlungBereich";
+import AdminGeldBereich from "./pages/admin/AdminGeldBereich";
+import AdminAuswertungBereich from "./pages/admin/AdminAuswertungBereich";
+import AdminSystemBereich from "./pages/admin/AdminSystemBereich";
 import AdminClients from "./pages/admin/AdminClients";
 import AdminRecruiters from "./pages/admin/AdminRecruiters";
 import AdminRecruiterCase from "./pages/admin/AdminRecruiterCase";
@@ -449,7 +459,59 @@ function AppRoutes() {
       } />
 
       {/* Admin Routes */}
+      {/* Zentrale (09.12.2026): Ziele, Kennzahlen, Aufgaben und Plan. Die bisherige Übersicht bleibt unter eigener Adresse erreichbar. */}
       <Route path="/admin" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminZentrale />
+        </ProtectedRoute>
+      } />
+      {/* Bereich Kunden (09.12.2026): Übersicht je Firma; die bisherigen Kunden-Seiten sind die Reiter daneben. */}
+      <Route path="/admin/kunden" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminKundenBereich />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/kunden/liste" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminKunden />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/headhunter" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminHeadhunterBereich />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/vermittlung" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminVermittlungBereich />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/geld" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminGeldBereich />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/auswertung" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminAuswertungBereich />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/system" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminSystemBereich />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/firmen-pruefen" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminFirmenPruefen />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/kunden/:id" element={
+        <ProtectedRoute allowedRoles={['admin']}>
+          <AdminKundenakte />
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/uebersicht" element={
         <ProtectedRoute allowedRoles={['admin']}>
           <AdminDashboard />
         </ProtectedRoute>

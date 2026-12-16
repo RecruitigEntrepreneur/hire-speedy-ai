@@ -8,10 +8,12 @@ import { useOutreachEmails, useApproveEmail, useRejectEmail, useUpdateEmail, use
 import { useState } from "react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
+import { useRueckfrage } from "@/components/admin/Rueckfrage";
 
 export function EmailWorkflow() {
-  const { data: emails, isLoading } = useOutreachEmails();
+  const { data: emails, isLoading, isError, refetch } = useOutreachEmails();
   const { data: stats } = useOutreachStats();
+  const frage = useRueckfrage();
   const approveMutation = useApproveEmail();
   const rejectMutation = useRejectEmail();
   const updateMutation = useUpdateEmail();
@@ -57,7 +59,17 @@ export function EmailWorkflow() {
             </div>
             <Button
               size="sm"
-              onClick={() => processQueue.mutate()}
+              onClick={() => {
+                const anzahl = stats?.queuePending || 0;
+                frage.stelle({
+                  titel: 'E-Mails jetzt senden?',
+                  text: anzahl === 1
+                    ? '1 E-Mail wartet in der Warteschlange. Sie geht jetzt raus, sofern ihr Sendezeitpunkt erreicht ist.'
+                    : `${anzahl} E-Mails warten in der Warteschlange. Sie gehen jetzt raus – bis zu 50 auf einmal, sofern ihr Sendezeitpunkt erreicht ist und die Tageslimits es zulassen.`,
+                  knopf: 'Jetzt senden',
+                  los: () => processQueue.mutate(),
+                });
+              }}
               disabled={processQueue.isPending}
             >
               {processQueue.isPending ? (
@@ -85,11 +97,16 @@ export function EmailWorkflow() {
 
         {isLoading ? (
           <div className="text-center py-8 text-muted-foreground">Laden...</div>
+        ) : isError ? (
+          <Card className="p-8 text-center">
+            <p className="text-destructive">Die E-Mails konnten nicht geladen werden.</p>
+            <Button size="sm" variant="outline" className="mt-3" onClick={() => void refetch()}>Erneut versuchen</Button>
+          </Card>
         ) : pendingEmails.length === 0 ? (
           <Card className="p-8 text-center text-muted-foreground">
             Keine E-Mails zum Reviewen.
             <br />
-            <span className="text-sm">Generieren Sie E-Mails im Unternehmen-Tab.</span>
+            <span className="text-sm">Generiere E-Mails im Unternehmen-Tab.</span>
           </Card>
         ) : (
           <div className="space-y-4">
@@ -202,7 +219,11 @@ export function EmailWorkflow() {
           Gesendet ({sentEmails.length})
         </h2>
 
-        {sentEmails.length === 0 ? (
+        {isError ? (
+          <Card className="p-6 text-center text-destructive">
+            Die gesendeten E-Mails konnten nicht geladen werden.
+          </Card>
+        ) : sentEmails.length === 0 ? (
           <Card className="p-6 text-center text-muted-foreground">
             Noch keine E-Mails gesendet
           </Card>
@@ -242,6 +263,7 @@ export function EmailWorkflow() {
           </div>
         )}
       </div>
+      {frage.dialog}
     </div>
   );
 }

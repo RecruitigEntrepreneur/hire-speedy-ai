@@ -94,7 +94,7 @@ export default function AdminAcademy() {
   };
 
   const createCourse = async () => {
-    if (!form.title || !form.slug) { toast.error('Titel und Slug sind nötig.'); return; }
+    if (!form.title || !form.slug) { toast.error('Titel und Kurzname sind nötig.'); return; }
     setSaving(true);
     const maxSort = courses.reduce((mx, c) => Math.max(mx, c.sort_order), 0);
     const { error } = await db.from('academy_courses').insert({
@@ -148,7 +148,7 @@ export default function AdminAcademy() {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Titel</TableHead>
-                        <TableHead>Level</TableHead>
+                        <TableHead>Stufe</TableHead>
                         <TableHead>Lektionen</TableHead>
                         <TableHead>Premium</TableHead>
                         <TableHead>Veröffentlicht</TableHead>
@@ -197,7 +197,7 @@ export default function AdminAcademy() {
                       {members.map((m) => (
                         <TableRow key={m.user_id}>
                           <TableCell className="font-medium">{m.display_name || '—'}</TableCell>
-                          <TableCell>{m.plan === 'premium' ? <Badge>Premium</Badge> : <Badge variant="secondary">Free</Badge>}</TableCell>
+                          <TableCell>{m.plan === 'premium' ? <Badge>Premium</Badge> : <Badge variant="secondary">Frei</Badge>}</TableCell>
                           <TableCell>{m.courseCount}</TableCell>
                           <TableCell>{m.avgProgress}%</TableCell>
                         </TableRow>
@@ -227,7 +227,7 @@ export default function AdminAcademy() {
               }} />
             </div>
             <div className="space-y-2">
-              <Label>Slug (URL)</Label>
+              <Label>Kurzname (URL)</Label>
               <Input value={form.slug} onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))} />
             </div>
             <div className="space-y-2">
@@ -236,7 +236,7 @@ export default function AdminAcademy() {
             </div>
             <div className="flex gap-4">
               <div className="flex-1 space-y-2">
-                <Label>Level</Label>
+                <Label>Stufe</Label>
                 <Select value={form.level} onValueChange={(v) => setForm((f) => ({ ...f, level: v }))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>{LEVELS.map((l) => <SelectItem key={l} value={l}>{LEVEL_LABEL[l]}</SelectItem>)}</SelectContent>

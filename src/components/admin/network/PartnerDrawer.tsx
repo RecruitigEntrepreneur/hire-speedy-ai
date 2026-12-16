@@ -132,7 +132,7 @@ export function PartnerDrawer({ partner, open, tab, docusignEnabled, onTabChange
         <div className="flex flex-wrap items-center gap-2">
           <SheetTitle className="text-xl">{p.name}</SheetTitle>
           <Badge variant="secondary">{PHASE_LABELS[p.phase]}</Badge>
-          {p.kind && <Badge variant="outline">{p.kind === 'agency' ? 'Agentur' : 'Einzelrecruiter'}</Badge>}
+          {p.kind && <Badge variant="outline">{p.kind === 'agency' ? 'Agentur' : 'Einzel-Headhunter'}</Badge>}
           {p.isTest && <Badge variant="outline">Test</Badge>}
         </div>
         <SheetDescription>{[p.company, p.email].filter(Boolean).join(' · ')}{c && !c.claimed_at && c.expires_at && !c.revoked_at ? ` · Link gültig bis ${shortDate(c.expires_at)}` : ''}</SheetDescription>
@@ -182,7 +182,7 @@ export function PartnerDrawer({ partner, open, tab, docusignEnabled, onTabChange
                 {c && d ? <><p>Register {d.businessEvidence ? 'ok' : 'fehlt'}</p><p>Steuer {d.taxNumber ? 'ok' : 'fehlt'}</p><p>Vertretung {c.profile.authorityDeclared ? 'bestätigt' : 'offen'}</p></> : <p className="text-muted-foreground">keine</p>}
               </div>
               <div className="rounded-lg border p-3 text-sm"><p className="mb-1 text-xs font-medium uppercase tracking-widest text-muted-foreground">Leistung</p>
-                {a && a.submissions ? <><p>{a.submissions} Einreichungen</p><p>{a.interviewed} im Interview</p><p>{a.placements} Placements</p></> : <p className="text-muted-foreground">noch keine Einreichungen</p>}
+                {a && a.submissions ? <><p>{a.submissions} Einreichungen</p><p>{a.interviewed} im Interview</p><p>{a.placements} Besetzungen</p></> : <p className="text-muted-foreground">noch keine Einreichungen</p>}
               </div>
             </section>
             <PartnerStatusAdmin userId={a?.userId ?? c?.claimed_by ?? null} active={open && tab === 'overview'} onChanged={onChanged}/>
@@ -202,22 +202,22 @@ export function PartnerDrawer({ partner, open, tab, docusignEnabled, onTabChange
           </TabsContent>
 
           <TabsContent value="performance" className="space-y-3 pt-2">
-            {!a ? <p className="text-sm text-muted-foreground">Noch kein Recruiter-Konto. Das entsteht, sobald der Headhunter seine E-Mail bestätigt.</p> : <>
+            {!a ? <p className="text-sm text-muted-foreground">Noch kein Headhunter-Konto. Das entsteht, sobald der Headhunter seine E-Mail bestätigt.</p> : <>
               <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {[['Einreichungen', a.submissions], ['Im Interview', a.interviewed], ['Interviews', a.interviews], ['Placements', a.placements]].map(([label, value]) =>
+                {[['Einreichungen', a.submissions], ['Im Interview', a.interviewed], ['Interviews', a.interviews], ['Besetzungen', a.placements]].map(([label, value]) =>
                   <div key={label} className="rounded-lg border p-3"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="text-2xl font-semibold">{value}</dd></div>)}
               </dl>
-              <p className="text-sm">Interview-Quote {percent(a.interviewed, a.submissions)} · Placement-Quote {percent(a.placements, a.submissions)}</p>
+              <p className="text-sm">Interview-Quote {percent(a.interviewed, a.submissions)} · Besetzungsquote {percent(a.placements, a.submissions)}</p>
               <p className="text-sm text-muted-foreground">Letzte Einreichung: {a.lastSubmissionAt ? `${shortDate(a.lastSubmissionAt)} (${relativeTime(a.lastSubmissionAt)})` : 'noch keine'}</p>
             </>}
           </TabsContent>
 
           <TabsContent value="notes" className="space-y-5 pt-2">
             {a ? <section className="space-y-2">
-              <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Notizen zum Recruiter</p>
+              <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Notizen zum Headhunter</p>
               <Textarea rows={5} placeholder="Nur für euer Team sichtbar" value={notes} onChange={e => setNotes(e.target.value)}/>
               <Button size="sm" disabled={busy || notes === a.notes} onClick={() => void accountAction(() => saveNotes(a.userId, notes), 'Notiz gespeichert.')}>Notiz speichern</Button>
-            </section> : <p className="text-sm text-muted-foreground">Notizen gibt es, sobald ein Recruiter-Konto besteht.</p>}
+            </section> : <p className="text-sm text-muted-foreground">Notizen gibt es, sobald ein Headhunter-Konto besteht.</p>}
             {c?.internal_note && <section className="space-y-1"><p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Notiz zur Einladung</p><p className="whitespace-pre-wrap text-sm">{c.internal_note}</p></section>}
             {a && <section className="space-y-2">
               <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Konto</p>
@@ -225,7 +225,7 @@ export function PartnerDrawer({ partner, open, tab, docusignEnabled, onTabChange
               <div className="flex flex-wrap gap-2">
                 {!c?.activated && <Button size="sm" variant="outline" disabled={busy} onClick={() => void accountAction(() => setVerified(a.userId, !a.verified), a.verified ? 'Verifizierung entfernt.' : 'Konto verifiziert.')}>{a.verified ? 'Verifizierung entfernen' : 'Ohne Vertrag verifizieren'}</Button>}
                 <Button size="sm" variant={a.status === 'suspended' ? 'outline' : 'destructive'} disabled={busy}
-                  onClick={() => { if (a.status === 'suspended' || window.confirm('Konto sperren? Der Recruiter verliert den Zugang.')) void accountAction(() => setSuspended(a.userId, a.status !== 'suspended'), a.status === 'suspended' ? 'Konto entsperrt.' : 'Konto gesperrt.'); }}>
+                  onClick={() => { if (a.status === 'suspended' || window.confirm('Konto sperren? Der Headhunter verliert den Zugang.')) void accountAction(() => setSuspended(a.userId, a.status !== 'suspended'), a.status === 'suspended' ? 'Konto entsperrt.' : 'Konto gesperrt.'); }}>
                   {a.status === 'suspended' ? 'Entsperren' : 'Sperren'}</Button>
               </div>
             </section>}

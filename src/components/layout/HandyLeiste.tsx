@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { Fragment, ReactNode, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Lock, Menu, MessageSquare, Moon, Settings, Sun } from 'lucide-react';
@@ -17,6 +17,8 @@ export interface HandyEintrag {
   badge?: number;
   /** Kunde vor der Gegenzeichnung: Seite erreichbar, aber noch gesperrt (Schloss wie in der Seitenleiste). */
   gesperrt?: boolean;
+  /** Admin: Gruppe im Blatt „Mehr“ (Überschrift, sobald sie wechselt). */
+  gruppe?: string;
 }
 
 interface Props {
@@ -117,11 +119,13 @@ export function HandyLeiste({ haupt, mehr, einstellungen, zusatz, feedback, akti
           <SheetDescription className="sr-only">{t('mobileNav.label')}</SheetDescription>
           <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-muted" aria-hidden />
           <nav className="space-y-0.5">
-            {mehr.map((e) => {
+            {mehr.map((e, nr) => {
               const aktiv = istHier(e.href);
+              const neueGruppe = !!e.gruppe && e.gruppe !== mehr[nr - 1]?.gruppe;
               return (
+                <Fragment key={e.href}>
+                {neueGruppe && <p className="px-3 pb-1 pt-3 text-xs font-medium text-muted-foreground">{e.gruppe}</p>}
                 <Link
-                  key={e.href}
                   to={e.href}
                   aria-current={aktiv ? 'page' : undefined}
                   className={cn(zeile, aktiv ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent')}
@@ -133,6 +137,7 @@ export function HandyLeiste({ haupt, mehr, einstellungen, zusatz, feedback, akti
                     <span className="ml-auto rounded-full bg-destructive px-1.5 text-[11px] font-medium leading-5 text-destructive-foreground">{e.badge}</span>
                   )}
                 </Link>
+                </Fragment>
               );
             })}
           </nav>

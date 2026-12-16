@@ -126,7 +126,7 @@ export default function AdminRecruiterCase() {
         : !data ? <div className="mx-auto max-w-lg space-y-4 py-16 text-center">
           <h1 className="text-xl font-semibold">Vorgang nicht verfügbar</h1>
           <p role="alert" className="text-sm text-muted-foreground">{error}</p>
-          <Link to="/admin/recruiters" className="text-sm underline">Zur Recruiterverwaltung</Link>
+          <Link to="/admin/recruiters" className="text-sm underline">Zum Headhunter-Netzwerk</Link>
         </div>
         : <CaseReview c={data.c} contract={data.contract} history={history} timeline={timeline}
           isCountersigner={!!user?.id && data.contract?.counter_user_id === user.id} docusignEnabled={data.docusign}

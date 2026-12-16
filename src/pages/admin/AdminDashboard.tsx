@@ -35,6 +35,24 @@ import { format, startOfWeek, startOfMonth, startOfYear, isAfter, subDays } from
 import { de } from 'date-fns/locale';
 import { useAuth } from '@/lib/auth';
 import { toast } from 'sonner';
+import { useRueckfrage } from '@/components/admin/Rueckfrage';
+
+// Anzeige-Texte für Engpass-Schlüssel aus deal-health und Aktionen aus activity_logs (unbekannte bleiben roh)
+const ENGPASS_LABEL: Record<string, string> = {
+  client_review: 'Prüfung durch den Kunden ausstehend',
+  client_decision: 'Entscheidung des Kunden ausstehend',
+  candidate_opt_in: 'Freigabe durch den Kandidaten ausstehend',
+  interview_scheduling: 'Interview-Planung ausstehend',
+};
+const AKTION_LABEL: Record<string, string> = {
+  created: 'Erstellt',
+  updated: 'Aktualisiert',
+  deleted: 'Gelöscht',
+  published: 'Veröffentlicht',
+  accepted: 'Angenommen',
+  rejected: 'Abgelehnt',
+  hired: 'Eingestellt',
+};
 
 interface PendingKycClient {
   client_id: string;
@@ -132,6 +150,8 @@ export default function AdminDashboard() {
     }
   };
 
+  // 12.12.2026: Freigabe nur nach Rückfrage
+  const kycFrage = useRueckfrage();
   const handleQuickApproveKyc = async (clientId: string) => {
     if (!user) return;
     setProcessingKyc(clientId);
@@ -254,8 +274,8 @@ export default function AdminDashboard() {
       if (inactiveJobs > 0) {
         warningsArray.push({
           type: 'info',
-          title: 'Inaktive Jobs',
-          description: `${inactiveJobs} Jobs ohne Aktivität > 14 Tage`,
+          title: 'Inaktive Stellen',
+          description: `${inactiveJobs} Stellen ohne Aktivität > 14 Tage`,
           count: inactiveJobs,
           link: '/admin/jobs'
         });
@@ -266,8 +286,8 @@ export default function AdminDashboard() {
       if (unverifiedRecruiters > 0) {
         warningsArray.push({
           type: 'warning',
-          title: 'Nicht verifizierte Recruiter',
-          description: `${unverifiedRecruiters} Recruiter warten auf Freigabe`,
+          title: 'Nicht verifizierte Headhunter',
+          description: `${unverifiedRecruiters} Headhunter warten auf Freigabe`,
           count: unverifiedRecruiters,
           link: '/admin/recruiters'
         });
@@ -343,7 +363,7 @@ export default function AdminDashboard() {
           {/* Header */}
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Control Center</h1>
-            <p className="text-muted-foreground">Live Platform-Übersicht</p>
+            <p className="text-muted-foreground">Live-Übersicht der Plattform</p>
           </div>
 
           {/* Fraud Alert Banner */}
@@ -362,7 +382,7 @@ export default function AdminDashboard() {
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center gap-2 text-lg">
                     <AlertTriangle className="h-5 w-5 text-amber-600" />
-                    Kritische Deals ({criticalDeals.filter(d => d.risk_level === 'critical' || d.risk_level === 'high').length})
+                    Kritische Vorgänge ({criticalDeals.filter(d => d.risk_level === 'critical' || d.risk_level === 'high').length})
                     <ArrowUpRight className="h-4 w-4 ml-auto text-muted-foreground" />
                   </CardTitle>
                 </CardHeader>
@@ -375,7 +395,7 @@ export default function AdminDashboard() {
                         <div key={deal.id} className="flex items-center justify-between p-2 rounded-lg bg-background">
                           <div className="flex flex-col">
                             <span className="text-sm font-medium truncate max-w-[200px]">
-                              {deal.bottleneck ? deal.bottleneck.replace(/_/g, ' ') : 'Kein Bottleneck'}
+                              {deal.bottleneck ? (ENGPASS_LABEL[deal.bottleneck] ?? deal.bottleneck.replace(/_/g, ' ')) : 'Kein Engpass'}
                             </span>
                             <span className="text-xs text-muted-foreground">
                               {deal.days_since_last_activity} Tage inaktiv
@@ -398,7 +418,7 @@ export default function AdminDashboard() {
           )}
 
           {/* Firmen prüfen: Stellen gibt es nur für verifizierte Firmen */}
-          <FirmenPruefen />
+          <FirmenPruefen kompakt />
           {/* Einmalig: Firmenlogos für den Bestand von den Websites holen (19.10.2026) */}
           <LogosNachholen />
           {/* Kunden ohne Reaktion auf 2 Erinnerungen: ab hier kümmert sich Matchunt (20.10.2026) */}
@@ -434,7 +454,12 @@ export default function AdminDashboard() {
                       <div className="flex gap-2">
                         <Button
                           size="sm"
-                          onClick={() => handleQuickApproveKyc(client.client_id)}
+                          aria-label="KYC freigeben"
+                          onClick={() => kycFrage.stelle({
+                            titel: 'KYC freigeben?',
+                            text: `Die Angaben von ${client.company_name || 'diesem Kunden'} gelten danach als geprüft.`,
+                            knopf: 'Freigeben', los: () => handleQuickApproveKyc(client.client_id),
+                          })}
                           disabled={processingKyc === client.client_id}
                         >
                           {processingKyc === client.client_id ? (
@@ -443,7 +468,7 @@ export default function AdminDashboard() {
                             <ShieldCheck className="h-4 w-4" />
                           )}
                         </Button>
-                        <Link to="/admin/clients">
+                        <Link to={`/admin/clients?konto=${client.client_id}`}>
                           <Button size="sm" variant="outline">
                             Details
                           </Button>
@@ -522,7 +547,7 @@ export default function AdminDashboard() {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-muted-foreground">Recruiter</p>
+                      <p className="text-sm text-muted-foreground">Headhunter</p>
                       <p className="text-3xl font-bold mt-1">{stats.activeRecruiters}/{stats.totalRecruiters}</p>
                       <p className="text-xs text-muted-foreground">verifiziert</p>
                     </div>
@@ -539,7 +564,7 @@ export default function AdminDashboard() {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-muted-foreground">Aktive Jobs</p>
+                      <p className="text-sm text-muted-foreground">Aktive Stellen</p>
                       <p className="text-3xl font-bold mt-1">{stats.activeJobs}/{stats.totalJobs}</p>
                     </div>
                     <div className="p-3 rounded-xl bg-purple-100 text-purple-600 group-hover:scale-110 transition-transform">
@@ -573,7 +598,7 @@ export default function AdminDashboard() {
             <Card className="border-border/50 bg-gradient-to-br from-primary to-primary/80 text-primary-foreground">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <p className="text-primary-foreground/80">Platform Revenue</p>
+                  <p className="text-primary-foreground/80">Umsatz (Matchunt-Anteil)</p>
                   <TrendingUp className="h-5 w-5" />
                 </div>
                 <p className="text-4xl font-bold">€{stats.totalRevenue.toLocaleString()}</p>
@@ -597,13 +622,13 @@ export default function AdminDashboard() {
             <Card className="border-border/50">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <p className="text-muted-foreground">Placements & Payouts</p>
+                  <p className="text-muted-foreground">Besetzungen & Auszahlungen</p>
                   <UserCheck className="h-5 w-5 text-muted-foreground" />
                 </div>
                 <div className="grid grid-cols-2 gap-6">
                   <div>
                     <p className="text-3xl font-bold">{stats.totalPlacements}</p>
-                    <p className="text-sm text-muted-foreground">Gesamt Placements</p>
+                    <p className="text-sm text-muted-foreground">Besetzungen gesamt</p>
                     <div className="mt-2 flex gap-4 text-xs">
                       <span className="text-emerald-600">+{stats.placementsThisWeek} Woche</span>
                       <span className="text-blue-600">+{stats.placementsThisMonth} Monat</span>
@@ -611,7 +636,7 @@ export default function AdminDashboard() {
                   </div>
                   <div>
                     <p className="text-3xl font-bold text-amber-600">{stats.openPayouts}</p>
-                    <p className="text-sm text-muted-foreground">Offene Payouts</p>
+                    <p className="text-sm text-muted-foreground">Offene Auszahlungen</p>
                     <p className="mt-2 text-xs text-amber-600">
                       €{stats.openPayoutsAmount.toLocaleString()} ausstehend
                     </p>
@@ -627,7 +652,7 @@ export default function AdminDashboard() {
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
                   <CardTitle>Letzte Aktivität</CardTitle>
-                  <CardDescription>Aktuelle Platform-Events</CardDescription>
+                  <CardDescription>Aktuelle Ereignisse der Plattform</CardDescription>
                 </div>
                 <Button variant="ghost" size="sm" asChild>
                   <Link to="/admin/activity">
@@ -650,7 +675,7 @@ export default function AdminDashboard() {
                           <Activity className="h-4 w-4 text-muted-foreground" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm truncate">{activity.action}</p>
+                          <p className="text-sm truncate">{AKTION_LABEL[activity.action?.toLowerCase()] ?? activity.action}</p>
                           <p className="text-xs text-muted-foreground">
                             {format(new Date(activity.created_at), 'dd.MM.yyyy HH:mm')}
                           </p>
@@ -672,7 +697,7 @@ export default function AdminDashboard() {
                 <Button variant="outline" className="w-full justify-start" asChild>
                   <Link to="/admin/recruiters">
                     <Users className="mr-2 h-4 w-4" />
-                    Recruiter verifizieren
+                    Headhunter verifizieren
                     {stats.totalRecruiters - stats.activeRecruiters > 0 && (
                       <Badge variant="secondary" className="ml-auto">
                         {stats.totalRecruiters - stats.activeRecruiters}
@@ -698,7 +723,7 @@ export default function AdminDashboard() {
                 <Button variant="outline" className="w-full justify-start" asChild>
                   <Link to="/admin/payments">
                     <CreditCard className="mr-2 h-4 w-4" />
-                    Payouts freigeben
+                    Auszahlungen freigeben
                     {stats.openPayouts > 0 && (
                       <Badge variant="secondary" className="ml-auto">{stats.openPayouts}</Badge>
                     )}
@@ -707,13 +732,14 @@ export default function AdminDashboard() {
                 <Button variant="outline" className="w-full justify-start" asChild>
                   <Link to="/admin/jobs">
                     <Briefcase className="mr-2 h-4 w-4" />
-                    Jobs verwalten
+                    Stellen verwalten
                   </Link>
                 </Button>
               </CardContent>
             </Card>
           </div>
         </div>
+      {kycFrage.dialog}
       </DashboardLayout>
   );
 }

@@ -48,7 +48,7 @@ function Dots({ step }: { step: number }) {
     <span key={i} className={`h-2 w-2 rounded-full ${i < step ? 'bg-primary' : 'border border-muted-foreground/40'}`}/>)}</span>;
 }
 
-const performance = (p: Partner) => p.account ? `${p.account.submissions} Einr. · ${p.account.interviewed} Int. · ${p.account.placements} Plac.` : '';
+const performance = (p: Partner) => p.account ? `${p.account.submissions} Einr. · ${p.account.interviewed} Int. · ${p.account.placements} Bes.` : '';
 
 export default function NetworkCockpit() {
   const navigate = useNavigate();
@@ -132,7 +132,7 @@ export default function NetworkCockpit() {
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">Headhunter-Netzwerk</p>
-        <h1 className="text-3xl font-bold">Recruiterverwaltung</h1>
+        <h1 className="text-3xl font-bold">Headhunter-Netzwerk</h1>
         <p className="mt-1 text-muted-foreground">{loading ? 'Wird geladen …' : `${groups.onboarding} im Onboarding · ${groups.active} aktiv · ${groups.no_contract} ohne Vertrag`}</p>
       </div>
       <div className="flex w-full flex-wrap gap-2 sm:w-auto">
@@ -200,7 +200,7 @@ export default function NetworkCockpit() {
     </section>
 
     <footer className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 px-4 py-3 text-sm">
-      <p><strong>Konditionen einheitlich</strong> · Rahmenvertrag Fassung 2.1 · Recruiter erhalten in jedem Paket 15 Punkte vom Bruttojahreszielgehalt</p>
+      <p><strong>Konditionen einheitlich</strong> · Rahmenvertrag Fassung 2.1 · Headhunter erhalten in jedem Paket 15 Punkte vom Bruttojahreszielgehalt</p>
       <div className="flex flex-wrap items-center gap-2">
         {legacyFees.length > 0 && <span className="text-amber-600 dark:text-amber-400">{legacyFees.length} Altwerte ohne Wirkung</span>}
         <Button size="sm" variant="outline" onClick={() => setConditionsOpen(true)}>Anlage 2 ansehen</Button>

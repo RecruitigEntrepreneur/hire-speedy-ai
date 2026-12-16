@@ -95,7 +95,7 @@ function Ansicht({ z }: { z: Zeitleiste }) {
           <h2 className="text-lg font-semibold">{k.name}</h2>
           <p className="text-xs text-muted-foreground">{zusatz.filter(Boolean).join(' · ')}</p>
         </div>
-        {akte && <Link to={akte} className="text-sm underline underline-offset-2">{istKunde ? 'Zur Kunden-Akte' : 'Zur Recruiter-Akte'}</Link>}
+        {akte && <Link to={akte} className="text-sm underline underline-offset-2">{istKunde ? 'Zur Kunden-Akte' : 'Zur Headhunter-Akte'}</Link>}
       </div>
 
       <div className="flex flex-wrap gap-1.5">

@@ -14,7 +14,7 @@ export function CompanyListView() {
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   const [filter, setFilter] = useState<'all' | 'needs_contacts' | 'ready'>('all');
   const navigate = useNavigate();
-  const { data: companies, isLoading } = useCompaniesWithLeadCounts();
+  const { data: companies, isLoading, isError, refetch } = useCompaniesWithLeadCounts();
 
   const filteredCompanies = companies?.filter(c => {
     const matchesSearch = c.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -102,6 +102,13 @@ export function CompanyListView() {
       {/* Company List */}
       {isLoading ? (
         <div className="text-center py-8 text-muted-foreground">Laden...</div>
+      ) : isError ? (
+        <div className="text-center py-8">
+          <p className="text-destructive">Die Unternehmen konnten nicht geladen werden.</p>
+          <Button size="sm" variant="outline" className="mt-3" onClick={() => void refetch()}>
+            Erneut versuchen
+          </Button>
+        </div>
       ) : sortedCompanies.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground">
           Keine Unternehmen gefunden

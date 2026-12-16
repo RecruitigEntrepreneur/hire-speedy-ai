@@ -72,6 +72,8 @@ import { GlobalSearch } from './GlobalSearch';
 import { HandyLeiste } from './HandyLeiste';
 import { istAktiv } from '@/lib/navAktiv';
 import { useFeedbackEnabled } from '@/lib/feedback/api';
+import { ladeOffen } from '@/lib/zentrale/api';
+import { ADMIN_BEREICHE, BereichReiter, bereichVon } from '@/components/admin/BereichReiter';
 import { useDashboardKeyboardShortcuts } from '@/hooks/useDashboardKeyboardShortcuts';
 import { KeyboardShortcutsHelp } from '@/components/dashboard/KeyboardShortcutsHelp';
 import { useNewFeedbackCount } from '@/hooks/useAdminFeedback';
@@ -103,7 +105,12 @@ interface NavItem {
   badge?: number;
   /** Ruhige Zahl (dunkel statt rot), z. B. neue Abbrecher. */
   badgeTon?: 'ruhig';
+  /** Admin-Menü (09.12.2026): Gruppe, unter der der Eintrag steht. */
+  gruppe?: string;
 }
+
+/** Reihenfolge der Gruppen im Admin-Menü. */
+const ADMIN_GRUPPEN = ['Heute', 'Kunden', 'Headhunter', 'Vermittlung', 'Geld', 'Auswertung', 'System'] as const;
 
 export function DashboardLayout({ children, fluid = false, activeHref }: DashboardLayoutProps) {
   const banner = useContext(LayoutBannerContext);
@@ -122,6 +129,20 @@ export function DashboardLayout({ children, fluid = false, activeHref }: Dashboa
   // Abbrecher der Aufnahme, die noch niemand bearbeitet hat (01.12.2026)
   const { data: neueAbbrecher = 0 } = useQuery({
     queryKey: ['abbrecher-zahl'], queryFn: ladeAbbrecherZahl, enabled: role === 'admin', refetchInterval: 120_000, staleTime: 60_000,
+  });
+  // Offene Vorgänge je Warteschlange (Zentrale, 09.12.2026): Zahlen im Menü. Fehlt die Abfrage in der Datenbank, bleibt das Menü ohne Zahlen.
+  const { data: offeneVorgaenge = [] } = useQuery({
+    queryKey: ['zentrale-offen'], queryFn: ladeOffen, enabled: role === 'admin', refetchInterval: 120_000, staleTime: 30_000, retry: false,
+  });
+  const offen = (...arten: string[]) => offeneVorgaenge.filter((o) => arten.includes(o.art)).reduce((n, o) => n + o.anzahl, 0);
+  // Welche Gruppen im Admin-Menü von Hand auf- oder zugeklappt wurden; die Gruppe der offenen Seite ist immer offen.
+  const [gruppenOffen, setGruppenOffen] = useState<Record<string, boolean>>(() => {
+    try { return JSON.parse(localStorage.getItem('matchunt.admin.menue') ?? '{}'); } catch { return {}; }
+  });
+  const gruppeUmschalten = (g: string, an: boolean) => setGruppenOffen((alt) => {
+    const neu = { ...alt, [g]: an };
+    try { localStorage.setItem('matchunt.admin.menue', JSON.stringify(neu)); } catch { /* kein Speicher */ }
+    return neu;
   });
   // Eigene Besuche auf der Website ausblenden: Wer als Admin angemeldet ist, ist auf diesem Gerät „intern“.
   useEffect(() => {
@@ -190,38 +211,48 @@ export function DashboardLayout({ children, fluid = false, activeHref }: Dashboa
     { label: tNav('items.profile'), href: '/recruiter/profile', icon: <UserCheck className="h-4 w-4" /> },
   ];
 
+  // Admin-Menü in sieben Gruppen (09.12.2026). Adressen unverändert; nur Ordnung und Namen sind neu.
   const adminNavItems: NavItem[] = [
-    { label: 'Übersicht', href: '/admin', icon: <LayoutDashboard className="h-4 w-4" /> },
-    { label: 'Benutzer', href: '/admin/users', icon: <UsersRound className="h-4 w-4" /> },
-    { label: 'Kunden', href: '/admin/clients', icon: <Building2 className="h-4 w-4" /> },
-    { label: 'Recruiter', href: '/admin/recruiters', icon: <Users className="h-4 w-4" /> },
-    { label: 'Matchunt Liga', href: '/admin/liga', icon: <Trophy className="h-4 w-4" /> },
-    { label: 'Akademie', href: '/admin/academy', icon: <GraduationCap className="h-4 w-4" /> },
-    { label: 'Alle Jobs', href: '/admin/jobs', icon: <Briefcase className="h-4 w-4" /> },
-    { label: 'Jobaufnahmen', href: '/admin/intakes', icon: <Inbox className="h-4 w-4" />, badge: neueAbbrecher, badgeTon: 'ruhig' },
-    { label: 'Aufnahme-Links', href: '/admin/intake-links', icon: <Link2 className="h-4 w-4" /> },
-    { label: 'Feedback', href: '/admin/feedback', icon: <MessageSquareWarning className="h-4 w-4" />, badge: newFeedback },
-    { label: 'Kandidaten', href: '/admin/candidates', icon: <FileText className="h-4 w-4" /> },
-    { label: 'Interviews', href: '/admin/interviews', icon: <Calendar className="h-4 w-4" /> },
+    { gruppe: 'Heute', label: 'Heute', href: '/admin', icon: <LayoutDashboard className="h-4 w-4" /> },
+    { gruppe: 'Heute', label: 'Übersicht (bisher)', href: '/admin/uebersicht', icon: <Activity className="h-4 w-4" /> },
+
+    { gruppe: 'Kunden', label: 'Übersicht', kurz: 'Kunden', href: '/admin/kunden', icon: <Building2 className="h-4 w-4" /> },
+    { gruppe: 'Kunden', label: 'Konten', href: '/admin/clients', icon: <UsersRound className="h-4 w-4" />, badge: offen('kundenvertraege'), badgeTon: 'ruhig' },
+    { gruppe: 'Kunden', label: 'Jobaufnahmen', href: '/admin/intakes', icon: <Inbox className="h-4 w-4" />, badge: offen('aufnahmen') + neueAbbrecher, badgeTon: 'ruhig' },
+    { gruppe: 'Kunden', label: 'Aufnahme-Links', href: '/admin/intake-links', icon: <Link2 className="h-4 w-4" /> },
+    { gruppe: 'Kunden', label: 'Stellen', href: '/admin/jobs', icon: <Briefcase className="h-4 w-4" />, badge: offen('stellen'), badgeTon: 'ruhig' },
     // Demo-Termine der Website (30.11.2026): Kalender, Buchungen, Zeiten
-    { label: 'Demo-Termine', href: '/admin/demo-termine', icon: <CalendarClock className="h-4 w-4" /> },
-    { label: 'Besetzungen', href: '/admin/besetzungen', icon: <UserCheck className="h-4 w-4" /> },
-    { label: 'Unterschriften', href: '/admin/vertraege', icon: <FileText className="h-4 w-4" /> },
-    // Pakete & Konditionen (A10, Umbau 11.11.2026): Fassungen, Stichtag, Zustimmungen
-    { label: 'Pakete & Konditionen', href: '/admin/pakete', icon: <Wallet className="h-4 w-4" /> },
+    { gruppe: 'Kunden', label: 'Demo-Termine', href: '/admin/demo-termine', icon: <CalendarClock className="h-4 w-4" /> },
     // Faire Zusammenarbeit (F1): Kunden mit Signalen, Stufen 1–5
-    { label: 'Zusammenarbeit', href: '/admin/zusammenarbeit', icon: <Handshake className="h-4 w-4" /> },
-    { label: 'Deal Health', href: '/admin/deal-health', icon: <Activity className="h-4 w-4" /> },
-    { label: 'Analytics', href: '/admin/analytics', icon: <BarChart3 className="h-4 w-4" /> },
-    { label: 'Nutzung & Verhalten', href: '/admin/nutzung', icon: <LineChart className="h-4 w-4" /> },
-    { label: 'Website & Besucher', href: '/admin/website', icon: <Globe className="h-4 w-4" /> },
-    { label: 'Matching Config', href: '/admin/matching-config', icon: <Target className="h-4 w-4" /> },
-    { label: 'Domains', href: '/admin/domains', icon: <Database className="h-4 w-4" /> },
-    { label: 'Skill Synonyme', href: '/admin/skill-synonyms', icon: <Activity className="h-4 w-4" /> },
-    { label: 'Activity', href: '/admin/activity', icon: <Activity className="h-4 w-4" /> },
-    { label: 'Fraud', href: '/admin/fraud', icon: <AlertTriangle className="h-4 w-4" /> },
-    { label: 'Outreach', href: '/admin/outreach', icon: <Mail className="h-4 w-4" /> },
+    { gruppe: 'Kunden', label: 'Zusammenarbeit', href: '/admin/zusammenarbeit', icon: <Handshake className="h-4 w-4" /> },
+    { gruppe: 'Kunden', label: 'Akquise', href: '/admin/outreach', icon: <Mail className="h-4 w-4" /> },
+
+    { gruppe: 'Headhunter', label: 'Netzwerk', kurz: 'Headhunter', href: '/admin/recruiters', icon: <Users className="h-4 w-4" />, badge: offen('headhunter_pruefen', 'headhunter_zeichnen'), badgeTon: 'ruhig' },
+    { gruppe: 'Headhunter', label: 'Liga', href: '/admin/liga', icon: <Trophy className="h-4 w-4" /> },
+    { gruppe: 'Headhunter', label: 'Akademie', href: '/admin/academy', icon: <GraduationCap className="h-4 w-4" /> },
+
+    { gruppe: 'Vermittlung', label: 'Kandidaten', href: '/admin/candidates', icon: <FileText className="h-4 w-4" /> },
+    { gruppe: 'Vermittlung', label: 'Interviews', href: '/admin/interviews', icon: <Calendar className="h-4 w-4" /> },
+    { gruppe: 'Vermittlung', label: 'Unterschriften', href: '/admin/vertraege', icon: <FileText className="h-4 w-4" /> },
+    { gruppe: 'Vermittlung', label: 'Vorgänge', href: '/admin/deal-health', icon: <Activity className="h-4 w-4" /> },
+
+    { gruppe: 'Geld', label: 'Besetzungen', kurz: 'Geld', href: '/admin/besetzungen', icon: <UserCheck className="h-4 w-4" />, badge: offen('rechnungen'), badgeTon: 'ruhig' },
+    // Pakete & Konditionen (A10, Umbau 11.11.2026): Fassungen, Stichtag, Zustimmungen
+    { gruppe: 'Geld', label: 'Pakete & Konditionen', href: '/admin/pakete', icon: <Wallet className="h-4 w-4" /> },
+
+    { gruppe: 'Auswertung', label: 'Nutzung & Verhalten', href: '/admin/nutzung', icon: <LineChart className="h-4 w-4" /> },
+    { gruppe: 'Auswertung', label: 'Website & Besucher', href: '/admin/website', icon: <Globe className="h-4 w-4" /> },
+    { gruppe: 'Auswertung', label: 'Auswertung', href: '/admin/analytics', icon: <BarChart3 className="h-4 w-4" /> },
+    { gruppe: 'Auswertung', label: 'Feedback', href: '/admin/feedback', icon: <MessageSquareWarning className="h-4 w-4" />, badge: newFeedback },
+    { gruppe: 'Auswertung', label: 'Verdachtsfälle', href: '/admin/fraud', icon: <AlertTriangle className="h-4 w-4" /> },
+    { gruppe: 'Auswertung', label: 'Protokoll', href: '/admin/activity', icon: <Activity className="h-4 w-4" /> },
+
+    { gruppe: 'System', label: 'Benutzer', href: '/admin/users', icon: <UsersRound className="h-4 w-4" /> },
+    { gruppe: 'System', label: 'Matching', href: '/admin/matching-config', icon: <Target className="h-4 w-4" /> },
+    { gruppe: 'System', label: 'Fachgebiete', href: '/admin/domains', icon: <Database className="h-4 w-4" /> },
+    { gruppe: 'System', label: 'Skill-Synonyme', href: '/admin/skill-synonyms', icon: <Activity className="h-4 w-4" /> },
   ];
+
 
   // Rolle Buchhaltung (Etappe 4, 25.10.2026): nur Rechnungen und Einstellungen
   const financeOnly = role === 'client' && !!clientInvoices.data?.financeOnly;
@@ -241,6 +272,8 @@ export function DashboardLayout({ children, fluid = false, activeHref }: Dashboa
     ? ['/recruiter', '/recruiter/influence', '/recruiter/candidates', '/recruiter/jobs']
     : role === 'client'
     ? ['/dashboard', '/dashboard/aufgaben', '/dashboard/jobs', '/dashboard/candidates']
+    : role === 'admin'
+    ? ['/admin', '/admin/kunden', '/admin/recruiters', '/admin/besetzungen']
     : navItems.slice(0, 4).map((i) => i.href);
   const handyGesucht = handyHauptHrefs.map((h) => navItems.find((i) => i.href === h)).filter((i): i is NavItem => !!i);
   // Buchhaltung sieht nur „Rechnungen“: dann steht das unten statt der vier Wege.
@@ -254,6 +287,40 @@ export function DashboardLayout({ children, fluid = false, activeHref }: Dashboa
   const isClient = role === 'client';
   const { language } = useLanguageState();
   const settingsHref = role === 'admin' ? '/admin/settings' : role === 'client' ? '/dashboard/settings' : '/recruiter/settings';
+
+  const navEintrag = (item: NavItem, eingerueckt: boolean) => {
+                const isActive = activeHref ? item.href === activeHref : istAktiv(location.pathname, item.href);
+                
+                return (
+                  <Link
+                    key={item.href}
+                    to={item.href}
+                    data-tour={`nav:${item.href}`}
+                    className={cn(
+                      'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors', eingerueckt && 'ml-4 py-1.5',
+                      isActive
+                        ? 'bg-secondary font-medium text-foreground'
+                        : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                    )}
+                  >
+                    {item.icon}
+                    {item.label}
+                    {/* Bleibt ein Link: Der Rundgang führt im Wartezustand hindurch, sonst erklärt die Seite die Sperre. */}
+                    {clientWaiting && item.href !== '/dashboard' && <Lock className="ml-auto h-3.5 w-3.5 opacity-60" aria-label={i18n.t('clientDashboard:waiting.lockedTitle')} />}
+                    {!!item.badge && (
+                      <span
+                        className={cn(
+                          'ml-auto rounded-full px-1.5 text-[11px] font-medium leading-5',
+                          item.badgeTon === 'ruhig' ? 'bg-foreground text-background' : 'bg-destructive text-destructive-foreground',
+                        )}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                    {isActive && <ChevronRight className={cn('h-4 w-4', !item.badge && 'ml-auto')} />}
+                  </Link>
+                );
+  };
 
   // Buchhaltung landet auf jeder anderen Kundenseite bei „Rechnungen“ (Daten gibt ihr der Server ohnehin nicht)
   if (financeOnly && location.pathname.startsWith('/dashboard') && !['/dashboard/rechnungen', '/dashboard/settings'].some((p) => location.pathname.startsWith(p))) {
@@ -356,37 +423,55 @@ export function DashboardLayout({ children, fluid = false, activeHref }: Dashboa
                   <div className="h-3 animate-pulse rounded bg-muted" style={{ width: `${w}%` }} />
                 </div>
               ))}
-              {navItems.map((item) => {
-                const isActive = activeHref ? item.href === activeHref : istAktiv(location.pathname, item.href);
-                
+              {role !== 'admin' && navItems.map((item) => navEintrag(item, false))}
+              {role === 'admin' && ADMIN_GRUPPEN.map((g) => {
+                const eintraege = navItems.filter((i) => i.gruppe === g);
+                if (!eintraege.length) return null;
+                // „Heute“ ist ein einzelner Weg ohne Aufklappen: der erste Eintrag ist die Gruppe selbst.
+                const hier = eintraege.some((i) => (activeHref ? i.href === activeHref : istAktiv(location.pathname, i.href)));
+                const auf = hier || (gruppenOffen[g] ?? false);
+                const zahl = eintraege.reduce((n, i) => n + (i.badge ?? 0), 0);
+                // Bereich mit eigener Seite und Reitern (z. B. Kunden): ein Weg im Menü, die Unterseiten stehen als Reiter auf der Seite.
+                const bereich = ADMIN_BEREICHE.find((b) => b.name === g);
+                if (bereich) {
+                  const hier = bereichVon(location.pathname, location.search) === bereich;
+                  return (
+                    <Link
+                      key={g}
+                      to={bereich.start}
+                      aria-current={hier ? 'page' : undefined}
+                      className={cn(
+                        'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        hier ? 'bg-secondary text-foreground' : 'text-foreground/80 hover:bg-accent hover:text-accent-foreground',
+                      )}
+                    >
+                      <span className="h-4 w-4 shrink-0" aria-hidden />
+                      {g}
+                      {zahl > 0 && <span className="ml-auto rounded-full bg-foreground px-1.5 text-[11px] font-medium leading-5 text-background" aria-label={`${zahl} offen`}>{zahl}</span>}
+                    </Link>
+                  );
+                }
                 return (
-                  <Link
-                    key={item.href}
-                    to={item.href}
-                    data-tour={`nav:${item.href}`}
-                    className={cn(
-                      'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
-                      isActive
-                        ? 'bg-secondary font-medium text-foreground'
-                        : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-                    )}
-                  >
-                    {item.icon}
-                    {item.label}
-                    {/* Bleibt ein Link: Der Rundgang führt im Wartezustand hindurch, sonst erklärt die Seite die Sperre. */}
-                    {clientWaiting && item.href !== '/dashboard' && <Lock className="ml-auto h-3.5 w-3.5 opacity-60" aria-label={i18n.t('clientDashboard:waiting.lockedTitle')} />}
-                    {!!item.badge && (
-                      <span
-                        className={cn(
-                          'ml-auto rounded-full px-1.5 text-[11px] font-medium leading-5',
-                          item.badgeTon === 'ruhig' ? 'bg-foreground text-background' : 'bg-destructive text-destructive-foreground',
-                        )}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
-                    {isActive && <ChevronRight className={cn('h-4 w-4', !item.badge && 'ml-auto')} />}
-                  </Link>
+                  <div key={g}>
+                    <button
+                      type="button"
+                      aria-expanded={auf}
+                      aria-controls={`admin-gruppe-${g}`}
+                      onClick={() => gruppeUmschalten(g, !auf)}
+                      disabled={hier}
+                      className={cn(
+                        'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        hier ? 'text-foreground' : 'text-foreground/80 hover:bg-accent hover:text-accent-foreground',
+                      )}
+                    >
+                      <ChevronRight className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none', auf && 'rotate-90')} aria-hidden />
+                      {g}
+                      {!auf && zahl > 0 && (
+                        <span className="ml-auto rounded-full bg-foreground px-1.5 text-[11px] font-medium leading-5 text-background" aria-label={`${zahl} offen`}>{zahl}</span>
+                      )}
+                    </button>
+                    {auf && <div id={`admin-gruppe-${g}`} className="mb-1 space-y-0.5">{eintraege.map((i) => navEintrag(i, true))}</div>}
+                  </div>
                 );
               })}
             </nav>
@@ -419,6 +504,7 @@ export function DashboardLayout({ children, fluid = false, activeHref }: Dashboa
         <main className="min-w-0 flex-1 pb-[var(--handy-leiste,0px)] md:ml-64 md:pb-0">
           <div className={cn(fluid ? 'w-full px-4 md:px-6' : 'container', 'py-6')}>
             {banner}
+            {location.pathname.startsWith('/admin') && <BereichReiter offen={offen} />}
             {children}
           </div>
         </main>
