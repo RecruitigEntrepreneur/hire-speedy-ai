@@ -2678,6 +2678,9 @@ Dazu (13.–14.12.2026, nur Frontend, im selben Publish):
 
 ## 111 — Akademie: Weg in die Akademie (Funnel), Freigabe im Admin, Gutscheine (16.12.2026)
 
+> Stand 16.12.2026: Migrationen und Publish erledigt (Journal 0108, 0109). Punkt 3 (Auth-Mails) nicht ausgeführt und
+> durch Auftrag 112 ersetzt.
+
 Commit siehe `git log` („Akademie: Weg in die Akademie“). Nach Nr. 110 (Akademie-Migrationen 1 bis 23).
 - Alle Knöpfe der Akademie-Seite führen auf `<domain>/akademie/einstieg`. Die Akademie-App läuft seit 16.12.2026 unter
   `/akademie/…` auf derselben Adresse (`src/akademiePfad.ts`), keine eigene Adresse nötig; `/akademie` selbst bleibt die
@@ -2713,3 +2716,35 @@ Zwei Migrationen, in dieser Reihenfolge:
 Danach selbst prüfen: `drizzle/migrations/meta/_journal.json` zeigt zwei neue Einträge (`academy_funnel`,
 `academy_gutscheine`). Danach live prüfen: `matchunt.ai/akademie/einstieg` öffnet den Einstieg (nicht die Website-Seite und
 keine 404).
+
+## 112 — Akademie: Anmeldung per Code über eigene Edge Function `academy-login` (16.12.2026)
+
+Auftrag 111 ist bis auf Punkt 3 (Auth-Mails) durch: Migrationen im Journal als `0108_academy_funnel` und
+`0109_academy_gutscheine`, Publish erfolgt. Punkt 3 entfällt: Die Akademie verschickt ihren Code jetzt selbst.
+
+- Neu: Edge Function `academy-login` (`supabase/functions/academy-login/index.ts`, Logik in
+  `_shared/academy-code.ts`), `verify_jwt = false` in `supabase/config.toml`. Aktionen `code` und `verify`.
+  Gleicher Kern wie Kunden und Headhunter (`_shared/login-code.ts`), Mail über `_shared/intake-mail.ts`
+  (Resend, Absender `RESEND_FROM`), Vorlage `academy_login_code`, eigener Schlüssel `academy_code`.
+- Frontend: `src/academy/lib/funnel.ts` ruft `academy-login` statt `supabase.auth.signInWithOtp`.
+- Keine Migration, keine neuen Secrets (nutzt die vorhandenen: `RESEND_API_KEY`, `RESEND_FROM`,
+  `INTAKE_TOKEN_PEPPER`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`).
+- Lokal geprüft (Deno gegen lokale Datenbank): Code anfordern mit und ohne Konto, falscher Code, richtiger Code
+  gibt Sitzung, Code gilt nur einmal, unbekannte Adresse legt nichts an; im Browser unter `/akademie/einstieg`.
+
+**Prompt für Lovable:**
+
+> 1. Aktuellen Stand von `main` übernehmen.
+> 2. Keine Migration ausführen.
+> 3. Genau diese eine Edge Function deployen: `academy-login` (neu, `verify_jwt = false` steht in
+>    `supabase/config.toml`). Sonst keine Function deployen, auch `client-login` nicht.
+>    Erst wenn der Deploy durch ist, weiter.
+> 4. Keine Secrets anlegen oder ändern. Die Function nutzt die vorhandenen (`RESEND_API_KEY`, `RESEND_FROM`,
+>    `INTAKE_TOKEN_PEPPER`). Fehlt eines davon, nichts anlegen, sondern melden.
+> 5. Die Auth-Mails von Supabase nicht einrichten: keine Absender-Domain, kein `auth-email-hook`, keine Vorlagen.
+>    Der Punkt 3 aus dem vorigen Auftrag entfällt.
+> 6. Publish.
+> 7. Am Code nichts ändern. Am Ende melden: Function `academy-login` deployed, Publish durch.
+
+**Danach:** live prüfen unter `matchunt.ai/akademie/einstieg` mit einer frischen Adresse: Mail kommt mit
+sechsstelligem Code vom Matchunt-Absender, Code öffnet den Eignungscheck.
